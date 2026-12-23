@@ -5,7 +5,7 @@
 // firestore.rules; the key below only names the project and is meant to be public.
 (function () {
   "use strict";
-  var STORE = window.WMP_TABLE || { project: "", key: "" };
+  var STORE = window.WMP_TABLE || { project: "whomakespancakes-1ab56", key: "AIzaSyAkygCqsM9BHyllaqap1ZjmJhj0nNqKLJc" };
   var section = document.querySelector("[data-table]"), K = window.PancakeKitchen, Mine = window.MyPancake;
   if (!section || !STORE.project) return;
   section.hidden = false;
