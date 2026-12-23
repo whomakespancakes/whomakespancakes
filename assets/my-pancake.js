@@ -1,5 +1,6 @@
 // Counts the time spent on each project page and shows the pancake it makes.
-// Everything is kept in this browser (localStorage); nothing is sent anywhere.
+// Everything is kept in this browser (localStorage). Only the table (table.js) sends
+// a pancake anywhere, and only when the visitor puts it there.
 (function () {
   "use strict";
   var K = window.PancakeKitchen, KEY = "wmp-pancake", memory = null;
@@ -23,6 +24,8 @@
     window.addEventListener(e, function () { active = Date.now(); }, { passive: true });
   });
   function isReady(d) { return (d.site || 0) >= READY && K.recipe(d.t, d.seed).order.length > 0; }
+
+  window.MyPancake = { read: read, write: write, isReady: isReady, clock: clock, root: root };
 
   setInterval(function () {
     var now = Date.now(), dt = Math.min(now - last, 1500) / 1000; last = now;
@@ -108,8 +111,9 @@
 
   var reset = document.querySelector("[data-reset]");
   if (reset) reset.addEventListener("click", function () {
+    var put = read().put;                 // a pancake already on the table stays there
     try { localStorage.removeItem(KEY); } catch (e) { /* nothing stored */ }
-    memory = null; write(read()); render();
+    memory = null; var d = read(); if (put) d.put = put; write(d); render();
   });
 
   var save = document.querySelector("[data-save]");
