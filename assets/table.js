@@ -192,7 +192,7 @@
   // Read the table only when someone scrolls to it: every plate shown counts against the free quota.
   if ("IntersectionObserver" in window) {
     var near = new IntersectionObserver(function (e) { if (e[0].isIntersecting) { near.disconnect(); open(); } }, { rootMargin: "-80px 0px" });
-    near.observe(strip ? document.querySelector(".work-item:last-child") : section);
+    near.observe(strip ? document.querySelector(".works article:last-child") : section);
   } else open();
   if (!strip && location.hash === "#table") sit();
   if (!strip) setInterval(function () { link(); if (seats.firstChild && own() !== mode) set(); }, 1000);

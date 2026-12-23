@@ -342,7 +342,7 @@ var PLATES = [["#1f6f5c", "#f6efe0", "check"], ["#2f55d4", "#f6efe0", "scallop"]
       if (!o.mini) cy = Math.min(H - below * P, cy + 0.12 * P);
       function frame(t) {
         ctx.clearRect(0, 0, W, H);
-        if (!o.mini) backdrop(ctx, W, H, cy - 0.3 * P, SCENES[r.seed % SCENES.length], r.seed, P / 440);
+        if (!o.mini && !o.bare) backdrop(ctx, W, H, cy - 0.3 * P, SCENES[r.seed % SCENES.length], r.seed, P / 440);
         ctx.save(); ctx.translate(cx, cy);
         if (!o.mini) {
           plate(ctx, P, r.seed);
