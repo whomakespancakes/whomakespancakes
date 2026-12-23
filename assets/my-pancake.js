@@ -104,7 +104,7 @@
       bar.style.background = K.INGREDIENTS[row.getAttribute("data-row")].color;
     });
     canvas.setAttribute("aria-label", "Your pancake: " + r.name);
-    K.serve(canvas, r, { still: still, headroom: parseFloat(getComputedStyle(canvas).getPropertyValue("--headroom")) || 0 });
+    K.serve(canvas, r, { still: still, bare: canvas.hasAttribute("data-bare"), headroom: parseFloat(getComputedStyle(canvas).getPropertyValue("--headroom")) || 0 });
   }
   render();
   window.addEventListener("pageshow", function (e) { if (e.persisted) render(); });
