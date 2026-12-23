@@ -42,8 +42,13 @@
       <a href="../foldward/"><span class="row-name">Cherry balloons</span><span class="row-work">FOLDward</span></a>
       <span class="row-time" data-time>Not added yet</span><span class="row-bar"><i data-bar></i></span></li></ul>
     <div class="kitchen-actions"><button type="button" data-save>Save as picture</button><button type="button" class="quiet" data-reset>Start over</button></div>
-    <p class="kitchen-small">Your times stay in this browser. Nobody else sees them.</p>
+    <p class="kitchen-small">Your times stay in this browser, unless you put your pancake on the table.</p>
   </div>
+</section>
+<section class="table" id="table" data-table hidden>
+  <div class="table-wall"><h2>The table</h2><p data-count aria-live="polite">Setting the table.</p></div>
+  <div class="table-cloth"><ul data-seats></ul></div>
+  <aside class="seat-card" hidden aria-live="polite"><button type="button" aria-label="Close">×</button><h3></h3><p></p><ul></ul></aside>
 </section>
 <section class="menu" aria-label="The menu">
   <p class="menu-why">Why pancakes? <a class="inline-link" href="../about/#why">It’s in my name.</a></p>
@@ -64,5 +69,6 @@
 <script src="../assets/site.js" defer></script>
 <script src="../assets/pancake.js" defer></script>
 <script src="../assets/my-pancake.js" defer></script>
+<script src="../assets/table.js" defer></script>
 </body>
 </html>

@@ -361,5 +361,5 @@ var PLATES = [["#1f6f5c", "#f6efe0", "check"], ["#2f55d4", "#f6efe0", "scallop"]
     });
   }
 
-  var Kitchen = window.PancakeKitchen = { INGREDIENTS: INGREDIENTS, SLUGS: SLUGS, recipe: recipe, plan: plan, plate: plate, cook: cook, load: load, sprite: sprite, paint: paint, serve: serve, stack: stack, pour: pour, puddle: puddle, bricks: bricks, at: at, loose: loose, scatter: scatter, backdrop: backdrop, SCENES: SCENES, random: random, PLATES: PLATES, SE: SE, CE: CE, HT: HT };
+  var Kitchen = window.PancakeKitchen = { iconPath: here + "pancake/", INGREDIENTS: INGREDIENTS, SLUGS: SLUGS, recipe: recipe, plan: plan, plate: plate, cook: cook, load: load, sprite: sprite, paint: paint, serve: serve, stack: stack, pour: pour, puddle: puddle, bricks: bricks, at: at, loose: loose, scatter: scatter, backdrop: backdrop, SCENES: SCENES, random: random, PLATES: PLATES, SE: SE, CE: CE, HT: HT };
 })();

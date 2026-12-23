@@ -1,0 +1,21 @@
+rules_version = '2';
+// The table on whomakespancakes.com. Anyone can look; anyone can add one plate of
+// six numbers. Nobody can change or remove a plate from the site.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /pancakes/{id} {
+      function seconds(v) { return v is int && v >= 0 && v <= 3600; }
+      function plate(d) {
+        return d.keys().hasOnly(['maple', 'butter', 'blueberry', 'cherry', 'seed', 'at'])
+          && d.keys().hasAll(['maple', 'butter', 'blueberry', 'cherry', 'seed', 'at'])
+          && seconds(d.maple) && seconds(d.butter) && seconds(d.blueberry) && seconds(d.cherry)
+          && (d.maple >= 5 || d.butter >= 5 || d.blueberry >= 5 || d.cherry >= 5)
+          && d.seed is int && d.seed >= 1 && d.seed <= 99999
+          && d.at == request.time;
+      }
+      allow read: if true;
+      allow create: if id.matches('^[a-z0-9]{10}$') && plate(request.resource.data);
+      allow update, delete: if false;
+    }
+  }
+}
