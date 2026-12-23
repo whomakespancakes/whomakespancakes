@@ -56,7 +56,7 @@
 
   // ── Silent loops: hold still for people who prefer reduced motion ──
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    document.querySelectorAll("video.loop").forEach(function (v) { v.autoplay = false; v.pause(); v.controls = true; });
+    document.querySelectorAll("video.loop").forEach(function (v) { v.autoplay = false; v.pause(); v.controls = !v.closest("a"); });
   }
 
   // ── Lightbox ──
