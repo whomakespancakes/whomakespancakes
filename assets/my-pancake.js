@@ -8,6 +8,8 @@
   function read() {
     try { memory = JSON.parse(localStorage.getItem(KEY)) || memory; } catch (e) { /* storage blocked: keep it for this page only */ }
     if (!memory || typeof memory.t !== "object" || !memory.t) memory = { seed: 1 + Math.floor(Math.random() * 99999), t: {} };
+    if (!memory.puts) memory.puts = [];
+    if (memory.put) { memory.puts.unshift(memory.put); delete memory.put; }   // kept as a single plate at first
     return memory;
   }
   function write(d) { memory = d; try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { /* see read() */ } }
@@ -15,7 +17,7 @@
   function each(sel, fn) { document.querySelectorAll(sel).forEach(fn); }
 
   // ── The clock ── runs on every page; project pages also add their ingredient
-  var READY = 180;                       // seconds on the site before the pancake is announced
+  var READY = 60;                        // seconds on the site before the pancake is announced
   var STEPS = [5, 25, 60, 120];          // seconds with a work at which more of it goes in
   var body = document.body, slug = body.getAttribute("data-work"), ing = K.INGREDIENTS[slug];
   var root = document.querySelector(".wordmark").getAttribute("href").replace(/\/?$/, "/");
@@ -62,7 +64,7 @@
     tag.classList.remove("bump"); void tag.offsetWidth; tag.classList.add("bump");
   }
 
-  // ── After three minutes, once: it's ready ──
+  // ── After a minute, once: it's ready ──
   function announce(d) {
     d.told = true; write(d);
     if (body.classList.contains("pancake-page")) return;   // already looking at it
@@ -111,9 +113,9 @@
 
   var reset = document.querySelector("[data-reset]");
   if (reset) reset.addEventListener("click", function () {
-    var put = read().put;                 // a pancake already on the table stays there
+    var puts = read().puts;               // pancakes already on the table stay there
     try { localStorage.removeItem(KEY); } catch (e) { /* nothing stored */ }
-    memory = null; var d = read(); if (put) d.put = put; write(d); render();
+    memory = null; var d = read(); d.puts = puts; write(d); render();
   });
 
   var save = document.querySelector("[data-save]");
