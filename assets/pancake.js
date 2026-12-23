@@ -18,23 +18,21 @@
   // ── Kitchen ───────────────────────────────────────────────────────────
   // 1 unit = one pancake radius, seen from 40° above.
   var SE = Math.sin(40 * Math.PI / 180), CE = Math.cos(40 * Math.PI / 180);
-  var HT = 0.195, GAP = 0.35;
-  // how far apart each filling holds two pancakes
-  var ROOM = { "beyond-frame": 0.07, "brickzone": 0.33, "overstuffed": 0.2, "foldward": 0.25 };
+  var HT = 0.195;
+  // no two pancakes are poured the same: each has its own thickness
+  var THICK = { "pancake-a": 0.19, "pancake-b": 0.165, "pancake-c": 0.215, "pancake-d": 0.175, "pancake-e": 0.2, "pancake-top": HT, "top-b": HT };
   // sprite boxes in units: left, right, bottom, top, measured from the sprite's own origin
-  var SIDE = [-0.30, 0.30, -0.27, 0.27];
+  var FILM = [-1.12, 1.12, -1.75, 0.92];
   var BOX = {
-    "pancake-a": [-1.08, 1.08, -0.84, 0.86], "pancake-b": [-1.08, 1.08, -0.84, 0.86],
-    "pancake-c": [-1.08, 1.08, -0.84, 0.86], "pancake-top": [-1.08, 1.08, -0.84, 0.86],
-    "shadow": [-1.15, 1.15, -0.8, 0.8],
+    "shadow": [-1.15, 1.15, -0.8, 0.8], "puddle": [-1.35, 1.35, -0.95, 0.95],
     "berry-a": [-0.19, 0.19, -0.19, 0.21], "berry-b": [-0.19, 0.19, -0.19, 0.21], "berry-c": [-0.19, 0.19, -0.19, 0.21],
-    "brick-22": brickBox(4), "brick-42": brickBox(5), "stud-0": SIDE, "stud-26": SIDE, "stud-52": SIDE, "stud-78": SIDE, "melt": [-0.42, 0.42, -0.28, 0.24],
-    "cherry-a": [-0.22, 0.34, -0.21, 0.55], "ooze-a": [-1.12, 1.12, -1.75, 0.92], "ooze-b": [-1.12, 1.12, -1.75, 0.92],
+    "brick-22": brickBox(4), "brick-42": brickBox(5), "brick-22b": brickBox(4), "brick-42b": brickBox(5), "melt": [-0.42, 0.42, -0.28, 0.24],
+    "cherry-a": [-0.22, 0.34, -0.21, 0.55], "cherry-c": [-0.22, 0.22, -0.21, 0.55], "cherry-d": [-0.22, 0.22, -0.21, 0.55],
     "balloon-a": [-0.32, 0.32, -0.04, 1.40], "balloon-b": [-0.32, 0.32, -0.04, 1.40],   // origin = where the string is tied
     "leaf-a": [-0.36, 0.36, -0.3, 0.34], "leaf-b": [-0.36, 0.36, -0.3, 0.34],
-    "syrup-1": [-1.12, 1.12, -1.75, 0.92], "syrup-2": [-1.12, 1.12, -1.75, 0.92],
-    "syrup-3": [-1.12, 1.12, -1.75, 0.92], "syrup-4": [-1.12, 1.12, -1.75, 0.92]
+    "syrup-1": FILM, "syrup-2": FILM, "syrup-3": FILM, "syrup-4": FILM, "j1": FILM, "j2": FILM, "j3": FILM   // files end in -maple, -butter, -berry or -cherry
   };
+  Object.keys(THICK).forEach(function (k) { BOX[k] = [-1.08, 1.08, -0.84, 0.86]; });
   function brickBox(studs) {
     var e = studs * 0.17 / 2 * 0.75 + 0.06;
     return [-e, e, -e * SE - 0.12, e * SE + 0.16];
@@ -64,7 +62,7 @@
     SLUGS.forEach(function (k) { var s = times[k] || 0; total += s; amounts[k] = amount(s); });
     order = SLUGS.filter(function (k) { return amounts[k]; }).sort(function (a, b) { return times[b] - times[a]; });
     var layers = total < 5 ? 1 : total < 40 ? 2 : total < 120 ? 3 : total < 240 ? 4 : 5;
-    if (order.length) layers = Math.max(layers, order.length + 1);   // every ingredient gets a seam of its own
+    if (order.length) layers = Math.max(layers, order.length + 1);   // room for every ingredient
     var seams = share(order, times, layers - 1);
     var name = !order.length ? "Plain Pancake"
       : order.length === SLUGS.length && times[order[0]] < total * 0.4 ? "The House Special"
@@ -85,117 +83,151 @@
     return list.reverse();
   }
 
-  // What sits between two pancakes. z is the lower pancake; returns drawing ops, back to front.
-  function filling(kind, amount, z, rnd) {
-    var ops = [], top = z + HT, i;
-    function put(name, x, y, zz, o) { ops.push(Object.assign({ s: name, u: x, v: y * SE + zz * CE, k: 1 }, o)); }
-    function ring(count, r, jitter, fn) {
-      var pts = [];
-      for (i = 0; i < count; i++) {
-        var t = (-86 + 172 * (i + 0.5 + (rnd() - 0.5) * jitter) / count) * Math.PI / 180;
-        pts.push([r * Math.sin(t), -r * Math.cos(t), t, i]);
+  var SAUCE = { "beyond-frame": "maple", "brickzone": "butter", "overstuffed": "berry", "foldward": "cherry" };
+  function at(name, x, y, z, o) { return Object.assign({ s: name, u: x, v: y * SE + z * CE, k: 1 }, o); }
+  function pick(list, rnd) { return list[rnd() * list.length | 0]; }
+  function off(rnd, by) { return (rnd() - 0.5) * 2 * by; }
+
+  // What runs out between two pancakes: juice or melted butter, with some fruit left in it.
+  // `p` is the pancake underneath. Maple never goes in here; it is poured over the top.
+  function filling(kind, amount, p, rnd, dry, seen) {
+    if (!kind || kind === "beyond-frame") return { ops: [], room: 0 };
+    var ops = [], fruit = kind !== "brickzone" && !dry, cherry = kind === "foldward", i, tries;
+    var film = pick(["j1", "j2", "j3"].filter(function (j) { return j !== seen.film; }), rnd); seen.film = film;   // never the same drips twice in a row
+    ops.push(at(film + "-" + SAUCE[kind], p.x, 0, p.top - HT, { k: p.k, turn: p.turn, flip: rnd() < 0.5 }));
+    if (!fruit) return { ops: ops, room: 0.02 };
+    // fruit rolls where it likes: bunched here, a gap there, some half hidden
+    var spots = [], n = cherry ? [0, 3, 5, 6, 7][amount] : [0, 5, 7, 9, 11][amount], bare = off(rnd, 60), t;
+    for (i = 0; i < n; i++) {
+      for (tries = 0; tries < 12; tries++) {
+        t = off(rnd, 84);
+        if (Math.abs(t - bare) > 16 && spots.every(function (q) { return Math.abs(Math.sin(q * Math.PI / 180) - Math.sin(t * Math.PI / 180)) > (cherry ? 0.2 : 0.15); })) break;
       }
-      pts.sort(function (p, q) { return q[1] - p[1]; }).forEach(fn);
+      if (tries < 12) spots.push(t);
     }
-    if (kind === "beyond-frame") {
-      put(rnd() < 0.5 ? "ooze-a" : "ooze-b", 0, 0, z, { flip: rnd() < 0.5 });
-      ring([0, 1, 2, 3, 4][amount], 0.93, 0.7, function (p) { put(p[3] % 2 ? "leaf-b" : "leaf-a", p[0], p[1], top + 0.05, { k: 0.85, turn: Math.PI - p[2] * 0.9 + (rnd() - 0.5) * 0.5 }); });
-    } else if (kind === "brickzone") {
-      // laid on their side all the way round, so the studs show in the seam
-      for (var deg = amount > 1 ? 78 : 52; deg >= 0; deg -= 26) [-1, 1].forEach(function (side) {
-        if (!deg && side > 0) return;
-        var t = deg * Math.PI / 180;
-        put("stud-" + deg, side * 0.86 * Math.sin(t), -0.86 * Math.cos(t), top + 0.14 + rnd() * 0.03, { k: 0.97, flip: side < 0 });
+    spots.map(function (d) { var a = d * Math.PI / 180, r = 0.85 + rnd() * 0.1; return [p.x + r * Math.sin(a), -r * Math.cos(a)]; })
+      .sort(function (a, b) { return b[1] - a[1]; }).forEach(function (q) {
+        var z = p.top + p.turn * q[0];
+        if (cherry) {
+          var stem = rnd() < 0.3;
+          ops.push(at(stem ? "cherry-a" : pick(["cherry-c", "cherry-d"], rnd), q[0], q[1], z + 0.12, { k: 0.84 + rnd() * 0.2, turn: stem ? q[0] * 1.1 + off(rnd, 0.3) : off(rnd, 0.9), flip: stem ? q[0] < 0 : rnd() < 0.5 }));
+        } else ops.push(at(pick(["berry-a", "berry-b", "berry-c"], rnd), q[0], q[1], z + 0.11, { k: 0.84 + rnd() * 0.42, turn: off(rnd, 1.2) }));
       });
-    } else if (kind === "overstuffed") {
-      ring([0, 7, 9, 11, 12][amount], 0.85, 0.6, function (p) { put("berry-" + "abc"[rnd() * 3 | 0], p[0], p[1], top + 0.1, { k: 0.95 + rnd() * 0.25, turn: (rnd() - 0.5) * 1.6 }); });
-    } else {
-      ring([0, 6, 7, 8, 9][amount], 0.83, 0.3, function (p) { put("cherry-a", p[0], p[1], top + 0.13, { k: 0.86 + rnd() * 0.1, turn: p[2] * 0.95 + (rnd() - 0.5) * 0.7, flip: p[0] < 0 }); });
+    return { ops: ops, room: cherry ? 0.17 : 0.15 };
+  }
+
+  // Pancakes piled by hand: different sizes and thicknesses, a little off centre, a little tilted.
+  // seams = what goes on each pancake but the last, bottom to top. o: { lean, mess, top }
+  function stack(seams, amounts, rnd, o) {
+    o = o || {};
+    var mess = o.mess == null ? 1 : o.mess, ops = [], n = seams.length + 1, base = -HT, last = "", p, i, wet = {};
+    for (i = 0; i < n; i++) {
+      var end = i === n - 1, names = ["pancake-a", "pancake-b", "pancake-c", "pancake-d", "pancake-e"].filter(function (k) { return k !== last; });
+      var name = end ? o.top || (rnd() < 0.6 ? "pancake-top" : "top-b") : pick(names, rnd), k = (end ? 0.98 : 1) + off(rnd, 0.045) * mess;
+      p = { name: name, k: k, x: off(rnd, 0.06) * mess + (o.lean || 0) * i, turn: n === 1 ? 0 : off(rnd, 0.05) * mess, z: base + THICK[name] * k };
+      p.top = p.z + THICK[name] * k;
+      if (i) ops.push(at("shadow", p.x, 0, base + 0.02, { k: k, turn: p.turn, alpha: 0.75, atop: true }));
+      ops.push(at(name, p.x, 0, p.z, { k: k, turn: p.turn, flip: !end && rnd() < 0.5 }));
+      if (end) break;
+      // the second time an ingredient comes round it may be just juice
+      var f = filling(seams[i], amounts[seams[i]] || 0, p, rnd, wet[seams[i]] && rnd() < 0.45, wet);
+      wet[seams[i]] = true; ops = ops.concat(f.ops); last = name;
+      base = p.top - 0.045 + f.room;
     }
-    return ops;
+    return { ops: ops, x: p.x, z: p.z, top: p.top - 0.01, k: p.k, turn: p.turn };
+  }
+
+  // Syrup or butter poured over the top. The more there is, the further down it falls.
+  function pour(s, sauce, level) {
+    var max = sauce === "butter" ? 2 : 4;
+    level = Math.min(level, max);
+    while (level > 1 && [0, 0.75, 1.35, 2.45, 3.5][level] * 0.35 > s.z + 0.12) level--;
+    s.ops.push(at("syrup-" + level + "-" + sauce, s.x, 0, s.top + 0.01 - HT * s.k, { k: s.k, turn: s.turn }));
+  }
+  function puddle(sauce, rnd, k) { return at("puddle-" + sauce, off(rnd, 0.06), -0.05, -HT + 0.02, { k: k || 1, flip: rnd() < 0.5, floor: true }); }
+
+  // Butter bricks, more of them the longer someone stays.
+  function bricks(m, x, y, top, k) {
+    return [["brick-22", 0, 0, 0], ["brick-42b", -0.2, 0.17, 0], ["brick-22b", 0.27, 0.12, 0], ["brick-42", -0.04, 0.12, 1], ["brick-22b", -0.32, -0.12, 0], ["brick-22", 0.03, 0.12, 2], ["brick-22b", 0.24, -0.2, 0]]
+      .slice(0, [0, 1, 3, 5, 7][m]).sort(function (a, b) { return a[3] - b[3] || b[2] - a[2]; })
+      .map(function (b) { return at(b[0], x + b[1] * k, y + b[2] * k, top + (0.095 + b[3] * 0.2) * k, { k: k }); });
   }
 
   // One ingredient lying on the table.
   function loose(kind, x, y, rnd) {
-    var it = {
-      "beyond-frame": [rnd() < 0.5 ? "leaf-a" : "leaf-b", 0.06, 1.15, (rnd() - 0.5) * 0.9, 0.2],
-      "brickzone": [rnd() < 0.4 ? "brick-42" : "brick-22", 0.11, 1.15, 0, 0.24],
-      "overstuffed": ["berry-" + "abc"[rnd() * 3 | 0], 0.17, 1.15, (rnd() - 0.5) * 1.6, 0.18],
-      "foldward": ["cherry-a", 0.19, 1.05, (rnd() - 0.5) * 1.1, 0.19]
+    var stem = rnd() < 0.5, big = 0.92 + rnd() * 0.36, it = {
+      "beyond-frame": [rnd() < 0.5 ? "leaf-a" : "leaf-b", 0.06, off(rnd, 1.4), 0.2],
+      "brickzone": [pick(["brick-42", "brick-22", "brick-22b", "brick-42b"], rnd), 0.11, 0, 0.24],
+      "overstuffed": [pick(["berry-a", "berry-b", "berry-c"], rnd), 0.17, off(rnd, 1.2), 0.18],
+      "foldward": [stem ? "cherry-a" : pick(["cherry-c", "cherry-d"], rnd), 0.19, off(rnd, 0.7), 0.19]
     }[kind], v = y * SE - HT * CE;
-    return [{ s: "shadow", u: x + 0.03, v: v + 0.01, k: it[4] * it[2], alpha: 0.55, floor: true },
-            { s: it[0], u: x, v: v + it[1] * CE, k: it[2], turn: it[3], flip: kind === "foldward" && x > 0 }];
+    if (kind === "brickzone") big = 1.12;     // bricks come in one size
+    return [{ s: "shadow", u: x + 0.03, v: v + 0.01, k: it[3] * big, alpha: 0.55, floor: true },
+            { s: it[0], u: x, v: v + it[1] * CE * big, k: big, turn: it[2], flip: kind === "foldward" && x > 0 }];
+  }
+
+  // Dropped around the plate, never in a row.
+  function scatter(kinds, rnd) {
+    var spots = [], tries, t, far, x, y;
+    kinds.forEach(function (k) {
+      for (tries = 0; tries < 40; tries++) {
+        t = off(rnd, 82) * Math.PI / 180; far = rnd();
+        x = Math.sin(t) * (1.5 + far * 0.45); y = -Math.cos(t) * (1.42 + far * 0.36) - 0.06;
+        if (Math.abs(x) < 1.92 && spots.every(function (p) { return Math.hypot(p.x - x, (p.y - y) * 0.8) > 0.42; })) { spots.push({ k: k, x: x, y: y }); break; }
+      }
+    });
+    return spots.sort(function (p, q) { return q.y - p.y; }).reduce(function (ops, p) { return ops.concat(loose(p.k, p.x, p.y, rnd)); }, []);
   }
 
   // A recipe becomes a list of things to draw, back to front.
   function plan(r, o) {
-    var rnd = random(r.seed), ops = [], a = r.amounts, z = 0, n = r.layers, i;
-    function put(name, x, y, zz, o) {
-      ops.push(Object.assign({ s: name, u: x, v: y * SE + zz * CE, k: 1 }, o));
-    }
-    function shade(x, y, zz, size, alpha) { put("shadow", x, y, zz, { k: size, alpha: alpha, atop: true }); }
+    var rnd = random(r.seed), a = r.amounts, first = r.order[0], maple = a["beyond-frame"], i;
+    var s = stack(r.order.length ? r.seams : new Array(r.layers - 1).fill(""), a, rnd, { lean: off(rnd, 0.025), mess: maple > 2 ? 0.7 : 1 });
+    var ops = s.ops, top = s.top, x = s.x, big = 1.15, n = a[first];
+    function put(name, dx, dy, z, q) { ops.push(at(name, x + dx, dy, z, q)); }
+    function shade(dx, dy, size, alpha) { put("shadow", dx, dy, top, { k: size, alpha: alpha, atop: true }); }
 
-    // the stack, with a different filling bursting out of every seam
-    var kinds = ["pancake-a", "pancake-b", "pancake-c"];
-    for (i = 0; i < n; i++) {
-      var dx = (rnd() - 0.5) * 0.07;
-      if (i) shade(dx, 0, z - GAP + HT, 1, 0.75);
-      put(i === n - 1 ? "pancake-top" : kinds[(i + r.seed) % 3], dx, 0, z, { flip: rnd() < 0.5 && i < n - 1 });
-      if (i === n - 1) break;
-      var inside = r.seams[i];
-      if (inside) { ops = ops.concat(filling(inside, a[inside], z, rnd)); z += ROOM[inside]; }
-      z += GAP;
-    }
-    var top = z + HT - 0.01;
+    if (n > 2) ops.unshift(puddle(SAUCE[first], rnd, n > 3 ? 1 : 0.9));
+    if (maple) pour(s, "maple", maple);
+    else if (first === "brickzone" && n > 2) pour(s, "butter", n - 2);
 
     // only the favourite also goes on top
-    var groups = r.order.slice(0, 1).map(function (k) { return { k: k, n: a[k], at: [0, 0.02], main: true }; });
-    if (r.order[0] === "beyond-frame") put("syrup-" + (a["beyond-frame"] > 2 ? 2 : 1), 0, 0, z);
-    groups.forEach(function (g) {
-      var x = g.at[0], y = g.at[1], big = g.main ? 1.18 : 0.95;
-      if (g.k === "beyond-frame") {
-        if (g.n > 1) put("leaf-b", x + 0.2, y + 0.1, top + 0.05, { k: big, turn: 0.4 });
-        put("leaf-a", x - 0.02, y, top + 0.07, { k: big * 1.1, turn: (rnd() - 0.5) * 0.6 });
-      } else if (g.k === "brickzone") {
-        shade(x + 0.02, y - 0.05, top, 0.4 * big, 0.35);
-        put("melt", x, y - 0.02, top + 0.005, { k: big });
-        shade(x + 0.03, y - 0.02, top, 0.24 * big, 0.3);
-        wall(g.n, x, y, big);
-      } else if (g.k === "overstuffed") {
-        heap(g.n, x, y, big);
-      } else {
-        bunch(g.n, x, y, big);
-      }
-    });
-    function wall(m, x, y, k) {
-      var h = 0.2 * k, zz = top + 0.095 * k, rows = m > 3 ? 3 : m > 2 ? 2 : 1;
-      if (m === 1) return put("brick-22", x, y, zz, { k: k });
-      for (var j = 0; j < rows; j++) put(j % 2 ? "brick-22" : "brick-42", x + (j % 2 ? 0.05 : 0) * k, y + (j % 2 ? 0.03 : 0), zz + j * h, { k: k });
+    if (first === "beyond-frame") {
+      if (n > 1) put("leaf-b", 0.2 + off(rnd, 0.12), 0.14, top + 0.06, { k: 1.2, turn: 0.4 + off(rnd, 0.6) });
+      put("leaf-a", -0.06 + off(rnd, 0.12), 0, top + 0.08, { k: 1.35, turn: off(rnd, 0.6) });
+    } else if (first === "brickzone") {
+      shade(0.02, -0.05, 0.42 * big, 0.35);
+      put("melt", 0, -0.03, top + 0.01, { k: big * (n > 1 ? 1.35 : 1) });
+      shade(0.03, -0.02, 0.26 * big, 0.3);
+      ops = ops.concat(bricks(n, x, 0, top, 1.02));
+    } else if (first === "overstuffed") {
+      heap(n);
+    } else if (first === "foldward") {
+      // cherry balloons: one, two, three or five, all tied to the same spot
+      var fan = [[[0.06, 1]], [[-0.24, 0.9], [0.2, 1]], [[-0.36, 0.86], [0.36, 0.84], [0, 1]], [[-0.62, 0.8], [0.62, 0.78], [-0.3, 0.98], [0.32, 0.96], [0, 0.82]]][n - 1];
+      shade(0.02, -0.02, 0.1, 0.5);
+      fan.forEach(function (f, j) { put(j % 2 ? "balloon-b" : "balloon-a", 0, 0, top, { k: big * f[1], turn: f[0] + off(rnd, 0.06), air: j + 1 }); });
+      if (n > 1) { shade(0.4, -0.27, 0.2, 0.5); put("cherry-c", 0.38, -0.25, top + 0.15, { k: 0.9 }); }
+      if (n > 2) { shade(0.1, -0.45, 0.19, 0.5); put("cherry-d", 0.08, -0.43, top + 0.14, { k: 0.8, turn: 0.4 }); }
     }
-    // cherry balloons: one, two, three or five, all tied to the same spot
-    function bunch(m, x, y, k) {
-      var fan = [[[0.06, 1]], [[-0.24, 0.9], [0.2, 1]], [[-0.36, 0.86], [0.36, 0.84], [0, 1]], [[-0.62, 0.8], [0.62, 0.78], [-0.3, 0.98], [0.32, 0.96], [0, 0.82]]][m - 1];
-      shade(x + 0.02, y - 0.02, top, 0.1, 0.5);
-      fan.forEach(function (f, j) { put(j % 2 ? "balloon-b" : "balloon-a", x, y, top, { k: k * f[1], turn: f[0], air: j + 1 }); });
-    }
-    function heap(m, x, y, k) {
+    function heap(m) {
       var pts = m === 1 ? [[0, 0, 0]] : m === 2 ? [[-0.14, 0.05, 0], [0.15, 0.06, 0], [0, -0.14, 0]]
         : [[-0.16, 0.14, 0], [0.16, 0.14, 0], [-0.3, -0.04, 0], [0.3, -0.04, 0], [-0.14, -0.17, 0], [0.15, -0.18, 0], [0, 0.03, 0.22], [0.22, 0.0, 0.17]].slice(0, m === 3 ? 7 : 8);
+      if (m > 1) pts.push([0.55 * (rnd() < 0.5 ? -1 : 1), -0.3 + off(rnd, 0.1), 0]);          // one rolled away
       pts.forEach(function (p) {
-        if (!p[2]) shade(x + p[0] * k + 0.02, y + p[1] * k - 0.02, top, 0.16 * k, 0.6);
-        put("berry-" + "abc"[rnd() * 3 | 0], x + p[0] * k, y + p[1] * k, top + (0.14 + p[2]) * k, { k: k, turn: (rnd() - 0.5) * 1.2 });
+        var dx = p[0] * big + off(rnd, 0.03), dy = p[1] * big + off(rnd, 0.03);
+        if (!p[2]) shade(dx + 0.02, dy - 0.02, 0.19, 0.6);
+        put(pick(["berry-a", "berry-b", "berry-c"], rnd), dx, dy, top + (0.14 + p[2]) * big, { k: big * (0.9 + rnd() * 0.22), turn: off(rnd, 0.6) });
       });
     }
 
     // stay longer and ingredients start to gather on the table, beside the plate
-    var sides = [], spots = [[1.5, -0.98], [-1.5, -1.02], [-1.88, -0.36], [1.86, -0.3], [-0.92, -1.5], [0.98, -1.52], [0.05, -1.74]];
-    if (rnd() < 0.5) spots.forEach(function (p) { p[0] = -p[0]; });
+    var sides = [];
     if (!o || o.sides !== false) {
-      for (i = 2; i <= 4; i++) r.order.forEach(function (k) { if (a[k] >= i && sides.length < spots.length) sides.push(k); });
+      for (i = 2; i <= 4; i++) r.order.forEach(function (k) { if (a[k] >= i && sides.length < 8) sides.push(k); });
+      ops = ops.concat(scatter(sides, rnd));
     }
-    sides.map(function (k, j) { return { k: k, x: spots[j][0] + (rnd() - 0.5) * 0.08, y: spots[j][1] }; })
-      .sort(function (p, q) { return q.y - p.y; }).forEach(function (p) { ops = ops.concat(loose(p.k, p.x, p.y, rnd)); });
-    return { ops: ops, sides: sides.length, height: z * CE + (r.order[0] === "foldward" ? 1.85 : 1.15) };
+    return { ops: ops, sides: sides.length, height: s.z * CE + (first === "foldward" ? 1.85 : 1.15) };
   }
 
   // ── Cut-paper plate ──
@@ -263,7 +295,7 @@ var PLATES = [["#1f6f5c", "#f6efe0", "check"], ["#2f55d4", "#f6efe0", "scallop"]
   }
 
   function paint(ctx, op, im, P, drop, sway) {
-    var b = BOX[op.s], k = op.k * P;
+    var b = BOX[op.s] || BOX[op.s.replace(/-[a-z]+$/, "")], k = op.k * P;
     ctx.save();
     ctx.translate(op.u * P, -(op.v + (drop || 0)) * P);
     if (op.turn || sway) ctx.rotate((op.turn || 0) + (sway || 0));
@@ -329,5 +361,5 @@ var PLATES = [["#1f6f5c", "#f6efe0", "check"], ["#2f55d4", "#f6efe0", "scallop"]
     });
   }
 
-  var Kitchen = window.PancakeKitchen = { INGREDIENTS: INGREDIENTS, SLUGS: SLUGS, recipe: recipe, plan: plan, plate: plate, cook: cook, load: load, sprite: sprite, paint: paint, serve: serve, filling: filling, loose: loose, backdrop: backdrop, SCENES: SCENES, ROOM: ROOM, random: random, PLATES: PLATES, SE: SE, CE: CE, HT: HT, GAP: GAP };
+  var Kitchen = window.PancakeKitchen = { INGREDIENTS: INGREDIENTS, SLUGS: SLUGS, recipe: recipe, plan: plan, plate: plate, cook: cook, load: load, sprite: sprite, paint: paint, serve: serve, stack: stack, pour: pour, puddle: puddle, bricks: bricks, at: at, loose: loose, scatter: scatter, backdrop: backdrop, SCENES: SCENES, random: random, PLATES: PLATES, SE: SE, CE: CE, HT: HT };
 })();
