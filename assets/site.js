@@ -31,3 +31,21 @@
     });
   }
 })();
+
+// Sliders on case study pages.
+(function () {
+  document.querySelectorAll("[data-dial]").forEach(function (d) {
+    var r = d.querySelector("input"), v = r.dataset.values.split(",");
+    var set = function () {
+      d.style.setProperty("--at", r.value / r.max * 100 + "%");
+      d.querySelectorAll("[data-out]").forEach(function (o) { o.textContent = v[r.value] + " billion"; });
+      r.setAttribute("aria-valuetext", v[r.value] + " billion");
+    };
+    r.addEventListener("input", set); set();
+  });
+  document.querySelectorAll("[data-wipe]").forEach(function (w) {
+    var r = w.querySelector("input");
+    var set = function () { w.style.setProperty("--x", r.value + "%"); };
+    r.addEventListener("input", set); set();
+  });
+})();
