@@ -517,7 +517,7 @@ a.ingredient:hover { color: var(--accent); }
   padding: .8rem 0;
 }
 .row-icon img { width: 3.4rem; height: 3.4rem; object-fit: contain; }
-.recipe li:not(.on) .row-icon img { filter: grayscale(1) brightness(1.15); opacity: .45; }
+.recipe li:not(.on) .row-icon img { filter: grayscale(1) brightness(.88); opacity: .5; }
 .row-name { display: block; line-height: 1.2; }
 .row-work { display: block; font-size: .95rem; color: var(--ink-soft); }
 .recipe a:hover .row-name { text-decoration: underline; text-underline-offset: .18em; }
@@ -538,7 +538,6 @@ a.ingredient:hover { color: var(--accent); }
 .story { padding: 7rem 5rem; background: #ffd84a; }
 .story h2 { margin: 0 0 1.5rem; font-family: var(--display); font-size: 4rem; line-height: .95; font-weight: 400; }
 .story p { max-width: 44rem; font-size: 1.6rem; line-height: 1.35; }
-.story [lang=ko] { font-family: "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; font-weight: 600; white-space: nowrap; }
 
 .menu { padding: 5rem 5rem 0; }
 .menu-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3.5rem 2rem; }
