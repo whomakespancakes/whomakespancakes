@@ -38,6 +38,7 @@
     var r = d.querySelector("input"), v = r.dataset.values.split(",");
     var set = function () {
       d.style.setProperty("--at", r.value / r.max * 100 + "%");
+      d.style.setProperty("--f", r.value / r.max);
       d.querySelectorAll("[data-out]").forEach(function (o) { o.textContent = v[r.value] + " billion"; });
       r.setAttribute("aria-valuetext", v[r.value] + " billion");
     };
