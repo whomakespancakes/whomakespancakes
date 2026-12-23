@@ -1,4 +1,4 @@
-// Halftone backdrop on the home page + click-to-zoom images.
+// Halftone backdrop on the about page + click-to-zoom images.
 (function () {
   // ── Halftone ──
   var canvas = document.querySelector("canvas.halftone");
@@ -52,6 +52,11 @@
       clearTimeout(t);
       t = setTimeout(draw, 120);
     });
+  }
+
+  // ── Silent loops: hold still for people who prefer reduced motion ──
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    document.querySelectorAll("video.loop").forEach(function (v) { v.autoplay = false; v.pause(); v.controls = !v.closest("a"); });
   }
 
   // ── Lightbox ──
