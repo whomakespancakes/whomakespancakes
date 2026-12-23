@@ -204,6 +204,23 @@ p { margin: 0; }
 }
 .about p { margin-bottom: 1.2em; }
 .about .label { display: block; font-weight: 650; }
+/* the name, and what goes in */
+.why { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); background: #ffd23c; }
+.why-text { align-self: center; padding: 5rem 4rem 5rem 5rem; }
+.why h2, .made-of h2 { margin: 0 0 2rem; font-family: var(--display); font-size: 4rem; line-height: .95; font-weight: 400; }
+.why p { max-width: 34rem; margin-bottom: 1.1em; font-size: 1.6rem; line-height: 1.35; }
+.why img { width: 100%; height: 100%; max-height: 54rem; object-fit: cover; object-position: 50% 80%; }
+.why-link { display: inline-block; margin-top: 1rem; padding: .85rem 1.4rem; background: #141414; color: #fff; font-size: 1.05rem; }
+.why-link:hover { background: var(--accent); color: #111; }
+.made-of { padding: 6rem 2rem 3rem 5rem; }
+.made-of ul { list-style: none; margin: 0; padding: 0; }
+.made-of a { display: grid; grid-template-columns: 4.5rem 1fr 1fr 1.4fr; gap: 0 2rem; align-items: center; padding: 1rem 0; border-top: 1px solid rgba(0,0,0,.16); }
+.made-of li:last-child a { border-bottom: 1px solid rgba(0,0,0,.16); }
+.made-of img { width: 4.5rem; height: 4.5rem; object-fit: contain; }
+.made-name { font-family: var(--display); font-size: 2.2rem; line-height: 1; }
+.made-of a:hover .made-name { color: var(--accent); }
+.made-role { color: var(--ink-soft); }
+.menu-why { margin: 0 0 2rem; font-size: 1.6rem; }
 .inline-link { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em; }
 .inline-link:hover { color: var(--accent); }
 
@@ -535,9 +552,6 @@ a.ingredient:hover { color: var(--accent); }
 .kitchen button.quiet:hover { background: none; }
 .kitchen .kitchen-small { margin-top: 1.25rem; font-size: .95rem; color: var(--ink-soft); }
 
-.story { padding: 7rem 5rem; background: #ffd84a; }
-.story h2 { margin: 0 0 1.5rem; font-family: var(--display); font-size: 4rem; line-height: .95; font-weight: 400; }
-.story p { max-width: 44rem; font-size: 1.6rem; line-height: 1.35; }
 
 .menu { padding: 5rem 5rem 0; }
 .menu-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3.5rem 2rem; }
@@ -606,6 +620,16 @@ a.ingredient:hover { color: var(--accent); }
   .halftone { width: 100%; opacity: .16; }
 
   .about { padding: 12rem 1rem 4rem; }
+  .why { grid-template-columns: 1fr; }
+  .why-text { padding: 3.5rem 1rem 2.5rem; }
+  .why h2, .made-of h2 { font-size: 2.9rem; margin-bottom: 1.25rem; }
+  .why p { font-size: 1.25rem; }
+  .made-of { padding: 3.5rem 1rem 1rem; }
+  .made-of a { grid-template-columns: 3.4rem 1fr; gap: .15rem 1rem; }
+  .made-of img { width: 3.4rem; height: 3.4rem; grid-row: 1 / span 3; }
+  .made-name { font-size: 1.7rem; }
+  .made-work, .made-role { font-size: .95rem; }
+  .menu-why { font-size: 1.25rem; margin-bottom: 1.25rem; }
   .about .lead { font-size: 2.6rem; }
 
   .project { padding-top: 7rem; }
@@ -631,10 +655,8 @@ a.ingredient:hover { color: var(--accent); }
   .ready { right: .75rem; bottom: .75rem; }
   .ready canvas { width: 8rem; }
   .poster-link { grid-template-columns: 1fr; gap: 1rem; }
-  .kitchen-title, .story h2 { font-size: 2.9rem; }
-  .story { padding: 4rem 1rem; }
-  .story p { font-size: 1.25rem; }
-  .menu { padding: 3rem 1rem 0; }
+  .kitchen-title { font-size: 2.9rem; }
+      .menu { padding: 3rem 1rem 0; }
   .menu-grid { grid-template-columns: 1fr 1fr; gap: 2rem .75rem; }
   .menu-card, .menu-card:nth-child(-n+2) { grid-column: auto; }
   .menu-card:last-child { grid-column: 1 / -1; }
