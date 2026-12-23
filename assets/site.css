@@ -810,11 +810,11 @@ html:has(.jump) { scroll-behavior: smooth; scroll-padding-top: 7rem; }
 .act span { display: block; margin-top: .5rem; font-size: 1.05rem; color: rgba(255,255,255,.62); }
 .shots.track { margin-top: 5rem; }
 .shots.track img, .shots.track video { aspect-ratio: auto; }
-.tests { display: grid; grid-template-columns: 9fr 10fr 10fr; gap: 1.5rem; margin: 0 0 5rem; }
+.tests { display: grid; grid-template-columns: 9fr 10fr 10fr; gap: 1.5rem; margin: 0; }
 .tests figure { margin: 0; }
-.tests figure:first-child { grid-row: span 2; display: flex; flex-direction: column; }
+.tests figure:first-child { grid-row: span 2; position: relative; }
 .tests .loop { display: block; width: 100%; height: auto; }
-.tests figure:first-child .loop { flex: 1; min-height: 0; object-fit: cover; }
+.tests figure:first-child .loop { position: absolute; inset: 0; height: 100%; object-fit: cover; }
 
 .dial { display: grid; grid-template-columns: 4fr 8fr; gap: 2rem var(--gutter); align-items: end; }
 .dial-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
@@ -882,8 +882,9 @@ html:has(.jump) { scroll-behavior: smooth; scroll-padding-top: 7rem; }
   .case { margin-bottom: 7rem; }
   .case .big { font-size: 1.45rem; }
   .acts, .dial { grid-template-columns: minmax(0, 1fr); }
-  .tests { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.75rem .75rem; }
+  .tests { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
   .tests figure:first-child { grid-column: 1 / -1; }
+  .tests figure:first-child .loop { position: static; height: auto; }
   .reason { margin: 5rem 0; }
   .rounds { gap: 1.75rem; }
   .shots.three, .steps, .goals, .facts, .rounds { grid-template-columns: minmax(0, 1fr); }
