@@ -456,8 +456,8 @@ a.ingredient:hover { color: var(--accent); }
   width: calc(100vw - 10rem - 2 * var(--w) - var(--gap));
   max-width: 24rem;
 }
-.my-pancake canvas { display: block; width: 100%; height: clamp(12rem, calc(100vh - 34rem), 24rem); }
-.my-pancake-name { display: block; margin-top: .75rem; font-size: 1.25rem; line-height: 1.2; transition: color 180ms ease; }
+.my-pancake canvas { display: block; width: 100%; height: clamp(13rem, calc(100vh - 32rem), 25rem); }
+.my-pancake-name { display: block; margin-top: .75rem; font-size: 1.25rem; line-height: 1.2; font-variant-numeric: tabular-nums; transition: color 180ms ease; }
 .my-pancake:hover .my-pancake-name { color: var(--accent); }
 .my-pancake-note { display: block; margin-top: .35rem; font-size: .95rem; line-height: 1.35; color: var(--ink-faint); }
 
@@ -469,23 +469,47 @@ a.ingredient:hover { color: var(--accent); }
   background: #fff; color: #111;
   overflow: hidden;
 }
-.adding img { width: 2.6rem; height: 2.3rem; object-fit: contain; }
+.adding canvas { width: 4rem; height: 4rem; }
 .adding b { display: block; font-size: 1rem; font-weight: 550; line-height: 1.2; }
 .adding small { display: block; font-size: .85rem; line-height: 1.25; color: rgba(0,0,0,.66); font-variant-numeric: tabular-nums; }
 .adding i { position: absolute; left: 0; bottom: 0; height: .3rem; background: var(--fill); transition: width 900ms linear; }
-.adding.bump img { animation: bump 600ms ease; }
+.adding.bump canvas { animation: bump 600ms ease; }
 @keyframes bump { 35% { transform: translateY(-.7rem) rotate(-14deg) scale(1.15); } }
+
+.has-ready .adding { display: none; }
+
+/* after three minutes, once */
+.ready {
+  position: fixed; right: 1.5rem; bottom: 1.5rem; z-index: 30;
+  display: flex; align-items: stretch;
+  width: min(25rem, calc(100vw - 1.5rem));
+  background: #fff; color: #111;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.12);
+  animation: serve 500ms cubic-bezier(.2,.8,.3,1);
+}
+@keyframes serve { from { transform: translateY(2.5rem); opacity: 0; } }
+.ready canvas { flex: none; width: 9.5rem; height: 11rem; }
+.ready div { flex: 1; padding: 1.1rem 2.4rem 1rem 1.1rem; display: flex; flex-direction: column; align-items: flex-start; }
+.ready b { font-family: var(--display); font-size: 1.75rem; line-height: 1; font-weight: 400; }
+.ready span { margin: .5rem 0 .9rem; font-size: 1rem; line-height: 1.25; color: rgba(0,0,0,.68); }
+.ready a { margin-top: auto; padding: .55rem 1rem; background: #141414; color: #fff; font-size: 1rem; }
+.ready a:hover { background: var(--accent); color: #111; }
+.ready button { position: absolute; top: 0; right: 0; width: 2.75rem; height: 2.75rem; border: 0; background: none; color: #111; font: 1.6rem/1 var(--text); cursor: pointer; }
+
+/* a project's poster, at the end of its page */
+.poster-link { display: grid; grid-template-columns: minmax(0, 26rem) minmax(0, 1fr); gap: 2rem; align-items: end; }
+.poster-link img { width: 100%; }
+.poster-note { font-size: 1.05rem; line-height: 1.35; color: rgba(255,255,255,.82); max-width: 20rem; }
+.poster-note b { display: block; margin-bottom: .5rem; font-family: var(--display); font-size: 2.35rem; line-height: 1; font-weight: 400; color: #fff; }
+.poster-note u { display: block; margin-top: 1rem; color: var(--accent); text-underline-offset: .2em; }
 
 /* my pancake page */
 .pancake-page .site-header { position: absolute; }
 .pancake-page .wordmark br { display: none; }
-.kitchen {
-  display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 3rem; align-items: center;
-  min-height: 100vh;
-  padding: 10rem 5rem 4rem;
-  background: #a9cdf0;
-}
-.kitchen-dish canvas { display: block; width: 100%; height: min(74vh, 46rem); }
+.pancake-page .site-menu a[aria-current="page"] { color: inherit; text-decoration: underline; text-underline-offset: .2em; }
+.kitchen { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); min-height: 100vh; }
+.kitchen-dish canvas { --headroom: 60; display: block; width: 100%; height: 100%; min-height: 40rem; }
+.kitchen-card { align-self: center; max-width: 38rem; padding: 10rem 2rem 4rem 4rem; }
 .kitchen-title { margin: 0 0 1rem; font-family: var(--display); font-size: 4rem; line-height: .95; font-weight: 400; text-wrap: balance; }
 .recipe { list-style: none; margin: 2.25rem 0 0; padding: 0; }
 .recipe li {
@@ -499,7 +523,7 @@ a.ingredient:hover { color: var(--accent); }
 .recipe a:hover .row-name { text-decoration: underline; text-underline-offset: .18em; }
 .row-time { font-size: 1rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 .recipe li.on .row-time { font-size: 1.25rem; color: var(--ink); }
-.row-bar { grid-column: 2 / -1; height: .4rem; margin-top: .45rem; background: rgba(255,255,255,.55); }
+.row-bar { grid-column: 2 / -1; height: .4rem; margin-top: .45rem; background: rgba(0,0,0,.09); }
 .row-bar i { display: block; height: 100%; width: 0; transition: width 700ms ease; }
 .kitchen-actions { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; margin-top: 2rem; }
 .kitchen button {
@@ -549,8 +573,9 @@ a.ingredient:hover { color: var(--accent); }
   .works { padding-top: 2.5rem; }
   .my-pancake { position: static; display: block; width: auto; max-width: 30rem; margin: 4rem auto 0; padding: 0 1rem; text-align: center; }
   .my-pancake canvas { height: 22rem; }
-  .kitchen { grid-template-columns: 1fr; padding: 9rem 2rem 4rem; }
-  .kitchen-dish canvas { height: 28rem; }
+  .kitchen { grid-template-columns: 1fr; min-height: 0; }
+  .kitchen-dish canvas { --headroom: 90; height: 42rem; min-height: 0; }
+  .kitchen-card { max-width: none; padding: 2.5rem 2rem 4rem; }
 }
 
 @media (max-width: 760px) {
@@ -601,8 +626,12 @@ a.ingredient:hover { color: var(--accent); }
   .ingredient img { width: 1.4rem; height: 1.4rem; }
   .project-header .project-menu { gap: .9rem; font-size: .95rem; white-space: nowrap; }
   .adding { right: .75rem; bottom: .75rem; }
-  .kitchen { min-height: 0; padding: 7.5rem 1rem 3rem; gap: 1.5rem; }
-  .kitchen-dish canvas { height: 21rem; }
+  .kitchen-dish canvas { --headroom: 100; height: 31rem; }
+  .kitchen-card { padding: 2rem 1rem 3rem; }
+  .adding canvas { width: 3.2rem; height: 3.2rem; }
+  .ready { right: .75rem; bottom: .75rem; }
+  .ready canvas { width: 8rem; }
+  .poster-link { grid-template-columns: 1fr; gap: 1rem; }
   .kitchen-title, .story h2 { font-size: 2.9rem; }
   .story { padding: 4rem 1rem; }
   .story p { font-size: 1.25rem; }
