@@ -823,10 +823,33 @@ html:has(.jump) { scroll-behavior: smooth; scroll-padding-top: 7rem; }
 .dial-view { overflow: hidden; aspect-ratio: 11 / 12; background: #222; }
 .dial-view.first { --at: 0%; }
 .dial-strip { height: 100%; background-size: 2000% 100%; background-position: var(--at, 73.684%) 0; }
-.dial label { display: flex; justify-content: space-between; gap: 1rem; margin-top: 3rem; }
+.dial label { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-top: 3rem; font-size: 1.5rem; }
 .dial output { font-variant-numeric: tabular-nums; }
-.dial input { width: 100%; height: 2.75rem; margin: 0; accent-color: var(--accent); cursor: pointer; }
+/* drawn by hand: each browser's own bar is thin and hard to see on black */
+.dial input {
+  --knob: 3rem; --bar: 1rem;
+  --fill: calc(var(--knob) / 2 + (100% - var(--knob)) * var(--f, .7368));
+  -webkit-appearance: none; appearance: none;
+  display: block; width: 100%; height: var(--knob); margin: .9rem 0; border-radius: 99px; cursor: ew-resize; touch-action: pan-y;
+  background:
+    linear-gradient(var(--accent), var(--accent)) 0 50% / var(--fill) var(--bar) no-repeat,
+    linear-gradient(#6b6b6b, #6b6b6b) 0 50% / 100% var(--bar) no-repeat;
+}
+.dial input::-webkit-slider-runnable-track { height: var(--knob); background: none; }
+.dial input::-moz-range-track { height: var(--knob); background: none; }
+.dial input::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: var(--knob); height: var(--knob); border: 0; border-radius: 50%;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4'/%3E%3C/svg%3E") center / 55% no-repeat;
+}
+.dial input::-moz-range-thumb {
+  width: var(--knob); height: var(--knob); border: 0; border-radius: 50%;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4'/%3E%3C/svg%3E") center / 55% no-repeat;
+}
+.dial input:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
 .dial-ends { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; font-size: 1.05rem; color: rgba(255,255,255,.7); }
+.dial-ends b { display: block; margin-bottom: .15rem; font-size: 1.25rem; font-weight: 600; color: #fff; }
+.dial-ends span:last-child { text-align: right; }
 
 .case .part { margin: 7rem 0 2.5rem; font-family: var(--display); font-size: clamp(2.2rem, 4vw, 3.4rem); line-height: 1; font-weight: 400; }
 .flow li img { display: block; width: 100%; max-width: 26rem; height: auto; margin-top: 1.25rem; }
