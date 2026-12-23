@@ -1,0 +1,132 @@
+// Counts the time spent on each project page and shows the pancake it makes.
+// Everything is kept in this browser (localStorage); nothing is sent anywhere.
+(function () {
+  "use strict";
+  var K = window.PancakeKitchen, KEY = "wmp-pancake", memory = null;
+
+  function read() {
+    try { memory = JSON.parse(localStorage.getItem(KEY)) || memory; } catch (e) { /* storage blocked: keep it for this page only */ }
+    if (!memory || typeof memory.t !== "object" || !memory.t) memory = { seed: 1 + Math.floor(Math.random() * 99999), t: {} };
+    return memory;
+  }
+  function write(d) { memory = d; try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { /* see read() */ } }
+  function clock(s) { s = Math.round(s); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+  function each(sel, fn) { document.querySelectorAll(sel).forEach(fn); }
+
+  // ── The clock ── runs on every page; project pages also add their ingredient
+  var READY = 180;                       // seconds on the site before the pancake is announced
+  var STEPS = [5, 25, 60, 120];          // seconds with a work at which more of it goes in
+  var body = document.body, slug = body.getAttribute("data-work"), ing = K.INGREDIENTS[slug];
+  var root = document.querySelector(".wordmark").getAttribute("href").replace(/\/?$/, "/");
+  var last = Date.now(), active = last, tag;
+  ["pointermove", "pointerdown", "keydown", "scroll", "touchstart"].forEach(function (e) {
+    window.addEventListener(e, function () { active = Date.now(); }, { passive: true });
+  });
+  function isReady(d) { return (d.site || 0) >= READY && K.recipe(d.t, d.seed).order.length > 0; }
+
+  setInterval(function () {
+    var now = Date.now(), dt = Math.min(now - last, 1500) / 1000; last = now;
+    // a hidden tab or a minute without moving doesn't count; watching an embedded video does
+    var watching = document.activeElement && document.activeElement.tagName === "IFRAME";
+    if (document.visibilityState !== "visible" || (!watching && now - active > 60000)) return;
+    var d = read(), was = isReady(d), before = d.t[slug] || 0;
+    d.site = (d.site || 0) + dt;
+    if (ing) d.t[slug] = before + dt;
+    write(d);
+    if (ing) grow(d, STEPS.some(function (x) { return before < x && d.t[slug] >= x; }));
+    if (!d.told && isReady(d)) announce(d);
+    if (said) say(d);
+    if (!was && isReady(d) && canvas) render(true);
+  }, 1000);
+
+  // ── In the corner of a project page: a small pancake that grows while you read ──
+  function grow(d, more) {
+    var s = d.t[slug] || 0;
+    if (!tag) {
+      tag = document.createElement("a");
+      tag.className = "adding"; tag.href = root + "pancake/";
+      tag.innerHTML = "<canvas aria-hidden=\"true\"></canvas><span><b></b><small></small></span><i></i>";
+      tag.style.setProperty("--fill", ing.color);
+      body.appendChild(tag);
+      more = true;
+    }
+    var next = STEPS.filter(function (x) { return x > s; })[0], prev = STEPS.filter(function (x) { return x <= s; }).pop() || 0;
+    tag.querySelector("b").textContent = isReady(d) ? "Your pancake is ready" : "Your pancake is cooking";
+    tag.querySelector("small").textContent = (s < 5 ? "Adding " : "") + ing.name + " " + clock(s);
+    tag.querySelector("i").style.width = (next ? (s - prev) / (next - prev) * 100 : 100) + "%";
+    if (!more) return;
+    K.serve(tag.querySelector("canvas"), K.recipe(d.t, d.seed), { mini: true, still: true });
+    tag.classList.remove("bump"); void tag.offsetWidth; tag.classList.add("bump");
+  }
+
+  // ── After three minutes, once: it's ready ──
+  function announce(d) {
+    d.told = true; write(d);
+    if (body.classList.contains("pancake-page")) return;   // already looking at it
+    var box = document.createElement("div");
+    box.className = "ready"; box.setAttribute("role", "status");
+    box.innerHTML = "<canvas aria-hidden=\"true\"></canvas><div><b>Your pancake is ready</b><span></span><a>See it</a></div><button type=\"button\" aria-label=\"Close\">×</button>";
+    var r = K.recipe(d.t, d.seed);
+    box.querySelector("span").textContent = r.name;
+    box.querySelector("a").href = root + "pancake/";
+    box.querySelector("button").addEventListener("click", function () { box.remove(); body.classList.remove("has-ready"); if (ing) grow(read(), true); });
+    body.appendChild(box); body.classList.add("has-ready");
+    K.serve(box.querySelector("canvas"), r, {});
+  }
+
+  // ── Wherever the pancake is shown ──
+  var canvas = document.querySelector("canvas[data-pancake]");
+  var said = document.querySelector("[data-pancake-status]");
+  if (ing) grow(read(), true);
+  if (!canvas) return;
+
+  // the line that tells a visitor, from the first page on, that something is cooking
+  function say(d) {
+    var r = K.recipe(d.t, d.seed), left = Math.max(0, READY - (d.site || 0));
+    said.textContent = !r.order.length ? said.getAttribute("data-empty")
+      : isReady(d) ? "Your pancake is ready." : "Your pancake is cooking. Ready in " + clock(Math.ceil(left)) + ".";
+  }
+  function render(still) {
+    var d = read(), r = K.recipe(d.t, d.seed);
+    if (said) say(d);
+    each("[data-pancake-name]", function (e) { e.textContent = r.name; });
+    each("[data-row]", function (row) {
+      var s = d.t[row.getAttribute("data-row")] || 0, on = s >= 5;
+      row.classList.toggle("on", on);
+      row.querySelector("[data-time]").textContent = on ? clock(s) : "Not added yet";
+      var bar = row.querySelector("[data-bar]");
+      bar.style.width = on ? Math.max(3, s / Math.max(r.total, 1) * 100) + "%" : 0;
+      bar.style.background = K.INGREDIENTS[row.getAttribute("data-row")].color;
+    });
+    canvas.setAttribute("aria-label", "Your pancake: " + r.name);
+    K.serve(canvas, r, { still: still, headroom: parseFloat(getComputedStyle(canvas).getPropertyValue("--headroom")) || 0 });
+  }
+  render();
+  window.addEventListener("pageshow", function (e) { if (e.persisted) render(); });
+  var rt, rw = innerWidth;
+  window.addEventListener("resize", function () { if (innerWidth === rw) return; rw = innerWidth; clearTimeout(rt); rt = setTimeout(function () { render(true); }, 150); });
+
+  var reset = document.querySelector("[data-reset]");
+  if (reset) reset.addEventListener("click", function () {
+    try { localStorage.removeItem(KEY); } catch (e) { /* nothing stored */ }
+    memory = null; write(read()); render();
+  });
+
+  var save = document.querySelector("[data-save]");
+  if (save) save.addEventListener("click", function () {
+    var d = read(), r = K.recipe(d.t, d.seed), pic = document.createElement("canvas");
+    save.disabled = true;
+    K.serve(pic, r, { still: true, scale: 1, width: 1200, height: 1500, headroom: 200 }).then(function () {
+      var c = pic.getContext("2d"), size = 84;
+      c.fillStyle = "#141414"; c.textAlign = "center";
+      do { c.font = size + 'px Display, Georgia, serif'; size -= 4; } while (c.measureText(r.name).width > 1080);
+      c.fillText(r.name, 600, 128);
+      c.font = "28px Text, Helvetica, sans-serif"; c.fillText("whomakespancakes.com", 600, 182);
+      pic.toBlob(function (b) {
+        var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "my-pancake.png";
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+        save.disabled = false;
+      });
+    }).catch(function () { save.disabled = false; });
+  });
+})();
