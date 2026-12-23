@@ -11,7 +11,7 @@
     "beyond-frame": { work: "Beyond Frame", name: "Maple syrup", adj: "Maple", color: "#d9540f" },
     "brickzone":    { work: "Brickzone",    name: "Butter bricks", adj: "Butter Brick", color: "#ffc93c" },
     "overstuffed":  { work: "OVERSTUFFED",  name: "Blueberries", adj: "Blueberry", color: "#3f49b8" },
-    "foldward":     { work: "FOLDward",     name: "Folded crêpes", adj: "Crêpe Plane", color: "#e2443c" }
+    "foldward":     { work: "FOLDward",     name: "Cherry balloons", adj: "Cherry Balloon", color: "#e2443c" }
   };
   var SLUGS = Object.keys(INGREDIENTS);
 
@@ -26,8 +26,7 @@
     "shadow": [-1.15, 1.15, -0.8, 0.8],
     "berry-a": [-0.19, 0.19, -0.19, 0.21], "berry-b": [-0.19, 0.19, -0.19, 0.21], "berry-c": [-0.19, 0.19, -0.19, 0.21],
     "brick-22": brickBox(4), "brick-42": brickBox(5), "melt": [-0.42, 0.42, -0.28, 0.24],
-    "cherry-a": [-0.22, 0.34, -0.21, 0.55],
-    "plane-a": [-0.78, 0.78, -0.66, 0.66], "plane-b": [-0.78, 0.78, -0.66, 0.66],
+    "balloon-a": [-0.32, 0.32, -0.04, 1.40], "balloon-b": [-0.32, 0.32, -0.04, 1.40],   // origin = where the string is tied
     "leaf-a": [-0.36, 0.36, -0.3, 0.34], "leaf-b": [-0.36, 0.36, -0.3, 0.34],
     "syrup-1": [-1.12, 1.12, -1.75, 0.92], "syrup-2": [-1.12, 1.12, -1.75, 0.92],
     "syrup-3": [-1.12, 1.12, -1.75, 0.92], "syrup-4": [-1.12, 1.12, -1.75, 0.92]
@@ -119,15 +118,19 @@
       } else if (g.k === "overstuffed") {
         heap(g.n, x, y, big);
       } else {
-        shade(x + 0.02, y - 0.02, top, 0.17, 0.6);
-        put("cherry-a", x, y, top + 0.17, { k: big });
-        if (g.n > 2) { shade(x + 0.32, y - 0.12, top, 0.17, 0.6); put("cherry-a", x + 0.32, y - 0.12, top + 0.17, { k: big * 0.92, flip: true }); }
+        bunch(g.n, x, y, big);
       }
     });
     function wall(m, x, y, k) {
       var h = 0.2 * k, zz = top + 0.095 * k, rows = m > 3 ? 3 : m > 2 ? 2 : 1;
       if (m === 1) return put("brick-22", x, y, zz, { k: k });
       for (var j = 0; j < rows; j++) put(j % 2 ? "brick-22" : "brick-42", x + (j % 2 ? 0.05 : 0) * k, y + (j % 2 ? 0.03 : 0), zz + j * h, { k: k });
+    }
+    // cherry balloons: one, two, three or five, all tied to the same spot
+    function bunch(m, x, y, k) {
+      var fan = [[[0.06, 1]], [[-0.24, 0.9], [0.2, 1]], [[-0.36, 0.86], [0.36, 0.84], [0, 1]], [[-0.62, 0.8], [0.62, 0.78], [-0.3, 0.98], [0.32, 0.96], [0, 0.82]]][m - 1];
+      shade(x + 0.02, y - 0.02, top, 0.1, 0.5);
+      fan.forEach(function (f, j) { put(j % 2 ? "balloon-b" : "balloon-a", x, y, top, { k: k * f[1], turn: f[0], air: j + 1 }); });
     }
     function heap(m, x, y, k) {
       var pts = m === 1 ? [[0, 0, 0]] : m === 2 ? [[-0.14, 0.05, 0], [0.15, 0.06, 0], [0, -0.14, 0]]
@@ -138,12 +141,7 @@
       });
     }
 
-    // folded crêpes take off
-    var fly = a.foldward, up = top + (r.order[0] === "foldward" ? 0.95 : 1.05);
-    if (fly) put("plane-a", 0.62, 0, up, { k: fly > 1 ? 0.85 : 0.65, flip: true, turn: -0.12, air: 1 });
-    if (fly > 1) put("plane-b", -0.72, 0, up + 0.25, { k: 0.62, turn: 0.1, air: 2 });
-    if (fly > 2) put("plane-a", -0.1, 0, up + 0.62, { k: 0.48, turn: 0.22, air: 3 });
-    return { ops: ops, height: z * CE + (fly > 2 ? 2.1 : fly ? 1.75 : 1.15) };
+    return { ops: ops, height: z * CE + (a.foldward ? 0.2 + 1.45 * (r.order[0] === "foldward" ? 1.12 : 0.95) : 1.15) };
   }
 
   // ── Cut-paper plate ──
@@ -185,11 +183,11 @@
     ctx.restore();
   }
 
-  function paint(ctx, op, im, P, drop) {
+  function paint(ctx, op, im, P, drop, sway) {
     var b = BOX[op.s], k = op.k * P;
     ctx.save();
     ctx.translate(op.u * P, -(op.v + (drop || 0)) * P);
-    if (op.turn) ctx.rotate(op.turn);
+    if (op.turn || sway) ctx.rotate((op.turn || 0) + (sway || 0));
     if (op.flip) ctx.scale(-1, 1);
     if (op.atop) ctx.globalCompositeOperation = "source-atop";
     ctx.globalAlpha *= op.alpha == null ? 1 : op.alpha;
@@ -205,9 +203,9 @@
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, scratch.width, scratch.height); c.translate(cx, cy);
     ops.forEach(function (op, i) {
       var p = t === Infinity ? 1 : Math.min(1, Math.max(0, (t - i * 0.05) / 0.42)); if (!p) return;
-      var e = 1 - Math.pow(1 - p, 3), air = op.air && t !== Infinity ? Math.sin(t * 1.3 + op.air * 2) * 0.035 : 0;
+      var e = 1 - Math.pow(1 - p, 3), sway = op.air && t !== Infinity ? Math.sin(t * 1.1 + op.air * 1.7) * 0.05 * Math.min(1, t / 2) : 0;
       c.globalAlpha = Math.min(1, p * 2.5);
-      paint(c, op, images[op.s], P, op.atop ? 0 : (1 - e) * 0.7 + air);
+      paint(c, op, images[op.s], P, op.atop ? 0 : (1 - e) * 0.7, sway);
     });
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(scratch, 0, 0); ctx.restore();
   }
