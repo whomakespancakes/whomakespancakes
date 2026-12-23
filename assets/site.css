@@ -405,6 +405,9 @@ body.dark {
   color: rgba(255, 255, 255, .7);
 }
 .stack > * + * { margin-top: 2rem; }
+/* front and back of a poster: column widths follow each picture's shape, so both end up equally tall */
+.sides { display: grid; grid-template-columns: 7522fr 6667fr; gap: 1rem; }
+.sides img { display: block; width: 100%; height: auto; }
 .mark { width: 45%; margin: 2rem auto 0; }
 
 .next-project {
