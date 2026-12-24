@@ -1,8 +1,7 @@
-// Every work on this site is an ingredient. The longer a visitor stays with a
+// Every work on this site is an ingredient. The more a visitor does with a
 // work, the more of it lands on their pancake.
 //
 //   PancakeKitchen   draws a stack on a canvas from { slug: seconds }
-//   PancakeTimer     counts time on project pages, in this browser only
 (function () {
   "use strict";
   var here = document.currentScript.src.replace(/[^/]*$/, "");
@@ -146,7 +145,7 @@
   }
   function puddle(sauce, rnd, k) { return at("puddle-" + sauce, off(rnd, 0.06), -0.05, -HT + 0.02, { k: k || 1, flip: rnd() < 0.5, floor: true }); }
 
-  // Butter bricks, more of them the longer someone stays.
+  // Butter bricks, more of them the more someone does.
   function bricks(m, x, y, top, k) {
     return [["brick-22", 0, 0, 0], ["brick-42b", -0.2, 0.17, 0], ["brick-22b", 0.27, 0.12, 0], ["brick-42", -0.04, 0.12, 1], ["brick-22b", -0.32, -0.12, 0], ["brick-22", 0.03, 0.12, 2], ["brick-22b", 0.24, -0.2, 0]]
       .slice(0, [0, 1, 3, 5, 7][m]).sort(function (a, b) { return a[3] - b[3] || b[2] - a[2]; })
@@ -221,7 +220,7 @@
       });
     }
 
-    // stay longer and ingredients start to gather on the table, beside the plate
+    // do more and ingredients start to gather on the table, beside the plate
     var sides = [];
     if (!o || o.sides !== false) {
       for (i = 2; i <= 4; i++) r.order.forEach(function (k) { if (a[k] >= i && sides.length < 8) sides.push(k); });
@@ -367,5 +366,5 @@ var PLATES = [["#1f6f5c", "#f6efe0", "check"], ["#2f55d4", "#f6efe0", "scallop"]
     });
   }
 
-  var Kitchen = window.PancakeKitchen = { BOX: BOX, iconPath: here + "pancake/", INGREDIENTS: INGREDIENTS, SLUGS: SLUGS, recipe: recipe, plan: plan, plate: plate, cook: cook, load: load, sprite: sprite, paint: paint, serve: serve, stack: stack, pour: pour, puddle: puddle, bricks: bricks, at: at, loose: loose, scatter: scatter, backdrop: backdrop, SCENES: SCENES, random: random, PLATES: PLATES, SE: SE, CE: CE, HT: HT };
+  var Kitchen = window.PancakeKitchen = { BOX: BOX, amount: amount, iconPath: here + "pancake/", INGREDIENTS: INGREDIENTS, SLUGS: SLUGS, recipe: recipe, plan: plan, plate: plate, cook: cook, load: load, sprite: sprite, paint: paint, serve: serve, stack: stack, pour: pour, puddle: puddle, bricks: bricks, at: at, loose: loose, scatter: scatter, backdrop: backdrop, SCENES: SCENES, random: random, PLATES: PLATES, SE: SE, CE: CE, HT: HT };
 })();

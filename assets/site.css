@@ -397,7 +397,7 @@ a.ingredient:hover { color: var(--accent); }
 .recipe a:hover .row-name { text-decoration: underline; text-underline-offset: .18em; }
 .row-time { font-size: 1rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 .recipe li.on .row-time { font-size: 1.25rem; color: var(--ink); }
-.row-bar { grid-column: 2 / -1; height: .4rem; margin-top: .45rem; background: rgba(0,0,0,.09); }
+.row-bar { position: relative; grid-column: 2 / -1; height: .4rem; margin-top: .45rem; background: rgba(0,0,0,.09); }
 .row-bar i { display: block; height: 100%; width: 0; transition: width 700ms ease; }
 /* earlier works, in the same three groups as the side plates */
 .sides-title { margin: 2.75rem 0 .5rem; font-family: var(--display); font-size: 2.35rem; line-height: 1; font-weight: 400; }
@@ -409,6 +409,7 @@ a.ingredient:hover { color: var(--accent); }
 .sides a:hover b { text-decoration: underline; text-underline-offset: .18em; }
 .sides small { display: block; margin-top: .15rem; font-size: .95rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 .sides a.on small { color: var(--ink); }
+.row-bar::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent calc(100% - 3px), var(--ground, #fff) 0) 0 0 / 25% 100%; }
 .kitchen-actions { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; margin-top: 2rem; }
 .kitchen button {
   min-height: 2.9rem; padding: 0 1.4rem; border: 0; border-radius: 0;
@@ -1007,3 +1008,9 @@ html:has(.jump) { scroll-behavior: smooth; scroll-padding-top: 7rem; }
   .earlier { gap: 1.8rem .9rem; padding-top: 4.5rem; } .earlier h2 { font-size: 2.7rem; } .old b { font-size: 1.45rem; } .old span { font-size: .9rem; }
   .peek { padding: 1rem; } .peek-row { flex-wrap: wrap; } .peek-row > :first-child:not(:last-child) { max-width: 100%; } .peek-row > :nth-child(n+2) { max-width: calc(50% - .5rem); }
 }
+
+/* works that open in place: a tap plays the card and brings the poster closer */
+.peek-row:has(video) { cursor: pointer; }
+.peek [data-closer] { padding: 0; border: 0; background: none; overflow: hidden; cursor: zoom-in; }
+.peek [data-closer] img { display: block; max-width: 100%; max-height: calc(94vh - 8rem); width: auto; height: auto; transition: transform 500ms ease; transform-origin: 50% 72%; }
+.peek [data-closer].near-by { cursor: zoom-out; } .peek [data-closer].near-by img { transform: scale(1.9); }

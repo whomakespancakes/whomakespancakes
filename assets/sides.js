@@ -1,12 +1,11 @@
 // The earlier works are side dishes. Each one a visitor has seen lies on a side plate
-// next to their pancake: closed after a short look, open after a longer one.
+// next to their pancake: closed once its page was opened, open once they did what the work asks for.
 //
 // To change a food:   edit its entry in FOOD (and put its pictures in assets/pancake/).
 // To change a group:  edit PLATES. A work's place is [x, y, size] on the plate.
 (function () {
   "use strict";
   var K = window.PancakeKitchen, SE = K.SE;
-  var SEEN = 5;                          // seconds with a work before its side is served
 
   // pictures: [left, right, bottom, top] in units, like BOX in pancake.js
   var WIDE = [-1.05, 1.05, -0.8, 1.1];
@@ -21,28 +20,28 @@
   };
   Object.keys(PICTURES).forEach(function (k) { K.BOX[k] = PICTURES[k]; });
 
-  // opens: seconds until it opens. The two works without a page of their own open sooner.
+  // does: the one thing that opens it (the kinds are in my-pancake.js), ask: how that is said to visitors
   // closed and open: [picture, size, x, y, shadow [x, y, size]], a list because some come in pairs
   var FOOD = {
-    "be-the-creator": { photo: "thumb-creator", work: "Be The Creator", name: "Egg", opens: 30, color: "#ffb52e",
+    "be-the-creator": { photo: "thumb-creator", work: "Be The Creator", name: "Egg", does: "video", ask: "Play the video", color: "#ffb52e",
       closed: [["side-egg-0", 1.45, 0, -0.02, [0.04, -0.06, 0.78]]],
       open: [["side-egg-1", 1.24, 0, -0.02, [0.04, -0.06, 1.02]]] },
-    "follow-receipt": { photo: "thumb-follow", work: "Follow Receipt", name: "Bacon", opens: 30, color: "#c4523a",
+    "follow-receipt": { photo: "thumb-follow", work: "Follow Receipt", name: "Bacon", does: "print", ask: "Print a receipt", color: "#c4523a",
       closed: [["side-bacon-0", 1.1, -0.46, 0.16, [0.05, -0.03, 0.5]], ["side-bacon-0", 1.1, 0.48, -0.18, [0.05, -0.03, 0.5]]],
       open: [["side-bacon-1", 1.18, -0.4, 0.2], ["side-bacon-1", 1.18, 0.44, 0.08]] },
-    "floating-between-realities": { photo: "thumb-floating", work: "Floating Between Realities", name: "Melon", opens: 30, color: "#f59a4c",
+    "floating-between-realities": { photo: "thumb-floating", work: "Floating Between Realities", name: "Melon", does: "near", ask: "Walk closer", color: "#f59a4c",
       closed: [["side-melon-0", 1.18, 0, -0.06, [0.05, 0, 0.62]]],
       open: [["side-melon-1", 1.18, -0.02, 0.04, [0.02, 0.02, 0.86]]] },
-    "paradox-of-change": { photo: "thumb-paradox", work: "The Paradox of Change", name: "Fig", opens: 30, color: "#d23f5c",
+    "paradox-of-change": { photo: "thumb-paradox", work: "The Paradox of Change", name: "Fig", does: "video", ask: "Play the video", color: "#d23f5c",
       closed: [["side-fig-0", 1.45, 0, -0.16, [0.04, 0, 0.62]]],
       open: [["side-fig-1", 1.38, 0, -0.1, [0.04, 0.06, 0.8]]] },
-    "urban-reflections": { photo: "thumb-urban", work: "Urban Reflections", name: "Triangle kimbap", opens: 30, color: "#2f7d55",
+    "urban-reflections": { photo: "thumb-urban", work: "Urban Reflections", name: "Triangle kimbap", does: "day", ask: "Move through the day", color: "#2f7d55",
       closed: [["side-kimbap-0", 1.15, 0, -0.1, [0.04, 0.06, 0.62]]],
       open: [["side-kimbap-1", 1.15, 0, -0.06, [0.04, 0.06, 0.8]]] },
-    "mini-mac": { photo: "mini-mac", work: "Mini Mac", name: "Mini burger", opens: 15, color: "#e58a2e",
+    "mini-mac": { photo: "mini-mac", work: "Mini Mac", name: "Mini burger", inPlace: true, does: "closer", ask: "Tap the poster", color: "#e58a2e",
       closed: [["side-burger-0", 1.32, 0, -0.05, [0.05, -0.05, 0.78]]],
       open: [["side-burger-1", 1.32, 0, -0.05, [0.05, -0.05, 0.78]]] },
-    "tarot-card": { photo: "tarot-star", work: "Tarot Card", name: "Fortune cookie", opens: 15, color: "#e0a94a",
+    "tarot-card": { photo: "tarot-star", work: "Tarot Card", name: "Fortune cookie", inPlace: true, does: "video", ask: "Tap the card", color: "#e0a94a",
       closed: [["side-cookie-0", 1.4, 0, -0.24, [0.03, 0.14, 0.7]]],
       open: [["side-cookie-1", 1.36, 0, 0, [0.03, 0.14, 0.92]]] }
   };
@@ -57,11 +56,11 @@
   var WIDE_TABLE = [[[2.9, -0.45]], [[-2.9, -0.45], [2.9, -0.45]], [[-2.9, -0.45], [2.9, -0.45], [0, -1.87]]];
   var TALL_TABLE = [[[0, -1.87]], [[-1.33, -1.68], [1.33, -1.68]], [[-1.33, -1.68], [1.33, -1.68], [0, -3.06]]];
 
-  // seconds with a work → 0 not served, 1 closed, 2 open
-  function level(slug, times) { var s = times[slug] || 0; return s < SEEN ? 0 : s < FOOD[slug].opens ? 1 : 2; }
-  function levels(times) {
+  // what was done with a work → 0 not served, 1 closed, 2 open
+  function level(slug, done) { var d = done[slug]; return !d || !d.open ? 0 : d[FOOD[slug].does] ? 2 : 1; }
+  function levels(done) {
     var out = {};
-    Object.keys(FOOD).forEach(function (k) { var l = level(k, times); if (l) out[k] = l; });
+    Object.keys(FOOD).forEach(function (k) { var l = level(k, done); if (l) out[k] = l; });
     return out;
   }
 
@@ -98,7 +97,7 @@
     if (!plates.length) return null;
     var all = [], ops = [], end = 0, late = 0, spots;
     plates.forEach(function (pl) { all = all.concat(pl.food); });
-    // closed foods land one after the other, then the long looks open one after the other
+    // closed foods land one after the other, then the others open one after the other
     all.forEach(function (f) { if (!was[f.slug]) { f.land = 0.35 + late++ * 0.16; end = f.land + 0.5; } });
     end += late ? 0.35 : 0.25; late = 0;
     all.forEach(function (f) { if (now[f.slug] === 2 && was[f.slug] !== 2) f.opens = end + late++ * 0.32; });
@@ -164,5 +163,5 @@
     });
   }
 
-  window.PancakeSides = { FOOD: FOOD, PLATES: PLATES, SEEN: SEEN, level: level, levels: levels, table: table, mini: mini };
+  window.PancakeSides = { FOOD: FOOD, PLATES: PLATES, level: level, levels: levels, table: table, mini: mini };
 })();
