@@ -343,6 +343,10 @@ a.ingredient:hover { color: var(--accent); }
 .adding b { display: block; font-size: 1rem; font-weight: 550; line-height: 1.2; }
 .adding small { display: block; font-size: .85rem; line-height: 1.25; color: rgba(0,0,0,.66); font-variant-numeric: tabular-nums; }
 .adding i { position: absolute; left: 0; bottom: 0; height: .3rem; background: var(--fill); transition: width 900ms linear; }
+/* an earlier work: just its side dish and the time */
+.adding.small { padding: .4rem .9rem .5rem .5rem; gap: .6rem; }
+.adding.small canvas { width: 2.75rem; height: 2.75rem; }
+.adding.small b { font-size: .95rem; font-weight: inherit; }
 .adding.bump canvas { animation: bump 600ms ease; }
 @keyframes bump { 35% { transform: translateY(-.7rem) rotate(-14deg) scale(1.15); } }
 
@@ -378,7 +382,7 @@ a.ingredient:hover { color: var(--accent); }
 .pancake-page .wordmark br { display: none; }
 .pancake-page .site-menu a[aria-current="page"] { color: inherit; text-decoration: underline; text-underline-offset: .2em; }
 .kitchen { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); min-height: 100vh; }
-.kitchen-dish canvas { --headroom: 60; display: block; width: 100%; height: 100%; min-height: 40rem; }
+.kitchen-dish canvas { --headroom: 60; display: block; position: sticky; top: 0; width: 100%; height: 100vh; min-height: 40rem; }
 .kitchen-card { align-self: center; max-width: 38rem; padding: 10rem 2rem 4rem 4rem; }
 .kitchen-title { margin: 0 0 1rem; font-family: var(--display); font-size: 4rem; line-height: .95; font-weight: 400; text-wrap: balance; }
 .recipe { list-style: none; margin: 2.25rem 0 0; padding: 0; }
@@ -395,6 +399,16 @@ a.ingredient:hover { color: var(--accent); }
 .recipe li.on .row-time { font-size: 1.25rem; color: var(--ink); }
 .row-bar { grid-column: 2 / -1; height: .4rem; margin-top: .45rem; background: rgba(0,0,0,.09); }
 .row-bar i { display: block; height: 100%; width: 0; transition: width 700ms ease; }
+/* earlier works, in the same three groups as the side plates */
+.sides-title { margin: 2.75rem 0 .5rem; font-family: var(--display); font-size: 2.35rem; line-height: 1; font-weight: 400; }
+.sides { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 1.25rem; margin-top: 1.5rem; }
+.sides h3 { margin: 0 0 .75rem; font-size: 1rem; font-weight: 550; }
+.sides a { display: block; margin-bottom: 1.5rem; line-height: 1.2; }
+.sides img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; margin-bottom: .6rem; }
+.sides b { display: block; font-weight: inherit; }
+.sides a:hover b { text-decoration: underline; text-underline-offset: .18em; }
+.sides small { display: block; margin-top: .15rem; font-size: .95rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.sides a.on small { color: var(--ink); }
 .kitchen-actions { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; margin-top: 2rem; }
 .kitchen button {
   min-height: 2.9rem; padding: 0 1.4rem; border: 0; border-radius: 0;
@@ -498,7 +512,7 @@ a.ingredient:hover { color: var(--accent); }
 @media (max-width: 960px) {
   /* no room beside the frames: the intro sits above them */
   .kitchen { grid-template-columns: 1fr; min-height: 0; }
-  .kitchen-dish canvas { --headroom: 90; height: 42rem; min-height: 0; }
+  .kitchen-dish canvas { --headroom: 90; position: static; height: 42rem; min-height: 0; }
   .kitchen-card { max-width: none; padding: 2.5rem 2rem 4rem; }
   .table-cloth ul { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .table-cloth li:nth-child(n) { grid-area: auto / span 2; margin-top: -2.5rem; }
@@ -549,6 +563,8 @@ a.ingredient:hover { color: var(--accent); }
   .ingredient img { width: 1.4rem; height: 1.4rem; }
   .adding { right: .75rem; bottom: .75rem; }
   .kitchen-dish canvas { --headroom: 100; height: 31rem; }
+  .kitchen-dish canvas.with-sides { height: 38rem; }
+  .sides { column-gap: .75rem; }
   .kitchen-card { padding: 2rem 1rem 3rem; }
   .adding canvas { width: 3.2rem; height: 3.2rem; }
   .ready { right: .75rem; bottom: .75rem; }

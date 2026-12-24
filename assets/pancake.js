@@ -248,7 +248,7 @@ var PLATES = [["#1f6f5c", "#f6efe0", "check"], ["#2f55d4", "#f6efe0", "scallop"]
       ctx.fillStyle = scene[2]; ctx.globalAlpha = 0.55;
       for (i = 0; i * 118 * u < W + 100 * u; i++) ctx.fillRect((i * 118 - 20) * u, y - 20 * u, 54 * u, H);
       for (i = 0; y + i * 112 * u < H; i++) ctx.fillRect(0, y + (22 + i * 112) * u, W, 50 * u);
-    } else {
+    } else if (scene[3] === "lines") {
       ctx.strokeStyle = scene[2]; ctx.lineWidth = 7 * u;
       var n = Math.ceil(W / 2 / (150 * u)) + 1;
       for (i = -n; i <= n; i++) { ctx.beginPath(); ctx.moveTo(W / 2 + i * 150 * u, y); ctx.lineTo(W / 2 + i * (150 + 0.12 * (H - y) / u) * u, H + 40 * u); ctx.stroke(); }
@@ -283,6 +283,8 @@ var PLATES = [["#1f6f5c", "#f6efe0", "check"], ["#2f55d4", "#f6efe0", "scallop"]
           ctx.beginPath(); ctx.moveTo(i * 0.24 * P - 0.2 * P, -1.2 * P); ctx.quadraticCurveTo(i * 0.25 * P + (rnd() - 0.5) * 0.06 * P, 0, i * 0.27 * P + 0.1 * P, 1.2 * P); ctx.stroke();
           ctx.beginPath(); ctx.moveTo(-1.6 * P, (i * 0.17 + 0.05) * P); ctx.quadraticCurveTo(0, (i * 0.17 + (rnd() - 0.5) * 0.05) * P, 1.6 * P, (i * 0.17 - 0.06) * P); ctx.stroke();
         }
+      } else if (c[2] === "ring") {
+        ctx.strokeStyle = c[1]; ctx.lineWidth = 0.03 * P; blob(1.3, 0.012); ctx.stroke();
       } else {
         ctx.fillStyle = c[1];
         for (i = 0; i < 26; i++) {
@@ -327,10 +329,12 @@ var PLATES = [["#1f6f5c", "#f6efe0", "check"], ["#2f55d4", "#f6efe0", "scallop"]
   }
 
   // Fit a visitor's pancake to a <canvas>. mini: just the stack, on a clear background.
+  // calm: a plain tablecloth.
+  // table: side plates to set around it (sides.js), as { ops, fit(W, H, height), draw(ctx, images, P, t), end }.
   function serve(canvas, r, o) {
     o = o || {};
-    var run = canvas._run = (canvas._run || 0) + 1, p = plan(r, { sides: !o.mini });
-    return load(p.ops.concat({ s: "shadow" })).then(function (images) {
+    var run = canvas._run = (canvas._run || 0) + 1, side = o.table, p = plan(r, { sides: !o.mini && !side });
+    return load(p.ops.concat({ s: "shadow" }, side ? side.ops : [])).then(function (images) {
       if (run !== canvas._run) return;
       var dpr = o.scale || Math.min(window.devicePixelRatio || 1, 2), w = o.width || canvas.clientWidth, h = o.height || canvas.clientHeight;
       if (!w || !h) return; // put away while the pictures were loading
@@ -338,21 +342,23 @@ var PLATES = [["#1f6f5c", "#f6efe0", "check"], ["#2f55d4", "#f6efe0", "scallop"]
       var ctx = canvas.getContext("2d"), W = canvas.width, H = canvas.height, headroom = (o.headroom || 0) * dpr;
       var below = o.mini ? 0.9 : 1.42, across = o.mini ? 2.3 : p.sides > 2 ? 4.4 : p.sides ? 3.9 : 3.5;
       var P = Math.min(W / across, (H - headroom) / (p.height + below + (o.mini ? 0.1 : 0.25)), H / 3.3);
+      if (side) { var room = side.fit(W, H - headroom, p.height); P = room.P; below = room.below; }
       var cx = W / 2, cy = headroom + (H - headroom + (p.height - below) * P) / 2;
-      if (!o.mini) cy = Math.min(H - below * P, cy + 0.12 * P);
+      if (!o.mini) cy = Math.min(H - below * P, cy + (side ? 0 : 0.12 * P));
       function frame(t) {
         ctx.clearRect(0, 0, W, H);
-        if (!o.mini && !o.bare) backdrop(ctx, W, H, cy - 0.3 * P, SCENES[r.seed % SCENES.length], r.seed, P / 440);
+        if (!o.mini && !o.bare) backdrop(ctx, W, H, cy - 0.3 * P, o.calm ? SCENES[r.seed % SCENES.length].slice(0, 3) : SCENES[r.seed % SCENES.length], r.seed, (side ? H / 3.3 : P) / 440);
         ctx.save(); ctx.translate(cx, cy);
         if (!o.mini) {
           plate(ctx, P, r.seed);
           ctx.globalAlpha = 0.55; paint(ctx, { s: "shadow", u: 0.04, v: -HT * CE - 0.05, k: 1.06 }, images.shadow, P);
         }
         ctx.restore();
-        cook(ctx, p.ops, images, cx, cy, P, t);
+        cook(ctx, p.ops, images, cx, cy, P, o.settled ? Infinity : t);
+        if (side) { ctx.save(); ctx.translate(cx, cy); side.draw(ctx, images, P, t); ctx.restore(); }
       }
       if (o.still || matchMedia("(prefers-reduced-motion: reduce)").matches) return frame(Infinity);
-      var t0 = performance.now(), end = p.ops.length * 0.05 + 0.5, flies = p.ops.some(function (q) { return q.air; });
+      var t0 = performance.now(), end = Math.max(p.ops.length * 0.05 + 0.5, side ? side.end : 0), flies = p.ops.some(function (q) { return q.air; });
       (function tick(now) {
         if (run !== canvas._run || !canvas.isConnected) return;
         var t = Math.max(0, (now - t0) / 1000); frame(t);
@@ -361,5 +367,5 @@ var PLATES = [["#1f6f5c", "#f6efe0", "check"], ["#2f55d4", "#f6efe0", "scallop"]
     });
   }
 
-  var Kitchen = window.PancakeKitchen = { iconPath: here + "pancake/", INGREDIENTS: INGREDIENTS, SLUGS: SLUGS, recipe: recipe, plan: plan, plate: plate, cook: cook, load: load, sprite: sprite, paint: paint, serve: serve, stack: stack, pour: pour, puddle: puddle, bricks: bricks, at: at, loose: loose, scatter: scatter, backdrop: backdrop, SCENES: SCENES, random: random, PLATES: PLATES, SE: SE, CE: CE, HT: HT };
+  var Kitchen = window.PancakeKitchen = { BOX: BOX, iconPath: here + "pancake/", INGREDIENTS: INGREDIENTS, SLUGS: SLUGS, recipe: recipe, plan: plan, plate: plate, cook: cook, load: load, sprite: sprite, paint: paint, serve: serve, stack: stack, pour: pour, puddle: puddle, bricks: bricks, at: at, loose: loose, scatter: scatter, backdrop: backdrop, SCENES: SCENES, random: random, PLATES: PLATES, SE: SE, CE: CE, HT: HT };
 })();
