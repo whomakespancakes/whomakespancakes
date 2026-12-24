@@ -75,6 +75,7 @@
     else did("slider");
   });
   document.addEventListener("play", function (e) { if (!e.target.classList.contains("loop")) did("video"); }, true);
+  document.addEventListener("tarot-drawn", function () { did("video"); });   // Tarot Card: drawing a card counts as its video does
   // A video from YouTube, Vimeo or Drive doesn't say that it plays, but it takes the focus when it is pressed.
   function pressed() { var f = document.activeElement; if (f && f.tagName === "IFRAME") did("video"); }
   window.addEventListener("blur", function () { setTimeout(pressed, 0); });
