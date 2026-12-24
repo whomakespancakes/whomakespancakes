@@ -41,7 +41,7 @@
     "mini-mac": { work: "Mini Mac", name: "Mini burger", inPlace: true, does: "closer", ask: "Tap the poster", color: "#e58a2e",
       closed: [["side-burger-0", 1.32, 0, -0.05, [0.05, -0.05, 0.78]]],
       open: [["side-burger-1", 1.32, 0, -0.05, [0.05, -0.05, 0.78]]] },
-    "tarot-card": { work: "Tarot Card", name: "Fortune cookie", inPlace: true, does: "video", ask: "Tap the card", color: "#e0a94a",
+    "tarot-card": { work: "Tarot Card", name: "Fortune cookie", inPlace: true, does: "video", ask: "Pick a card", color: "#e0a94a",
       closed: [["side-cookie-0", 1.4, 0, -0.24, [0.03, 0.14, 0.7]]],
       open: [["side-cookie-1", 1.36, 0, 0, [0.03, 0.14, 0.92]]] }
   };

@@ -1,0 +1,125 @@
+// The 22 readings, from Esther's table of meanings (upright and reversed): [number, name, upright words, upright line, reversed words, reversed line]
+window.TAROT_READINGS = [
+["0","The Fool","Adventure, not knowing","Go before you know the way. Not knowing is part of today.","Carelessness, foolishness","Look once before you jump. A small check saves the day."],
+["I","The Magician","Creation, skill","Your hands know what to do. Make the thing today.","Timidity, deception","Don't hide behind a trick. Say it plainly, even if your voice shakes."],
+["II","The High Priestess","Knowledge, wisdom","You already know the answer. Sit quietly until you hear it.","Cruelty, rudeness","Being right is no reason to be sharp. Soften one sentence today."],
+["III","The Empress","Abundance, motherhood","Things grow around you today. Feed someone, and yourself.","Excess, vanity","Enough is already on the table. Leave one thing off."],
+["IV","The Emperor","Responsibility, fatherhood","Someone is leaning on you today. Stand steady.","Arrogance, self-importance","Step down from the chair for a while. The view is better from the floor."],
+["V","The Hierophant","Teaching, generosity","Share what you know today. It costs you nothing.","Narrow-mindedness, laziness","You have heard only one side. Get up and ask for the other."],
+["VI","The Lovers","Romance, pleasure","Let today be sweet. Say yes to the good company.","Jealousy, betrayal","Ask before you imagine the worst. Keep your own promises too."],
+["VII","The Chariot","Moving forward, victory","The road is open. Keep going and you will win this one.","Recklessness, frustration","You are going too fast to steer. Slow down before you hit the wall."],
+["VIII","Strength","Strength, courage","You are braver than you feel. Look today straight in the eye.","Raw instinct, conceit","The tiger in you wants to show off. Let it rest today."],
+["IX","The Hermit","Searching, thoughtfulness","Go slowly and look closely. What you are searching for is near.","Gloom, isolation, greed","You have been in your shell too long. Come out, and leave some for others."],
+["X","Wheel of Fortune","A chance, passing luck","Luck is stopping by, but not for long. Take the chance today.","Miscalculation, bad luck","Forced luck turns sour. Don't open the gourd out of greed."],
+["XI","Justice","Balance, fairness","Weigh both sides. The fair choice will feel light.","Prejudice, injustice","Even haetae would frown. Hear both sides again before you judge."],
+["XII","The Hanged Man","Self-sacrifice, patience","Stay still a little longer. What you give up today comes to mean something.","Pointless sacrifice, blindness","Nobody asked you to stay in the cave. Open your eyes and come out."],
+["XIII","Death","Sudden change, parting","Something ends today, and quickly. Say a proper goodbye.","Change put off, being stuck","You keep moving the date. The change is still waiting."],
+["XIV","Temperance","Harmony, steadiness","Two sides make one tune today. Keep an even breath.","Waste, instability","You are out of tune today. Take a breath, then play it again."],
+["XV","The Devil","Selfish motives, bondage, corruption","Notice what is holding you today. Ask who really wants it.","Waking up from a vicious circle","You can see the loop now. Seeing it is how you step out."],
+["XVI","The Tower","Destruction, ruin","Something may fall today. Stand clear and save what matters.","A necessary destruction","It had to come down. Now there is room to build."],
+["XVII","The Star","Hope, longing","Look up. The thing you long for is still shining.","Disillusionment, sorrow","The light looks dim tonight. It is fine to be sad about it."],
+["XVIII","The Moon","Anxiety, ambiguity, confusion","Something has bitten the moon. Don't decide anything in the dark.","Worry lifting, clarity, the end of confusion","The dog lets go of the moon. You can see clearly again."],
+["XIX","The Sun","A bright future, contentment","It is bright ahead. Enjoy today exactly as it is.","Delay, failure","The sun is late today. Try again when it comes up."],
+["XX","Judgement","Revival, improvement","Something you gave up on wakes up today. Make it better this time.","No way back, regret","That door is closed. Be sorry for a moment, then turn around."],
+["XXI","The World","Completion, wholeness","You have come full circle. Stop and see how whole it is.","Unfinished, halfway","You are only halfway up the mountain. Finish one thing today."]];
+// Pick a card for today.
+(function () {
+  // Art, back to front: [layer, how far it floats above the card].
+  var OLD = "Original card, 2024", NEW = "New card, 2026, drawn with AI after the 2024 originals";
+  var CARDS = [
+    { name: "The World", key: "world", about: "Sun, mountains and water. A world with nothing missing.", from: OLD, layers: [["0sky", 0], ["1disc", 14], ["2far", 28], ["3sea", 44], ["4cloud", 60], ["5rock", 72], ["5wave", 84], ["6hero", 98], ["7near", 120], ["8title", 142]] },
+    { name: "The Star", key: "star", about: "The white tiger, who watches over the stars of the western sky.", from: OLD, layers: [["0sky", 0], ["1moon", 10], ["2cloud", 24], ["3disc", 36], ["4far", 50], ["5sea", 62], ["6hill", 78], ["7hero", 104], ["8title", 142]] },
+    { name: "Strength", key: "strength", about: "The white tiger, guardian of the west, and the magpie with good news.", layers: [["0sky", 0], ["1disc", 14], ["2far", 30], ["3cloud", 46], ["4birds", 56], ["5pine", 60], ["6hero", 86], ["6magpie", 98], ["7near", 118], ["8title", 140]] },
+    { name: "The Moon", key: "moon", about: "Bulgae, the fire dog that bites the moon and makes the eclipse.", layers: [["0sky", 0], ["1disc", 14], ["2far", 30], ["3cloud", 46], ["4birds", 56], ["5dog", 64], ["6hero", 86], ["7near", 118], ["8title", 140]] },
+    { name: "The Hermit", key: "hermit", about: "Hyeonmu, guardian of the north, tortoise and snake together, finding its way by lantern.", layers: [["0sky", 0], ["1disc", 14], ["2far", 30], ["3cloud", 46], ["4birds", 56], ["5peaks", 64], ["6hero", 86], ["6lantern", 110], ["6snake", 98], ["7near", 118], ["8title", 140]] },
+    { name: "Justice", key: "justice", about: "Haetae, who tells right from wrong.", layers: [["0sky", 0], ["1disc", 14], ["2far", 30], ["3cloud", 46], ["4birds", 56], ["6hero", 86], ["7near", 118], ["8title", 140]] },
+    { name: "The Emperor", key: "emperor", about: "The blue dragon, guardian of the east. The dragon stands for the king.", layers: [["0sky", 0], ["1disc", 14], ["2far", 30], ["3cloud", 48], ["4birds", 58], ["6hero", 86], ["6pearl", 110], ["7near", 118], ["8title", 140]] },
+    { name: "The Sun", key: "sun", about: "The red bird of the south, wearing the three-legged crow that lives in the sun.", layers: [["0sky", 0], ["1disc", 14], ["2far", 30], ["3cloud", 46], ["4birds", 56], ["6crow", 102], ["6hero", 86], ["7near", 118], ["8title", 140]] },
+    { name: "The Empress", key: "empress", about: "A mother dog and her pups under the peony, flower of plenty.", layers: [["0sky", 0], ["1disc", 14], ["2far", 30], ["4birds", 56], ["5leaf", 60], ["5rock", 46], ["6dog", 108], ["6flower", 100], ["6hero", 86], ["6wing", 122], ["7near", 118], ["8title", 140]] },
+    { name: "The Lovers", key: "lovers", about: "Mandarin ducks, painted for weddings.", layers: [["0sky", 0], ["1disc", 14], ["2far", 26], ["3cloud", 40], ["4birds", 48], ["5water", 54], ["5leaf", 66], ["6hero", 88], ["7near", 116], ["8title", 140]] },
+    { name: "Wheel of Fortune", key: "wheel", about: "The swallow that brought kind Heungbu a gourd seed full of treasure.", layers: [["0sky", 0], ["1disc", 14], ["2far", 30], ["3cloud", 46], ["4birds", 56], ["4vine", 54], ["5gourd", 68], ["6gold", 84], ["6hero", 86], ["7near", 118], ["8title", 140]] },
+    { name: "The Fool", key: "fool", about: "A day-old pup does not fear the tiger. Korean proverb.", layers: [["0sky", 0], ["1disc", 14], ["2far", 30], ["3cloud", 46], ["4birds", 56], ["4tiger", 48], ["5hill", 64], ["5ground", 74], ["6hero", 86], ["6wing", 112], ["7near", 118], ["8title", 140]] },
+    { name: "The Magician", key: "magician", about: "Dokkaebi, the goblin whose club can make anything appear.", layers: [["0sky", 0], ["1disc", 14], ["2far", 30], ["3cloud", 46], ["4birds", 56], ["6hero", 86], ["6club", 100], ["6tools", 108], ["7near", 118], ["8title", 140]] },
+    { name: "The High Priestess", key: "priestess", about: "Baektaek, the white beast that knows everything in the world.", layers: [["0sky", 0], ["1disc", 14], ["3cloud", 46], ["4birds", 56], ["4book", 56], ["6hero", 86], ["7near", 118], ["8title", 140]] },
+    { name: "The Hierophant", key: "hierophant", about: "A crane, the scholar's bird, under the ginkgo where Confucius taught.", layers: [["0sky", 0], ["1disc", 14], ["2far", 30], ["3cloud", 46], ["4birds", 56], ["4tree", 60], ["5rock", 70], ["6small", 80], ["6hero", 86], ["7near", 118], ["8title", 140]] },
+    { name: "The Chariot", key: "chariot", about: "Cheonma, the heavenly horse that announced Silla's first king.", layers: [["0sky", 0], ["1disc", 14], ["2far", 30], ["3cloud", 46], ["4birds", 56], ["6hero", 86], ["6saddle", 100], ["7near", 118], ["8title", 140]] },
+    { name: "The Hanged Man", key: "hanged", about: "The bear that lived on garlic and mugwort in a dark cave, and became human.", layers: [["0sky", 0], ["1disc", 14], ["2far", 30], ["4birds", 56], ["4cave", 44], ["6hero", 86], ["6garlic", 106], ["5string", 112], ["7near", 118], ["8title", 140]] },
+    { name: "Death", key: "death", about: "Imugi, the great serpent, leaving its old skin to become a dragon.", layers: [["0sky", 0], ["1disc", 14], ["2far", 30], ["4birds", 56], ["4skin", 54], ["6hero", 86], ["6wing", 112], ["7near", 118], ["8title", 140]] },
+    { name: "Temperance", key: "temperance", about: "Two bamboos by day, one by night. Their flute calms every wave.", layers: [["0sky", 0], ["1disc", 14], ["2far", 30], ["3cloud", 46], ["4birds", 56], ["5rock", 70], ["6hero", 86], ["6flute", 106], ["7near", 118], ["8title", 140]] },
+    { name: "The Devil", key: "devil", about: "Gumiho, the white fox with nine tails and a bead that bewitches.", layers: [["0sky", 0], ["1disc", 14], ["2far", 30], ["4birds", 56], ["5tails", 62], ["6hero", 86], ["6fire", 108], ["7near", 118], ["8title", 140]] },
+    { name: "The Tower", key: "tower", about: "Bulgasari, the monster that ate all the iron in the land.", layers: [["0sky", 0], ["1cloud", 14], ["2far", 30], ["4birds", 56], ["4pagoda", 50], ["6hero", 86], ["6iron", 106], ["7near", 118], ["8title", 140]] },
+    { name: "Judgement", key: "judgement", about: "Simcheong, who came back to the world in a lotus.", layers: [["0sky", 0], ["1disc", 14], ["2far", 30], ["3cloud", 46], ["4birds", 56], ["5petal", 66], ["6hero", 86], ["6front", 106], ["7near", 118], ["8title", 140]] }
+  ];
+  var PLAY = [["2", "h"], ["7", "c"], ["5", "d"], ["3", "s"], ["6", "h"], ["4", "c"], ["8", "d"]];
+  var SUIT = {
+    h: "M0 9C-3 5-9 1-9-4a4.8 4.8 0 0 1 9-2.4A4.8 4.8 0 0 1 9-4C9 1 3 5 0 9Z", d: "M0-10 7 0 0 10-7 0Z",
+    s: "M0-10C3-5 9-2 9 3a4.4 4.4 0 0 1-7.6 3Q1.6 8.500 3.500 10h-7Q-1.600 8.500-1.400 6A4.400 4.400 0 0 1-9 3C-9-2-3-5 0-10Z",
+    c: "M-3.500 10Q-1.500 8-1.300 4.500A4.600 4.600 0 1 1-4-2.600 4.600 4.600 0 1 1 4-2.600 4.600 4.600 0 1 1 1.300 4.500Q1.500 8 3.500 10Z"
+  };
+  var L = 36, C = 63, R = 90, PIPS = { 2: [[C, 40], [C, 136]], 3: [[C, 40], [C, 88], [C, 136]], 4: [[L, 40], [R, 40], [L, 136], [R, 136]], 5: [[L, 40], [R, 40], [C, 88], [L, 136], [R, 136]], 6: [[L, 40], [R, 40], [L, 88], [R, 88], [L, 136], [R, 136]], 7: [[L, 40], [R, 40], [C, 64], [L, 88], [R, 88], [L, 136], [R, 136]], 8: [[L, 40], [R, 40], [C, 64], [L, 88], [R, 88], [C, 112], [L, 136], [R, 136]] };
+  function face(n, s) {
+    var red = s === "h" || s === "d", corner = '<text x="13" y="24" text-anchor="middle" font-size="19" font-weight="600">' + n + '</text><path transform="translate(13 34) scale(.6)" d="' + SUIT[s] + '"/>';
+    return '<svg viewBox="0 0 126 176" aria-hidden="true" fill="' + (red ? "#d8322c" : "#1b1626") + '" font-family="Text, Arial, sans-serif">' + corner + '<g transform="rotate(180 63 88)">' + corner + "</g>" +
+      PIPS[n].map(function (p) { return '<path transform="translate(' + p[0] + " " + p[1] + ")" + (p[1] > 88 ? " rotate(180)" : "") + ' scale(1.150)" d="' + SUIT[s] + '"/>'; }).join("") + "</svg>";
+  }
+  var still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  document.querySelectorAll("[data-draw]").forEach(function (box) {
+    var q = function (s) { return box.querySelector(s); }, fan = q(".draw-fan"), card = q(".draw-card"), turn = q(".draw-turn"), stage = q(".draw-stage");
+    var base = box.dataset.draw, bag = [], last = -1, open = false, run = 0, seen = false, aim = { x: 0, y: 0 }, now = { x: 0, y: 0 }, held = false, raf = 0;
+    PLAY.forEach(function (p, i) {
+      var li = document.createElement("li"), b = document.createElement("button"); b.type = "button";
+      li.style.setProperty("--i", i - (PLAY.length - 1) / 2); b.setAttribute("aria-label", "Pick card " + (i + 1) + " of " + PLAY.length); b.innerHTML = face(p[0], p[1]);
+      b.addEventListener("click", function () { pick(li); }); li.appendChild(b); fan.appendChild(li);
+    });
+    // Every card comes up once before any comes back.
+    function next() {
+      if (!bag.length) { bag = CARDS.map(function (_, i) { return i; }).sort(function () { return Math.random() - .5; }); if (bag[bag.length - 1] === last) bag.reverse(); }
+      return last = bag.pop();
+    }
+    function wait(ms) { return new Promise(function (r) { setTimeout(r, still ? 0 : ms); }); }
+    function pick(li, want, rev) {
+      if (open) return; open = true; var id = ++run;
+      var c = CARDS[want == null ? next() : want], r = window.TAROT_READINGS.filter(function (x) { return x[1] === c.name; })[0];
+      var reversed = rev == null ? Math.random() < .35 : rev;
+      turn.textContent = "";
+      var loads = c.layers.map(function (k) {
+        var im = new Image(); im.alt = ""; im.draggable = false; im.src = base + c.key + "-" + k[0] + ".webp"; im.style.setProperty("--z", k[1] * (innerWidth < 760 ? .7 : 1)); turn.appendChild(im);
+        return im.decode ? im.decode().catch(function () {}) : null;
+      });
+      card.setAttribute("aria-label", c.name + (reversed ? ", reversed" : ""));
+      q(".draw-date").textContent = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+      q(".draw-text h2").textContent = c.name + (reversed ? ", reversed" : "");
+      q(".draw-words").textContent = r[reversed ? 4 : 2]; q(".draw-line").textContent = r[reversed ? 5 : 3];
+      q(".draw-about").textContent = c.about || ""; q(".draw-from").textContent = c.from || NEW;
+      box.classList.toggle("reversed", reversed); li.classList.add("chosen"); box.classList.add("picked");
+      fan.inert = true;
+      Promise.all([wait(850)].concat(loads)).then(function () {
+        if (id !== run) return;
+        box.classList.add("risen"); now = { x: still ? 0 : -34, y: 0 }; aim = { x: 0, y: 0 }; tick();
+        wait(900).then(function () { if (id === run && open) q(".draw-again").focus({ preventScroll: true }); });
+        box.dispatchEvent(new CustomEvent("tarot-drawn", { bubbles: true, detail: { card: c.name, reversed: reversed } }));
+      });
+    }
+    function again() {
+      run++; open = false; box.classList.remove("risen", "picked"); fan.inert = false; cancelAnimationFrame(raf); raf = 0;
+      var was = fan.querySelector(".chosen"); if (was) { was.classList.remove("chosen"); was.firstChild.focus({ preventScroll: true }); }
+    }
+    q(".draw-again").addEventListener("click", again);
+    // The card leans toward the pointer; left alone, it sways a little so its depth shows.
+    function tick(t) {
+      cancelAnimationFrame(raf); raf = 0; var sway = still || held || !t ? 0 : 1;
+      now.x += (aim.x + sway * Math.sin(t / 1700) * 9 - now.x) * .07; now.y += (aim.y + sway * Math.cos(t / 2300) * 3 - now.y) * .07;
+      card.style.setProperty("--rx", now.x.toFixed(2)); card.style.setProperty("--ry", now.y.toFixed(2));
+      if (open && seen && !document.hidden) raf = requestAnimationFrame(tick);
+    }
+    stage.addEventListener("pointermove", function (e) {
+      if (!box.classList.contains("risen")) return; var b = card.getBoundingClientRect(); held = true;
+      aim.x = Math.max(-1, Math.min(1, (e.clientX - b.left - b.width / 2) / b.width)) * 30; aim.y = Math.max(-1, Math.min(1, (e.clientY - b.top - b.height / 2) / b.height)) * -16;
+    });
+    ["pointerleave", "pointerup", "pointercancel"].forEach(function (n) { stage.addEventListener(n, function (e) { if (n === "pointerup" && e.pointerType === "mouse") return; held = false; aim.x = aim.y = 0; }); });
+    new IntersectionObserver(function (e) { seen = e[0].isIntersecting; if (seen) { box.classList.remove("start"); if (open && !raf) tick(performance.now()); } }).observe(stage);
+    document.addEventListener("visibilitychange", function () { if (!document.hidden && open && seen && !raf) tick(performance.now()); });
+    box.tarot = { show: function (i, rev) { again(); pick(fan.children[2], i, rev); } };
+  });
+})();
