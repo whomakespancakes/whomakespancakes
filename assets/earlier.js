@@ -3,7 +3,10 @@
   // ── Open in place ──
   document.querySelectorAll("[data-open]").forEach(function (b) {
     var d = document.getElementById(b.dataset.open), v = d.querySelector("video");
-    b.addEventListener("click", function () { d.showModal(); if (v) v.play().catch(function () {}); });
+    b.addEventListener("click", function () { d.showModal(); });
+    // Tarot Card comes to life at a tap; Mini Mac comes closer
+    if (v) d.querySelector(".peek-row").addEventListener("click", function () { if (v.paused) v.play().catch(function () {}); else v.pause(); });
+    d.querySelectorAll("[data-closer]").forEach(function (c) { c.addEventListener("click", function () { c.setAttribute("aria-pressed", String(c.classList.toggle("near-by"))); }); });
     d.addEventListener("close", function () { if (v) v.pause(); });
     d.addEventListener("click", function (e) { if (e.target === d) d.close(); });
   });
