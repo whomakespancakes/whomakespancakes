@@ -105,18 +105,26 @@
   // The seat at the head of the table is the visitor's own: an empty plate until they
   // put their pancake on it, then the pancake with a place card saying whose it is.
   var mode = "";
-  // Every pancake can be put down once (its seed tells them apart); starting over makes a new one.
-  function served(d) { return d.puts.filter(function (v) { return v.seed === d.seed; })[0]; }
+  // One plate a day: once today's is down, the next pancake waits for tomorrow.
   function own() {
     var d = Mine.read(), has = K.recipe(d.t, d.seed).order.length > 0;
-    return served(d) ? "put" : !has ? "none" : Mine.isReady(d) ? "ready" : "cooking";
+    return Mine.served(d) ? (Mine.putToday(d) ? "put" : "new") : !has ? "none" : !Mine.isReady(d) ? "cooking" : Mine.putToday(d) ? "wait" : "ready";
   }
   function head() {
     var d = Mine.read(), li, under = document.createElement("div");
     mode = own(); under.className = "under";
     if (mode === "put") {
-      li = seat(served(d), true); li.className = "mine";
-      under.innerHTML = "<p class=\"tag\" role=\"status\">It’s on the table. Everyone who visits this page can see it.</p>";
+      li = seat(Mine.served(d), true); li.className = "mine";
+      under.innerHTML = "<p class=\"tag\" role=\"status\">It’s on the table for everyone to see. Come back tomorrow for a fresh one.</p>";
+    } else if (mode === "new") {
+      li = seat(Mine.served(d), true); li.className = "mine";
+      var more = document.createElement("button"), stays = document.createElement("small");
+      more.type = "button"; more.className = "put"; more.textContent = "Make today’s pancake"; stays.textContent = "This one stays on the table.";
+      more.addEventListener("click", function () {
+        Mine.fresh(); last = own(); link(); set();
+        var next = seats.querySelector(".mine .put"); if (next) next.focus({ preventScroll: true });
+      });
+      under.append(more, stays);
     } else {
       li = document.createElement("li"); li.className = "mine";
       li.innerHTML = "<div class=\"plate\"><canvas aria-hidden=\"true\"></canvas></div><p class=\"saved\">This seat is yours</p>";
@@ -125,11 +133,14 @@
         var go = document.createElement("a"); go.className = "put"; go.href = Mine.root + "projects/"; go.textContent = "See the works"; under.appendChild(go);
       } else if (mode === "cooking") {
         under.innerHTML = "<p class=\"tag\">Your pancake is still cooking. Come back when it’s ready.</p>";
+      } else if (mode === "wait") {
+        under.innerHTML = "<p class=\"tag\">One plate a day. This one can go on the table tomorrow.</p>";
       } else {
         var b = document.createElement("button"), small = document.createElement("small");
         b.type = "button"; b.className = "put"; b.textContent = "Put yours on the table";
-        small.textContent = "Leaves its ingredients, how much of each, and today’s date. Nothing about you.";
+        small.textContent = "One plate a day. Leaves its ingredients, how much of each, and today’s date. Nothing about you.";
         b.addEventListener("click", function () {
+          if (own() !== "ready") return set();                 // served from another tab meanwhile
           b.disabled = true; b.textContent = "Serving…";
           put(Mine.read()).then(function (v) { var now = Mine.read(); now.puts.unshift(v); Mine.write(now); total++; count(); swap(true); })
             .catch(function () { b.disabled = false; b.textContent = "Put yours on the table"; small.textContent = "That didn’t work. Please try again in a moment."; });
@@ -151,15 +162,18 @@
     drawn.then(function () { setTimeout(function () { li.classList.replace("coming", "landed"); }, 350); });
   }
   // Up by the recipe: the way down to the table, and to the visitor's own plate later on.
-  var way = document.querySelector("[data-to-table]"), again = document.querySelector("[data-reset]");
+  var way = document.querySelector("[data-to-table]"), again = document.querySelector("[data-reset]"), tomorrow = document.querySelector("[data-tomorrow]");
   function link() {
     var m = own(); if (!way) return;
     way.hidden = false;
-    way.querySelector("span").textContent = m === "put" ? "Yours is on the table." : m === "ready" ? "It’s ready to share." : "Curious what others made?";
-    way.querySelector("a").textContent = m === "put" ? "See your plate" : m === "ready" ? "Go to the table" : "See the table";
-    again.textContent = m === "put" ? "Make another" : "Start over";
+    way.querySelector("span").textContent = m === "put" || m === "new" ? "Yours is on the table." : m === "wait" ? "This one can go on the table tomorrow." : m === "ready" ? "It’s ready to share." : "Curious what others made?";
+    way.querySelector("a").textContent = m === "put" || m === "new" ? "See your plate" : m === "ready" ? "Go to the table" : "See the table";
+    again.hidden = m === "put"; tomorrow.hidden = m !== "put";
+    again.textContent = m === "new" ? "Make today’s pancake" : "Start over";
+    again.className = m === "new" ? "" : "quiet";
   }
   link();
+  if (again) again.addEventListener("click", function () { last = own(); link(); if (seats.firstChild) set(); });
   if (way) way.querySelector("a").addEventListener("click", function (e) { e.preventDefault(); sit(); });
   function sit() { open().then(function () { (seats.querySelector(".mine") || section).scrollIntoView({ block: "center" }); }); }
   function count() {
@@ -167,7 +181,7 @@
       : (total === 1 ? "1 pancake" : total.toLocaleString("en-US") + " pancakes") + " so far, left by people who stopped by." + (!strip && total > SHOWN ? " These are the latest." : "");
   }
   function set() {
-    var d = Mine.read(), ids = d.puts.map(function (v) { return v.id; }), now = served(d);
+    var d = Mine.read(), ids = d.puts.map(function (v) { return v.id; }), now = Mine.served(d);
     seats.textContent = ""; swap();
     function add(v, own) { var li = seat(v, own); seats.appendChild(li); lay(li); }
     d.puts.forEach(function (v) { if (v !== now) add(v, true); });          // the visitor's earlier ones sit closest
@@ -195,7 +209,13 @@
     near.observe(strip ? document.querySelector(".works article:last-child") : section);
   } else open();
   if (!strip && location.hash === "#table") sit();
-  if (!strip) setInterval(function () { link(); if (seats.firstChild && own() !== mode) set(); }, 1000);
+  // Another tab may have changed it, or midnight has passed.
+  var last = own();
+  if (!strip) setInterval(function () {
+    var m = own(); link();
+    if (m !== last) { last = m; Mine.show(); }
+    if (seats.firstChild && m !== mode) set();
+  }, 1000);
   var wait, wide = innerWidth;
   window.addEventListener("resize", function () {
     if (innerWidth === wide) return; wide = innerWidth; clearTimeout(wait);

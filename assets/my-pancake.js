@@ -34,6 +34,19 @@
     var first = Object.keys(d.a);
     Object.keys(DO).forEach(function (k) { var l = level(k, d); d.t[k] = l ? WORTH[l] + Math.max(0, 9 - first.indexOf(k)) : 0; });
   }
+  // One plate a day on the table. A day ends at midnight where the visitor is.
+  // Every pancake can be put down once (its seed tells them apart); a fresh one has a new seed.
+  function served(d) { return d.puts.filter(function (v) { return v.seed === d.seed; })[0]; }
+  function putToday(d) {
+    var today = new Date().toDateString();
+    return d.puts.some(function (v) { return v.at && new Date(v.at).toDateString() === today; });
+  }
+  function fresh() {                     // an empty plate; pancakes already on the table stay there
+    var puts = read().puts;
+    try { localStorage.removeItem(KEY); } catch (e) { /* nothing stored */ }
+    memory = null; var d = read(); d.puts = puts; write(d);
+    if (canvas) render();
+  }
   function count(d) { return Object.keys(DO).reduce(function (n, k) { return n + level(k, d); }, 0); }
   function isReady(d) { return count(d) >= READY; }
   function next(slug, d) {
@@ -58,7 +71,7 @@
     if (!ready && isReady(d) && canvas) render(true);
   }
 
-  window.MyPancake = { read: read, write: write, isReady: isReady, did: did, most: MOST, root: root };
+  window.MyPancake = { read: read, write: write, isReady: isReady, did: did, served: served, putToday: putToday, fresh: fresh, most: MOST, root: root };
 
   document.addEventListener("click", function (e) {
     if (e.target.closest("img.zoomable")) did("picture");
@@ -140,6 +153,7 @@
   function say(d) {
     var r = K.recipe(d.t, d.seed), left = READY - count(d);
     said.textContent = !r.order.length ? said.getAttribute(Object.keys(S.levels(d.a)).length && said.hasAttribute("data-sides-only") ? "data-sides-only" : "data-empty")
+      : served(d) ? (putToday(d) ? "Today’s pancake is on the table." : "It’s a new day. Time for a fresh pancake.")
       : isReady(d) ? "Your pancake is ready." : "Your pancake is cooking. " + (left === 1 ? "One more thing" : "Two more things") + " and it’s ready.";
   }
   // The list: mains and sides alike, the work's name and a bar with one part for each step
@@ -176,16 +190,13 @@
     K.serve(canvas, r, { still: still, calm: true, table: S.table(all), bare: canvas.hasAttribute("data-bare"), headroom: parseFloat(getComputedStyle(canvas).getPropertyValue("--headroom")) || 0 });
   }
   render();
+  window.MyPancake.show = function () { render(true); };
   window.addEventListener("pageshow", function (e) { if (e.persisted) render(); });
   var rt, rw = innerWidth;
   window.addEventListener("resize", function () { if (innerWidth === rw) return; rw = innerWidth; clearTimeout(rt); rt = setTimeout(function () { render(true); }, 150); });
 
   var reset = document.querySelector("[data-reset]");
-  if (reset) reset.addEventListener("click", function () {
-    var puts = read().puts;               // pancakes already on the table stay there
-    try { localStorage.removeItem(KEY); } catch (e) { /* nothing stored */ }
-    memory = null; var d = read(); d.puts = puts; write(d); render();
-  });
+  if (reset) reset.addEventListener("click", fresh);
 
   var save = document.querySelector("[data-save]");
   if (save) save.addEventListener("click", function () {
