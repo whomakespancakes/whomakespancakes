@@ -457,10 +457,14 @@ a.ingredient:hover { color: var(--accent); }
 .plate canvas { display: block; width: 100%; aspect-ratio: 1 / 1.32; }
 .mine div.plate { cursor: default; transform: none; }
 .mine .plate canvas { aspect-ratio: 1 / 1; }
+.sided .plate canvas, .sided.mine .plate canvas { aspect-ratio: 4.3 / 5.33; }   /* side plates stand in front: see size() in table.js */
+@media (min-width: 1001px) { .table-cloth .sided:not(.mine) .plate { width: 118%; margin-left: -9%; } }
+.sided .saved { top: 27%; }
 .plate .food { position: absolute; inset: 0; transform-origin: 50% 82%; }
 .saved { position: absolute; left: 0; right: 0; top: 34%; text-align: center; font-family: var(--display); font-size: clamp(2.6rem, 4.4vw, 4.4rem); line-height: .9; pointer-events: none; }
 .place-card { position: absolute; left: 60%; top: 78%; padding: .35rem .9rem .45rem; background: #fff; font-family: var(--display); font-size: 1.7rem; line-height: 1; transform: rotate(-5deg); box-shadow: 0 4px 0 #e6b9c6, 0 8px 14px rgba(120,20,60,.2); pointer-events: none; }
 .mine .place-card { left: 76%; top: 74%; padding: .55rem 1.5rem .7rem; font-size: 2.6rem; box-shadow: 0 5px 0 #e6b9c6, 0 12px 18px rgba(120,20,60,.2); }
+.table-cloth .sided.mine .place-card { top: 52%; }
 .under { display: flex; flex-direction: column; align-items: center; gap: .6rem; margin: -.4rem auto 0; position: absolute; left: 0; right: 0; text-align: center; }
 .under small { max-width: 19rem; padding: .3rem .7rem; background: #fff; font-size: .95rem; line-height: 1.3; }
 .under p { max-width: 24rem; text-wrap: balance; }
@@ -490,11 +494,13 @@ a.ingredient:hover { color: var(--accent); }
 .strip .table-cloth li:nth-child(n) { flex: 0 1 17rem; margin: 0; transform: translateY(calc(var(--y) * .6)); }
 .strip .put { display: flex; width: max-content; margin: 2.5rem auto 0; text-decoration: none; }
 .seat-card { position: fixed; z-index: 30; right: 2rem; bottom: 2rem; width: min(23rem, 100vw - 1.5rem); padding: 1.4rem 1.4rem 1.1rem; background: #fff; box-shadow: 0 14px 40px rgba(120,20,60,.22); }
+.seat-card { max-height: calc(100vh - 1.5rem); overflow-y: auto; }
 .seat-card[hidden] { display: none; }
 .seat-card h3 { margin: 0 2.5rem .3rem 0; font-family: var(--display); font-size: 2rem; line-height: 1; font-weight: 400; }
 .seat-card p { margin-bottom: .8rem; font-size: 1rem; color: var(--ink-soft); }
 .seat-card ul { list-style: none; margin: 0; padding: 0; }
 .seat-card li { display: grid; grid-template-columns: 2.4rem 1fr auto; gap: 0 .8rem; align-items: center; padding: .3rem 0; font-size: 1rem; }
+.seat-card .aside { display: block; margin-top: .5rem; padding-top: .7rem; border-top: 1px solid #ddd; } .aside span { display: block; line-height: 1.4; } .aside span:first-child { color: var(--ink-soft); }
 .seat-card img { width: 2.4rem; height: 2.4rem; object-fit: contain; grid-row: span 2; }
 .seat-card i { grid-column: 2 / -1; height: .35rem; background: linear-gradient(var(--c), var(--c)) 0 / var(--w) 100% no-repeat #eee; }
 .seat-card button { position: absolute; top: 0; right: 0; width: 3rem; height: 3rem; border: 0; background: none; color: #111; font: 1.7rem/1 var(--text); cursor: pointer; }

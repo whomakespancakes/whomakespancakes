@@ -56,6 +56,9 @@
   var WIDE_TABLE = [[[2.9, -0.45]], [[-2.9, -0.45], [2.9, -0.45]], [[-2.9, -0.45], [2.9, -0.45], [0, -1.87]]];
   var TALL_TABLE = [[[0, -1.87]], [[-1.33, -1.68], [1.33, -1.68]], [[-1.33, -1.68], [1.33, -1.68], [0, -3.06]]];
 
+  // On the shared table the side plates are smaller and stand in front, so the pancake stays the biggest thing.
+  var FRONT = [[[1.24, -1.16]], [[-1.24, -1.16], [1.24, -1.16]], [[-1.24, -1.16], [1.24, -1.16], [0, -1.78]]], FRONT_SIZE = 0.56;
+
   // what was done with a work → 0 not served, 1 closed, 2 open
   function level(slug, done) { var d = done[slug]; return !d || !d.open ? 0 : d[FOOD[slug].does] ? 2 : 1; }
   function levels(done) {
@@ -89,8 +92,10 @@
   function part(t, from, long) { return Math.min(1, Math.max(0, (t - from) / long)); }
 
   // The side plates for PancakeKitchen.serve. was: the levels already on the table, so only the news moves.
-  function table(now, was) {
-    was = was || {};
+  // front: in front of a pancake on the shared table, everything already in place.
+  // There the plates and the food are drawn apart, because the food lands on plates that are waiting.
+  function table(now, was, front) {
+    was = front ? now : was || {};
     var plates = PLATES.map(function (pl) {
       return { style: pl.style, food: Object.keys(pl.food).filter(function (k) { return now[k]; }).map(function (k) { return { slug: k, at: pl.food[k] }; }) };
     }).filter(function (pl) { return pl.food.length; });
@@ -107,6 +112,7 @@
       f.x = f.at[0]; f.y = f.at[1]; f.size = f.at[2];
     });
     end += late * 0.32 + 0.5;
+    if (front) spots = FRONT[plates.length - 1];
 
     return {
       ops: ops, end: end,
@@ -120,11 +126,12 @@
         spots = best.list;
         return best;
       },
-      draw: function (c, im, P, t) {
-        var S = P * SIZE;
+      draw: function (c, im, P, t, only) {
+        var S = P * (front ? FRONT_SIZE : SIZE);
         plates.forEach(function (pl, i) {
           c.save(); c.translate(spots[i][0] * P, -spots[i][1] * P);
-          K.plate(c, S, 5, pl.style);
+          if (only !== "food") K.plate(c, S, 5, pl.style);
+          if (only === "plates") return c.restore();
           pl.food.sort(function (a, b) { return b.y - a.y; });
           var states = pl.food.map(function (f) {
             var fell = f.land == null ? 1 : part(t, f.land, 0.42), o = f.opens == null ? 1 : part(t, f.opens, 0.5);
