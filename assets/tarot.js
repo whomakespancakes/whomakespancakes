@@ -52,6 +52,15 @@ window.TAROT_READINGS = [
   ];
   var still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  // Below the draw: all 22 cards in order, each with where its picture comes from.
+  document.querySelectorAll("[data-deck]").forEach(function (ul) {
+    window.TAROT_READINGS.forEach(function (r) {
+      var c = CARDS.filter(function (x) { return x.name === r[1]; })[0], li = document.createElement("li"), im = new Image(), b = document.createElement("b"), t = document.createElement("span");
+      im.loading = "lazy"; im.alt = ""; im.width = 560; im.height = 730; im.src = ul.dataset.deck + c.key + ".webp"; b.textContent = c.name; t.textContent = c.about;
+      li.append(im, b, t); ul.appendChild(li);
+    });
+  });
+
   document.querySelectorAll("[data-draw]").forEach(function (box) {
     var q = function (s) { return box.querySelector(s); }, fan = q(".draw-fan"), card = q(".draw-card"), turn = q(".draw-turn"), stage = q(".draw-stage");
     var base = box.dataset.draw, open = false, run = 0, seen = false, aim = { x: 0, y: 0 }, now = { x: 0, y: 0 }, held = false, raf = 0;
