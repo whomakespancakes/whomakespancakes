@@ -1126,16 +1126,13 @@ html:has(.jump) { scroll-behavior: smooth; scroll-padding-top: 7rem; }
 @media (max-width: 760px) { #tarot-card { width: 100vw; max-height: 100dvh; height: 100dvh; margin: 0; } #tarot-card .draw { --cw: min(60vw, 36svh); min-height: 100svh; padding: 1.25rem 1rem; } .peek .draw .draw-line { margin-top: .7rem; } .peek .draw .draw-about, .draw-again { margin-top: .8rem; } .tarot-more { padding: 2rem 1rem; } .deck { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem 1rem; } }
 #tarot-card > form button { margin: .5rem .5rem 0 0; border-radius: 50%; background: rgba(13,13,13,.72); }
 
-/* Tarot Card, with air: one thing on the screen at a time */
+/* Tarot Card, with air: the draw has the first screen to itself, and the deck stands loosely. The originals keep their size. */
 #tarot-card .draw { min-height: 94vh; }
-.tarot-more { padding: 5rem clamp(1.5rem, 7vw, 6.5rem) 7rem; }
-.tarot-more .peek-row { gap: clamp(1.25rem, 3vw, 2.75rem); justify-content: flex-start; align-items: flex-end; max-width: 54rem; } .tarot-more .peek-row > *, .tarot-more .peek-row > :nth-child(n) { max-width: none; flex: 1 1 0; width: 0; }
-.tarot-more .peek-row + p { margin: 1.75rem 0 10rem; } .tarot-more p b { margin-bottom: .6rem; } .peek .deck-head { margin-bottom: 3.5rem; }
-.deck { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5rem clamp(1.5rem, 4vw, 3.5rem); padding-bottom: 0; } .deck b { margin: 1.2rem 0 .4rem; } .deck span { line-height: 1.5; }
-@media (max-width: 1000px) { .deck { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .draw-down { position: absolute; z-index: 2; left: 1.5rem; bottom: 1.1rem; min-height: 2.75rem; padding: 0; border: 0; background: none; color: rgba(255,255,255,.78); font: 400 var(--small) var(--text); cursor: pointer; } .draw-down:hover { color: #fff; }
+.peek .deck-head { margin: 9rem 0 3.5rem; } .deck-head b { margin-bottom: .6rem; }
+.deck { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5rem clamp(1.5rem, 5vw, 4.5rem); padding-bottom: 5rem; } .deck b { margin: 1.2rem 0 .4rem; } .deck span { line-height: 1.5; }
+@media (max-width: 1000px) { .deck { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 760px) {
-  #tarot-card .draw { min-height: 100svh; } .draw-down { left: 1rem; } .draw.picked .draw-down { display: none; } .tarot-more { padding: 3.5rem 1.5rem 6rem; }
-  .tarot-more .peek-row { gap: 1.25rem; } .tarot-more .peek-row > :first-child { flex: 1 0 100%; width: 100%; } .tarot-more .peek-row + p { margin-bottom: 7rem; }
-  .deck { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3.25rem 1.5rem; } .peek .deck-head { margin-bottom: 2.5rem; }
+  #tarot-card .draw { min-height: 100svh; } .draw-down { left: 1rem; } .draw.picked .draw-down { display: none; }
+  .peek .deck-head { margin: 6rem 0 2.5rem; } .deck { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3.25rem 1.5rem; }
 }
