@@ -1140,3 +1140,22 @@ html:has(.jump) { scroll-behavior: smooth; scroll-padding-top: 7rem; }
 #tarot-card { --side: clamp(1.5rem, 5.4vw, 6rem); width: min(96vw, 90rem); } #tarot-card .draw { padding-inline: var(--side); } .tarot-more { padding-inline: var(--side); } .draw-down { left: var(--side); } .tarot-more .peek-row { justify-content: flex-start; }
 @media (max-width: 760px) { #tarot-card { width: 100vw; } }
 .deck-head { scroll-margin-top: 2rem; }
+
+/* The drawn card as the 2024 AR piece shows it: each layer stands well off the card and past its edges, throws a shadow on it, and keeps moving. */
+#tarot-card .draw { --cw: min(22rem, 27vw, 44svh); } .draw-stage { perspective: calc(var(--cw) * 3.4); perspective-origin: calc(50% + var(--tx)) calc(50% + var(--cw) * .36); }
+.draw.reversed .draw-stage { perspective-origin: calc(50% + var(--tx)) calc(50% - var(--cw) * .36); } .draw.picked { --tx: calc(var(--cw) * -.93); } .draw-text { left: calc(50% + 1.5rem); }
+.draw-stage::before { content: ""; position: absolute; left: 50%; top: 50%; width: calc(var(--cw) * 2.7); aspect-ratio: 1; transform: translate(calc(-50% + var(--tx)), -50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(255,236,222,.2), rgba(255,236,222,.07) 58%, transparent); opacity: 0; transition: opacity 1.2s; pointer-events: none; }
+.draw.risen .draw-stage::before { opacity: 1; }
+.draw-card::before, .draw-card::after { content: ""; position: absolute; inset: 0; border-radius: 6.5% / 5%; }
+.draw-card::before { background: #000; opacity: .55; filter: blur(22px); transform: translate3d(7%, 9%, calc(var(--cw) * -.16)); } .draw-card::after { background: #f3e2c4; transform: translateZ(-3px); }
+.draw-card img.t-air { inset: auto; height: auto; border-radius: 0; opacity: 0; transition: transform 1.4s cubic-bezier(.2,.9,.25,1), opacity .6s; }
+.draw.risen .draw-card img { transform: translateZ(calc(var(--z) * var(--cw) * .0048)); transition: transform 1.4s cubic-bezier(.2,1.25,.35,1) calc(.3s + var(--z) * 5ms), opacity .5s calc(.3s + var(--z) * 5ms); } .draw.risen .draw-card img.t-air { opacity: 1; }
+.draw-card .t-shade { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 6.5% / 5%; opacity: 0; transition: opacity .9s .7s; transform: translate3d(calc(3% + var(--rx) * -.09%), calc(3.5% + var(--ry) * .09%), calc(var(--cw) * .15)); } .draw.risen .t-shade { opacity: .36; }
+@keyframes tarot-drift { from { translate: -2.2% 0; } to { translate: 2.2% -.6%; } } @keyframes tarot-drift-air { from { translate: -9% 0; } to { translate: 9% -6%; } }
+@keyframes tarot-bob { from { translate: 0 .5%; } to { translate: 0 -1.1%; } } @keyframes tarot-fly { from { translate: -1.5% .8%; } to { translate: 2% -1.4%; } }
+.draw.risen .t-cloud { animation: tarot-drift 6s ease-in-out infinite alternate; } .draw.risen .t-air.t-cloud { animation-name: tarot-drift-air; } .draw.risen .t-air.t-late { animation-duration: 7.5s; animation-delay: -3s; }
+.draw.risen .t-hero { animation: tarot-bob 3.2s ease-in-out infinite alternate; } .draw.risen .t-birds { animation: tarot-fly 4.4s ease-in-out infinite alternate; }
+@media (max-width: 760px) {
+  #tarot-card .draw { --cw: min(54vw, 30svh); } .draw.picked { --tx: 0px; } .draw .draw-card, .draw.picked .draw-fan li.chosen { top: calc(var(--cw) * .83); } .draw-stage { perspective-origin: 50% calc(var(--cw) * 1.2); } .draw.reversed .draw-stage { perspective-origin: 50% calc(var(--cw) * .47); } .draw-text { left: 0; top: calc(var(--cw) * 1.72); } .draw-stage::before { top: calc(var(--cw) * .83); }
+}
+@media (prefers-reduced-motion: reduce) { .draw .draw-card * { animation: none !important; } }
