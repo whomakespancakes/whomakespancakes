@@ -2,10 +2,8 @@
 (function () {
   var rows = [].slice.call(document.querySelectorAll(".menu-row")), views = document.querySelectorAll(".menu-view");
   var table = document.querySelector(".menu-table"), narrow = matchMedia("(max-width: 900px)"), noHover = matchMedia("(hover: none)");
-  var dark = /w-(brickzone|paradox-of-change|urban-reflections|be-the-creator)\b/;
   function show(at) {
     rows.forEach(function (r, i) { r.classList.toggle("on", i === at); views[i].classList.toggle("on", i === at); });
-    document.body.classList.toggle("on-dark", dark.test(rows[at].className));
   }
   rows.forEach(function (r, i) {
     r.addEventListener("mouseenter", function () { if (!narrow.matches && !noHover.matches) show(i); });
