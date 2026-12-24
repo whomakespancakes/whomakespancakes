@@ -996,3 +996,61 @@ html:has(.jump) { scroll-behavior: smooth; scroll-padding-top: 7rem; }
   .menu-sheet { margin: 1rem .8rem 0; padding: 1.8rem 1.6rem 1.6rem; align-self: stretch; } .menu-sheet h1 { font-size: 3.4rem; } .menu-sheet h2 { margin-top: 1.2rem; }
   .menu-mains .menu-line { font-size: 2.2rem; } .menu-sides .menu-line { font-size: 1.6rem; } .menu-sides .menu-row { padding-block: .4rem .5rem; } .menu-own { font-size: 1.45rem; }
 }
+
+/* ───────── The shop front ─────────
+   : home and Works stand under one thin awning; everything below it is white. --accent is the red of the menu and of a name under the pointer. */
+.shop { --a1: #d2301a; --a2: #f9c6d2; --accent: #d2301a; --top: 9.7rem; }
+.shop::before { content: ""; position: absolute; inset: 0 0 auto; height: 2.7rem; z-index: 3; background: repeating-linear-gradient(90deg, var(--a1) 0 3rem, var(--a2) 3rem 6rem); -webkit-mask: linear-gradient(#000 0 0) 0 0 / 100% 1.3rem no-repeat, radial-gradient(circle at 50% 0, #000 1.38rem, transparent 1.42rem) 0 1.25rem / 3rem 1.45rem repeat-x; mask: linear-gradient(#000 0 0) 0 0 / 100% 1.3rem no-repeat, radial-gradient(circle at 50% 0, #000 1.38rem, transparent 1.42rem) 0 1.25rem / 3rem 1.45rem repeat-x; }
+.shop::after { content: ""; position: absolute; inset: 0 0 auto; height: 3.4rem; z-index: 4; pointer-events: none; background: radial-gradient(circle at 50% 0, transparent 1.38rem, rgba(0,0,0,.2) 1.4rem 1.44rem, transparent 1.47rem) 0 1.25rem / 3rem 1.5rem repeat-x; }
+.shop .site-header { padding-top: 3.9rem; }
+.shop.home { --rest: 20.8rem; --left: 13rem; --w: max(14rem, min((100vh - var(--rest)) / 2 * 16 / 9, (100vw - 2 * var(--edge) - var(--left) - 2.5rem) / 2)); }
+.shop.home .opening { --w: inherit; padding-top: var(--top); }
+.shop .words b, .shop .menu-line b, .shop .year-words b { transition: color 160ms; }
+.shop .work > a:hover .words b, .shop .work > a:focus-visible .words b { color: var(--accent); }
+
+/* the menu, and a name card under the picture */
+.shop .menu-sheet { margin-top: var(--top); background: #fff; outline-color: var(--accent); }
+.shop .menu-sheet { padding: 1.1rem 1.7rem .8rem; }
+.shop .menu-sheet h1, .shop .menu-sheet h2, .shop .menu-own { color: var(--accent); } .shop .menu-own { border-color: var(--accent); }
+.shop .menu-row.on { background: none; } .shop .menu-row.on .menu-line b, .shop .menu-row:hover .menu-line b { color: var(--accent); }
+.shop .menu-row.on .menu-line i { color: var(--accent); }
+.shop .menu-table { height: 100vh; }
+@media (min-width: 901px) { .shop .menu-mains .menu-line { font-size: clamp(1.6rem, 2.3vw, 2.4rem); } }
+.shop .menu-view { display: flex; flex-direction: column; padding: var(--top) 0 1.6rem; }
+.shop .menu-view .menu-pic, .shop .menu-view.tall .menu-pic { position: static; margin: 0; flex: none; }
+.shop .menu-view .menu-pic > * { max-height: calc(100vh - var(--top) - var(--under)); object-position: 0 50%; }
+.shop .below { flex: 1; min-height: 0; display: grid; align-items: start; padding: 1.3rem var(--edge) 0 0; gap: 0 2rem; }
+.shop .below .dish { position: static; margin: 0; height: 5.2rem; justify-self: end; }
+.shop .below b { font: 400 clamp(2rem, 2.7vw, 2.7rem)/.95 var(--display); } .shop .below small { display: block; margin-top: .5rem; font-size: 1rem; line-height: 1.25; color: var(--ink-soft); } .shop .below p { max-width: 36rem; font-size: 1.05rem; line-height: 1.4; }
+/* a portrait work stands at full height and its words go beside it */
+.shop .menu-view.tall { flex-direction: row; gap: 2.4rem; } .shop .menu-view.tall .menu-pic { height: 100%; } .shop .menu-view.tall .menu-pic > * { width: auto; height: 100%; max-height: none; }
+.shop .menu-view.tall .below { grid-template-columns: minmax(0, 1fr); align-content: end; gap: 1rem; padding-top: 0; } .shop .menu-view.tall .dish { justify-self: start; order: 3; }
+
+.shop { --under: 10.5rem; } .shop .below { grid-template-columns: minmax(12rem, 1.25fr) minmax(0, 1.6fr) auto; }
+.works-switch { position: absolute; z-index: 21; left: calc(var(--edge) + 11.5rem); top: 3.9rem; display: flex; gap: 1.2rem; font-size: 1.05rem; line-height: 1.6; } .works-switch a[aria-current], .works-switch a:hover { text-decoration: underline; text-underline-offset: .25em; }
+
+/* works by year: the plate with the year leans on the first picture's corner */
+.years-page main { padding: 12.2rem var(--edge) 0; }
+.year-row { display: flex; gap: 1.5rem; } .year-row + .year-row { margin-top: 4.6rem; }
+.year { position: relative; flex: var(--n) 1 0; min-width: 0; } .year > div { display: flex; gap: 1.5rem; }
+.year h2 { position: absolute; z-index: 2; left: -1.5rem; top: -3.1rem; width: 8.2rem; margin: 0; rotate: -6deg; font: 400 2.2rem/1 var(--display); color: #fff; pointer-events: none; } .year h2 img { width: 100%; } .year h2 span { position: absolute; inset: 0 0 .25rem; display: grid; place-items: center; }
+.year a, .year button { flex: var(--r) 1 0; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.year-pic { display: flex; gap: .75rem; } .year-pic > span { flex: calc(var(--r) * 9) 1 0; min-width: 0; } .year-pic img, .year-pic video { display: block; width: 100%; height: auto; }
+.year-words { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .2rem .6rem; align-content: start; margin-top: .65rem; } .year-words b { font: 400 1.7rem/1 var(--display); } .year-words small { grid-column: 1; font-size: .9rem; line-height: 1.25; color: var(--ink-soft); } .year-words .dish { grid-area: 1 / 2 / 3 / 3; width: auto; height: 2.9rem; }
+.year a:hover b, .year button:hover b, .year-own:hover b { color: var(--accent); }
+.graphics { display: grid; grid-template-columns: 3.35fr 1fr 1fr; align-items: start; } .graphics .year button { flex: 1; }
+.year-own { align-self: stretch; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-bottom: 4rem; text-align: center; } .year-own canvas { width: 9rem; height: 8rem; } .year-own b { margin-top: .6rem; font: 400 1.7rem/1 var(--display); }
+
+@media (max-width: 900px) {
+  .shop { --top: 3.6rem; } .shop.home { --top: 9.4rem; }
+  .works-page.shop .site-header { padding-top: 3.8rem; padding-bottom: 3.2rem; } .shop .menu-sheet { margin-top: 1rem; }
+  .shop .menu-table { height: calc(56.25vw + 3.6rem); } .shop .menu-view, .shop .menu-view.tall { display: block; padding: 0; } .shop .menu-view .menu-pic > *, .shop .menu-view.tall .menu-pic > * { width: 100%; height: 100%; max-height: none; object-position: 50%; } .shop .menu-view .menu-pic, .shop .menu-view.tall .menu-pic { height: 56.25vw; }
+  .shop .below, .shop .menu-view.tall .below { display: block; padding: 0; } .shop .below > :not(.dish) { display: none; } .shop .menu-view .below .dish { display: block; height: 2.8rem; margin: .4rem .9rem 0 auto; }
+  .works-switch { left: var(--edge); top: 9.1rem; }
+}
+@media (max-width: 760px) {
+  .years-page .site-header { padding-top: 3.8rem; } .years-page main { padding-top: 14.8rem; }
+  .year-row, .graphics { display: block; } .year-row + .year-row, .year + .year, .year-own { margin-top: 4rem; }
+  .year > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.6rem .75rem; } .graphics .y2024 > div { grid-template-columns: minmax(0, 1fr); }
+  .year h2 { left: -.4rem; top: -2.8rem; width: 7rem; font-size: 1.9rem; } .year-words b { font-size: 1.35rem; } .year-words .dish { height: 2rem; } .year-own { padding: 0; }
+}
