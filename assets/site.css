@@ -1079,17 +1079,18 @@ html:has(.jump) { scroll-behavior: smooth; scroll-padding-top: 7rem; }
 .draw-ask { margin: .5rem 0 0; font-size: 1.05rem; color: rgba(255,255,255,.78); transition: opacity .3s; }
 .draw-stage { position: relative; grid-area: 1 / 1 / 3 / 2; perspective: 1500px; min-height: 30rem; }
 .draw-fan { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; transform-style: preserve-3d; }
-.draw-fan li { position: absolute; left: 50%; top: 50%; width: calc(var(--cw) * .56); aspect-ratio: 63/88; margin: calc(var(--cw) * -.39) 0 0 calc(var(--cw) * -.28); transform-origin: 50% 190%; transform: rotate(calc(var(--i) * 9.5deg)); transition: transform .7s cubic-bezier(.3,.8,.3,1), opacity .4s; }
-.draw-fan button { display: block; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 7% / 5%; background: #fbf4e2; box-shadow: 0 .4rem 1.4rem rgba(0,0,0,.45); cursor: pointer; transition: transform .28s cubic-bezier(.3,.8,.3,1); }
-.draw-fan svg { display: block; width: 100%; height: 100%; }
-.draw-fan button:hover, .draw-fan button:focus-visible { transform: translateY(-13%); }
+.draw { container-type: inline-size; }
+.draw-fan li { --w: min(11.5cqw, 9.6rem); --r: 112cqw; position: absolute; left: 50%; top: 45%; width: var(--w); aspect-ratio: 800/1043; transform-origin: 50% var(--r); transform: translate(-50%, -50%) rotate(calc(var(--i) * 2.05deg)); transition: transform .7s cubic-bezier(.3,.8,.3,1), width .7s cubic-bezier(.3,.8,.3,1), opacity .4s; }
+.draw-fan button { display: block; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 6.5% / 5%; overflow: hidden; background: #fff3d6; box-shadow: -2px 0 9px rgba(0,0,0,.34); cursor: pointer; transition: transform .28s cubic-bezier(.3,.8,.3,1); }
+.draw-fan img { display: block; width: 100%; height: 100%; }
+.draw-fan button:hover, .draw-fan button:focus-visible { transform: translateY(-14%); }
 .draw button:focus-visible { outline: 3px solid #ffd84a; outline-offset: 4px; }
-.draw.start .draw-fan li { transform: translateY(12%) rotate(0); opacity: 0; }
-.draw.picked .draw-fan li { opacity: 0; transform: translateY(70%) rotate(calc(var(--i) * 5deg)); pointer-events: none; }
-.draw.picked .draw-fan li.chosen { opacity: 1; z-index: 5; transform-origin: 50% 50%; transform: translate(var(--tx), 0) scale(1.785) rotateY(0); }
-.draw.risen .draw-fan li.chosen { opacity: 0; transition: opacity .25s .3s; }
+.draw.start .draw-fan li { transform: translate(-50%, -38%) rotate(0); opacity: 0; }
+.draw.picked .draw-fan li { opacity: 0; transform: translate(-50%, 20%) rotate(calc(var(--i) * 1.2deg)); pointer-events: none; }
+.draw.picked .draw-fan li.chosen { opacity: 1; z-index: 5; top: 50%; width: var(--cw); transform-origin: 50% 50%; transform: translate(calc(-50% + var(--tx)), -50%) rotateY(0); } .draw.picked .draw-fan button { transform: none; }
+.draw.flip .draw-fan li.chosen { transform: translate(calc(-50% + var(--tx)), -50%) rotateY(90deg); transition: transform .26s ease-in, opacity 0s .26s; } .draw.risen .draw-fan li.chosen { opacity: 0; transition: none; }
 .draw-card { position: absolute; left: 50%; top: 50%; width: var(--cw); aspect-ratio: 1150/1500; margin: calc(var(--cw) * -.652) 0 0 calc(var(--cw) * -.5); transform: translate(var(--tx), 0) rotateX(calc(var(--ry) * 1deg)) rotateY(calc(var(--rx) * 1deg)); transform-style: preserve-3d; opacity: 0; pointer-events: none; touch-action: pan-y; }
-.draw.risen .draw-card { opacity: 1; pointer-events: auto; transition: opacity .35s; }
+.draw.risen .draw-card { opacity: 1; pointer-events: auto; }
 .draw-turn { position: absolute; inset: 0; transform-style: preserve-3d; } .reversed .draw-turn { transform: rotateZ(180deg); }
 .draw-card img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 6.5% / 5%; transform: translateZ(0); transition: transform 1.5s cubic-bezier(.2,.9,.25,1) .25s; user-select: none; -webkit-user-drag: none; }
 .draw.risen .draw-card img { transform: translateZ(calc(var(--z) * 1px)); }
@@ -1105,7 +1106,7 @@ html:has(.jump) { scroll-behavior: smooth; scroll-padding-top: 7rem; }
 .draw.picked { --tx: calc(var(--cw) * -.62); }
 @media (max-width: 760px) {
   .draw { --cw: min(64vw, 40svh); min-height: 100svh; } .draw-stage { grid-area: 2 / 1; min-height: 0; }
-  .draw.picked { --tx: 0px; } .draw-fan li { transform: rotate(calc(var(--i) * 7deg)); }
+  .draw.picked { --tx: 0px; } .draw-fan li { --w: 25cqw; --r: 96cqw; top: 25%; transform: translate(-50%, -50%) rotate(calc(var(--i) * 4.2deg)); } .draw-fan li.low { top: 60%; } .draw-fan li.only { top: 40%; }
   .draw.picked .draw-fan li.chosen { top: calc(var(--cw) * .74); } .draw-card { top: calc(var(--cw) * .74); }
   .draw-text { left: 0; top: calc(var(--cw) * 1.5); width: 100%; transform: none; } .draw-line { margin-top: .8rem; } .draw-about, .draw-again { margin-top: .9rem; }
 }
@@ -1114,5 +1115,7 @@ html:has(.jump) { scroll-behavior: smooth; scroll-padding-top: 7rem; }
 #tarot-card { width: min(96vw, 80rem); max-width: none; padding: 0; } #tarot-card > form { position: sticky; z-index: 3; top: 0; height: 0; margin: 0; }
 #tarot-card .draw { --cw: min(25rem, 32vw, 50svh); min-height: min(88svh, 46rem); padding: 1.75rem 1.5rem; } .draw p { line-height: 1.45; } .peek .draw p { margin-top: 0; } .peek .draw .draw-ask { margin-top: .5rem; } .peek .draw .draw-line { margin-top: 1.2rem; font-size: clamp(1.35rem, 2vw, 1.75rem); line-height: 1.25; } .peek .draw .draw-about { margin-top: 1.1rem; } .peek .draw .draw-from { margin-top: .5rem; }
 .tarot-more { padding: 3rem 1.5rem 2rem; } .tarot-more .peek-row > * { max-height: 60vh; } .tarot-more .peek-row + p { margin-bottom: 3rem; }
-.tarot-new { justify-content: flex-start; } .tarot-new img { border-radius: 1rem; }
-@media (max-width: 760px) { #tarot-card { width: 100vw; max-height: 100dvh; height: 100dvh; margin: 0; } #tarot-card .draw { --cw: min(60vw, 36svh); min-height: 100svh; padding: 1.25rem 1rem; } .peek .draw .draw-line { margin-top: .7rem; } .peek .draw .draw-about, .draw-again { margin-top: .8rem; } .tarot-more { padding: 2rem 1rem; } .tarot-new > :first-child:not(:last-child) { max-width: calc(50% - .5rem); } }
+.peek .deck-head { max-width: 40rem; margin-bottom: 1.75rem; } .deck { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2.5rem 1rem; margin: 0; padding: 0 0 4rem; list-style: none; } .deck img { display: block; width: 100%; height: auto; border-radius: 6.5% / 5%; } .deck b { display: block; margin: .8rem 0 .25rem; font: 400 1.45rem/1.1 var(--display); } .deck span { display: block; font-size: var(--small); line-height: 1.4; color: rgba(255,255,255,.78); text-wrap: pretty; }
+@media (max-width: 1000px) { .deck { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 760px) { #tarot-card { width: 100vw; max-height: 100dvh; height: 100dvh; margin: 0; } #tarot-card .draw { --cw: min(60vw, 36svh); min-height: 100svh; padding: 1.25rem 1rem; } .peek .draw .draw-line { margin-top: .7rem; } .peek .draw .draw-about, .draw-again { margin-top: .8rem; } .tarot-more { padding: 2rem 1rem; } .deck { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem 1rem; } }
+#tarot-card > form button { margin: .5rem .5rem 0 0; border-radius: 50%; background: rgba(13,13,13,.72); }

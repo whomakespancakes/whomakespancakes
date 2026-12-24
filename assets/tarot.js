@@ -22,13 +22,13 @@ window.TAROT_READINGS = [
 ["XIX","The Sun","A bright future, contentment","It is bright ahead. Enjoy today exactly as it is.","Delay, failure","The sun is late today. Try again when it comes up."],
 ["XX","Judgement","Revival, improvement","Something you gave up on wakes up today. Make it better this time.","No way back, regret","That door is closed. Be sorry for a moment, then turn around."],
 ["XXI","The World","Completion, wholeness","You have come full circle. Stop and see how whole it is.","Unfinished, halfway","You are only halfway up the mountain. Finish one thing today."]];
-// Pick a card for today.
+// Pick a card for today: 22 cards lie face down, and the one that is picked is the one that turns over.
 (function () {
   // Art, back to front: [layer, how far it floats above the card].
-  var OLD = "Original card, 2024", NEW = "New card, 2026, drawn with AI after the 2024 originals";
+  var AGAIN = "The 2024 card, drawn again with AI, 2026", NEW = "New card, 2026, drawn with AI after the 2024 originals";
   var CARDS = [
-    { name: "The World", key: "world", about: "Sun, mountains and water. A world with nothing missing.", from: OLD, layers: [["0sky", 0], ["1disc", 14], ["2far", 28], ["3sea", 44], ["4cloud", 60], ["5rock", 72], ["5wave", 84], ["6hero", 98], ["7near", 120], ["8title", 142]] },
-    { name: "The Star", key: "star", about: "The white tiger, who watches over the stars of the western sky.", from: OLD, layers: [["0sky", 0], ["1moon", 10], ["2cloud", 24], ["3disc", 36], ["4far", 50], ["5sea", 62], ["6hill", 78], ["7hero", 104], ["8title", 142]] },
+    { name: "The World", key: "world2", about: "Sun, mountains and water. A world with nothing missing.", from: AGAIN, layers: [["0sky", 0], ["1disc", 14], ["2far", 28], ["3sea", 44], ["4cloud", 56], ["5birds", 66], ["5rock", 74], ["5wave", 86], ["6hero", 100], ["7near", 120], ["8title", 142]] },
+    { name: "The Star", key: "star2", about: "The white tiger, who watches over the stars of the western sky.", from: AGAIN, layers: [["0sky", 0], ["1moon", 10], ["2cloud", 24], ["3disc", 36], ["4far", 50], ["4birds", 60], ["7near", 80], ["7hero", 106], ["8title", 142]] },
     { name: "Strength", key: "strength", about: "The white tiger, guardian of the west, and the magpie with good news.", layers: [["0sky", 0], ["1disc", 14], ["2far", 30], ["3cloud", 46], ["4birds", 56], ["5pine", 60], ["6hero", 86], ["6magpie", 98], ["7near", 118], ["8title", 140]] },
     { name: "The Moon", key: "moon", about: "Bulgae, the fire dog that bites the moon and makes the eclipse.", layers: [["0sky", 0], ["1disc", 14], ["2far", 30], ["3cloud", 46], ["4birds", 56], ["5dog", 64], ["6hero", 86], ["7near", 118], ["8title", 140]] },
     { name: "The Hermit", key: "hermit", about: "Hyeonmu, guardian of the north, tortoise and snake together, finding its way by lantern.", layers: [["0sky", 0], ["1disc", 14], ["2far", 30], ["3cloud", 46], ["4birds", 56], ["5peaks", 64], ["6hero", 86], ["6lantern", 110], ["6snake", 98], ["7near", 118], ["8title", 140]] },
@@ -50,38 +50,52 @@ window.TAROT_READINGS = [
     { name: "The Tower", key: "tower", about: "Bulgasari, the monster that ate all the iron in the land.", layers: [["0sky", 0], ["1cloud", 14], ["2far", 30], ["4birds", 56], ["4pagoda", 50], ["6hero", 86], ["6iron", 106], ["7near", 118], ["8title", 140]] },
     { name: "Judgement", key: "judgement", about: "Simcheong, who came back to the world in a lotus.", layers: [["0sky", 0], ["1disc", 14], ["2far", 30], ["3cloud", 46], ["4birds", 56], ["5petal", 66], ["6hero", 86], ["6front", 106], ["7near", 118], ["8title", 140]] }
   ];
-  var PLAY = [["2", "h"], ["7", "c"], ["5", "d"], ["3", "s"], ["6", "h"], ["4", "c"], ["8", "d"]];
-  var SUIT = {
-    h: "M0 9C-3 5-9 1-9-4a4.8 4.8 0 0 1 9-2.4A4.8 4.8 0 0 1 9-4C9 1 3 5 0 9Z", d: "M0-10 7 0 0 10-7 0Z",
-    s: "M0-10C3-5 9-2 9 3a4.4 4.4 0 0 1-7.6 3Q1.6 8.500 3.500 10h-7Q-1.600 8.500-1.400 6A4.400 4.400 0 0 1-9 3C-9-2-3-5 0-10Z",
-    c: "M-3.500 10Q-1.500 8-1.300 4.500A4.600 4.600 0 1 1-4-2.600 4.600 4.600 0 1 1 4-2.600 4.600 4.600 0 1 1 1.300 4.500Q1.500 8 3.500 10Z"
-  };
-  var L = 36, C = 63, R = 90, PIPS = { 2: [[C, 40], [C, 136]], 3: [[C, 40], [C, 88], [C, 136]], 4: [[L, 40], [R, 40], [L, 136], [R, 136]], 5: [[L, 40], [R, 40], [C, 88], [L, 136], [R, 136]], 6: [[L, 40], [R, 40], [L, 88], [R, 88], [L, 136], [R, 136]], 7: [[L, 40], [R, 40], [C, 64], [L, 88], [R, 88], [L, 136], [R, 136]], 8: [[L, 40], [R, 40], [C, 64], [L, 88], [R, 88], [C, 112], [L, 136], [R, 136]] };
-  function face(n, s) {
-    var red = s === "h" || s === "d", corner = '<text x="13" y="24" text-anchor="middle" font-size="19" font-weight="600">' + n + '</text><path transform="translate(13 34) scale(.6)" d="' + SUIT[s] + '"/>';
-    return '<svg viewBox="0 0 126 176" aria-hidden="true" fill="' + (red ? "#d8322c" : "#1b1626") + '" font-family="Text, Arial, sans-serif">' + corner + '<g transform="rotate(180 63 88)">' + corner + "</g>" +
-      PIPS[n].map(function (p) { return '<path transform="translate(' + p[0] + " " + p[1] + ")" + (p[1] > 88 ? " rotate(180)" : "") + ' scale(1.150)" d="' + SUIT[s] + '"/>'; }).join("") + "</svg>";
-  }
   var still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // Below the draw: all 22 cards in order, each with where its picture comes from.
+  document.querySelectorAll("[data-deck]").forEach(function (ul) {
+    window.TAROT_READINGS.forEach(function (r) {
+      var c = CARDS.filter(function (x) { return x.name === r[1]; })[0], li = document.createElement("li"), im = new Image(), b = document.createElement("b"), t = document.createElement("span");
+      im.loading = "lazy"; im.alt = ""; im.width = 560; im.height = 730; im.src = ul.dataset.deck + c.key + ".webp"; b.textContent = c.name; t.textContent = c.about;
+      li.append(im, b, t); ul.appendChild(li);
+    });
+  });
 
   document.querySelectorAll("[data-draw]").forEach(function (box) {
     var q = function (s) { return box.querySelector(s); }, fan = q(".draw-fan"), card = q(".draw-card"), turn = q(".draw-turn"), stage = q(".draw-stage");
-    var base = box.dataset.draw, bag = [], last = -1, open = false, run = 0, seen = false, aim = { x: 0, y: 0 }, now = { x: 0, y: 0 }, held = false, raf = 0;
-    PLAY.forEach(function (p, i) {
-      var li = document.createElement("li"), b = document.createElement("button"); b.type = "button";
-      li.style.setProperty("--i", i - (PLAY.length - 1) / 2); b.setAttribute("aria-label", "Pick card " + (i + 1) + " of " + PLAY.length); b.innerHTML = face(p[0], p[1]);
-      b.addEventListener("click", function () { pick(li); }); li.appendChild(b); fan.appendChild(li);
-    });
-    // Every card comes up once before any comes back.
-    function next() {
-      if (!bag.length) { bag = CARDS.map(function (_, i) { return i; }).sort(function () { return Math.random() - .5; }); if (bag[bag.length - 1] === last) bag.reverse(); }
-      return last = bag.pop();
+    var base = box.dataset.draw, open = false, run = 0, seen = false, aim = { x: 0, y: 0 }, now = { x: 0, y: 0 }, held = false, raf = 0;
+    var two = matchMedia("(max-width: 760px)");   // a phone lays the cards in two rows, so each one is wide enough to tap
+    // Shuffles all 22. Each back holds its own card, upright or reversed, before anyone picks.
+    function shuffle() {
+      var a = CARDS.map(function (_, i) { return i; });
+      for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; }
+      fan.textContent = "";
+      a.forEach(function (n) {
+        var li = document.createElement("li"), b = document.createElement("button"), im = new Image();
+        b.type = "button"; im.alt = ""; im.draggable = false; im.width = 800; im.height = 1043; im.src = base + "back.webp"; b.appendChild(im);
+        li.card = n; li.turned = Math.random() < .35; b.addEventListener("click", function () { pick(li); }); li.appendChild(b); fan.appendChild(li);
+      });
+      spread();
     }
+    function cards() { return [].slice.call(fan.children); }
+    function spread(at) {
+      var all = cards(), row = two.matches && all.length > 11 ? Math.ceil(all.length / 2) : all.length; at = Math.min(at || 0, all.length - 1);
+      all.forEach(function (li, i) {
+        var r = i < row ? 0 : 1, n = r ? all.length - row : row;
+        li.style.setProperty("--i", i - r * row - (n - 1) / 2); li.classList.toggle("low", r === 1); li.classList.toggle("only", row === all.length);
+        li.firstChild.setAttribute("aria-label", "Card " + (i + 1) + " of " + all.length + ", face down"); li.firstChild.tabIndex = i === at ? 0 : -1;
+      });
+    }
+    fan.addEventListener("keydown", function (e) {
+      var all = cards(), i = all.indexOf(e.target.parentNode), to = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: all.length - 1 }[e.key];
+      if (to == null || !all[to]) return; e.preventDefault(); all[i].firstChild.tabIndex = -1; all[to].firstChild.tabIndex = 0; all[to].firstChild.focus();
+    });
+    two.addEventListener("change", function () { spread(); });
     function wait(ms) { return new Promise(function (r) { setTimeout(r, still ? 0 : ms); }); }
-    function pick(li, want, rev) {
+    function pick(li) {
       if (open) return; open = true; var id = ++run;
-      var c = CARDS[want == null ? next() : want], r = window.TAROT_READINGS.filter(function (x) { return x[1] === c.name; })[0];
-      var reversed = rev == null ? Math.random() < .35 : rev;
+      var c = CARDS[li.card], r = window.TAROT_READINGS.filter(function (x) { return x[1] === c.name; })[0];
+      var reversed = li.turned;
       turn.textContent = "";
       var loads = c.layers.map(function (k) {
         var im = new Image(); im.alt = ""; im.draggable = false; im.src = base + c.key + "-" + k[0] + ".webp"; im.style.setProperty("--z", k[1] * (innerWidth < 760 ? .7 : 1)); turn.appendChild(im);
@@ -96,14 +110,20 @@ window.TAROT_READINGS = [
       fan.inert = true;
       Promise.all([wait(850)].concat(loads)).then(function () {
         if (id !== run) return;
-        box.classList.add("risen"); now = { x: still ? 0 : -34, y: 0 }; aim = { x: 0, y: 0 }; tick();
+        box.classList.add("flip"); return wait(260);
+      }).then(function () {
+        if (id !== run) return;
+        box.classList.add("risen"); now = { x: still ? 0 : -86, y: 0 }; aim = { x: 0, y: 0 }; tick();
         wait(900).then(function () { if (id === run && open) q(".draw-again").focus({ preventScroll: true }); });
         box.dispatchEvent(new CustomEvent("tarot-drawn", { bubbles: true, detail: { card: c.name, reversed: reversed } }));
       });
     }
+    // A drawn card stays out until all 22 have come up, then the deck is shuffled again.
     function again() {
-      run++; open = false; box.classList.remove("risen", "picked"); fan.inert = false; cancelAnimationFrame(raf); raf = 0;
-      var was = fan.querySelector(".chosen"); if (was) { was.classList.remove("chosen"); was.firstChild.focus({ preventScroll: true }); }
+      run++; open = false; box.classList.remove("risen", "picked", "flip"); fan.inert = false; cancelAnimationFrame(raf); raf = 0;
+      var was = fan.querySelector(".chosen"), at = 0; if (was) { at = cards().indexOf(was); was.remove(); }
+      if (fan.children.length) spread(at); else shuffle();
+      fan.querySelector("[tabindex='0']").focus({ preventScroll: true });
     }
     q(".draw-again").addEventListener("click", again);
     // The card leans toward the pointer; left alone, it sways a little so its depth shows.
@@ -120,6 +140,7 @@ window.TAROT_READINGS = [
     ["pointerleave", "pointerup", "pointercancel"].forEach(function (n) { stage.addEventListener(n, function (e) { if (n === "pointerup" && e.pointerType === "mouse") return; held = false; aim.x = aim.y = 0; }); });
     new IntersectionObserver(function (e) { seen = e[0].isIntersecting; if (seen) { box.classList.remove("start"); if (open && !raf) tick(performance.now()); } }).observe(stage);
     document.addEventListener("visibilitychange", function () { if (!document.hidden && open && seen && !raf) tick(performance.now()); });
-    box.tarot = { show: function (i, rev) { again(); pick(fan.children[2], i, rev); } };
+    shuffle();
+    box.tarot = { show: function (i, rev) { if (open) again(); var li = cards().filter(function (x) { return x.card === i; })[0]; li.turned = rev; pick(li); } };
   });
 })();
