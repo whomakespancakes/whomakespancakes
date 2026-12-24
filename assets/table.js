@@ -82,7 +82,7 @@
     return li;
   }
   function show(v, own) {
-    var r = K.recipe(v.t, v.seed), most = Math.max.apply(null, r.order.map(function (k) { return v.t[k]; })), list = card.querySelector("ul");
+    var r = K.recipe(v.t, v.seed), list = card.querySelector("ul");
     card.querySelector("h3").textContent = r.name;
     var day = v.at ? new Date(v.at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "";
     card.querySelector("p").textContent = (own ? "Yours, left on " : "Left on ") + day;
@@ -90,8 +90,8 @@
     r.order.forEach(function (k) {
       var li = document.createElement("li"), im = new Image(), name = document.createElement("span"), time = document.createElement("span"), bar = document.createElement("i");
       im.src = K.iconPath + "icon-" + k + ".webp"; im.alt = "";
-      name.textContent = K.INGREDIENTS[k].name + ", from " + K.INGREDIENTS[k].work; time.textContent = Mine.clock(v.t[k]);
-      bar.style.setProperty("--w", v.t[k] / most * 100 + "%"); bar.style.setProperty("--c", K.INGREDIENTS[k].color);
+      name.textContent = K.INGREDIENTS[k].name + ", from " + K.INGREDIENTS[k].work; time.textContent = K.amount(v.t[k]) + " of " + Mine.most;
+      bar.style.setProperty("--w", K.amount(v.t[k]) / Mine.most * 100 + "%"); bar.style.setProperty("--c", K.INGREDIENTS[k].color);
       li.append(im, name, time, bar); list.appendChild(li);
     });
     card.hidden = false;
@@ -121,14 +121,14 @@
       li = document.createElement("li"); li.className = "mine";
       li.innerHTML = "<div class=\"plate\"><canvas aria-hidden=\"true\"></canvas></div><p class=\"saved\">This seat is yours</p>";
       if (mode === "none") {
-        under.innerHTML = "<p class=\"tag\">Make a pancake first: visit a work and stay a while.</p>";
+        under.innerHTML = "<p class=\"tag\">Make a pancake first: open a work and try something.</p>";
         var go = document.createElement("a"); go.className = "put"; go.href = Mine.root + "projects/"; go.textContent = "See the works"; under.appendChild(go);
       } else if (mode === "cooking") {
         under.innerHTML = "<p class=\"tag\">Your pancake is still cooking. Come back when it’s ready.</p>";
       } else {
         var b = document.createElement("button"), small = document.createElement("small");
         b.type = "button"; b.className = "put"; b.textContent = "Put yours on the table";
-        small.textContent = "Leaves its ingredients, their times and today’s date. Nothing about you.";
+        small.textContent = "Leaves its ingredients, how much of each, and today’s date. Nothing about you.";
         b.addEventListener("click", function () {
           b.disabled = true; b.textContent = "Serving…";
           put(Mine.read()).then(function (v) { var now = Mine.read(); now.puts.unshift(v); Mine.write(now); total++; count(); swap(true); })

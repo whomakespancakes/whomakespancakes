@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>My pancake — WHO MAKES PANCAKES</title>
-<meta name="description" content="Every work is an ingredient. The time you spend with each one makes your own pancake.">
+<meta name="description" content="Every work is an ingredient. What you do with each one makes your own pancake.">
 <link rel="canonical" href="https://whomakespancakes.com/pancake/">
 <meta property="og:title" content="My pancake — WHO MAKES PANCAKES">
-<meta property="og:description" content="Every work is an ingredient. The time you spend with each one makes your own pancake.">
+<meta property="og:description" content="Every work is an ingredient. What you do with each one makes your own pancake.">
 <meta property="og:image" content="https://whomakespancakes.com/assets/img/pancake-house-special.webp">
 <meta property="og:url" content="https://whomakespancakes.com/pancake/">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="../assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../assets/site.css?v=0168f9ca">
+<link rel="stylesheet" href="../assets/site.css?v=be8eadf8">
 </head>
 <body class="one pancake-page">
 <a class="skip" href="#main">Skip to content</a>
@@ -31,19 +31,22 @@
   <div class="kitchen-dish"><canvas data-pancake role="img" aria-label="Your pancake"></canvas></div>
   <div class="kitchen-card">
     <h1 class="kitchen-title" data-pancake-name>Plain Pancake</h1>
-    <p data-pancake-status data-empty="Nothing in it yet. Visit a work, stay a while, and come back.">Nothing in it yet. Visit a work, stay a while, and come back.</p>
+    <p data-pancake-status data-empty="Nothing in it yet. Open a work, press play or move something, and come back." data-sides-only="Only sides so far. Open a main work to put something on the pancake.">Nothing in it yet. Open a work, press play or move something, and come back.</p>
     <ul class="recipe"><li data-row="beyond-frame"><span class="row-icon"><img src="../assets/pancake/icon-beyond-frame.webp" alt="" width="200" height="200" decoding="async"></span>
-      <a href="../beyond-frame/"><span class="row-name">Maple syrup</span><span class="row-work">Beyond Frame</span></a>
-      <span class="row-time" data-time>Not added yet</span><span class="row-bar"><i data-bar></i></span></li><li data-row="brickzone"><span class="row-icon"><img src="../assets/pancake/icon-brickzone.webp" alt="" width="200" height="200" decoding="async"></span>
-      <a href="../brickzone/"><span class="row-name">Butter bricks</span><span class="row-work">Brickzone</span></a>
-      <span class="row-time" data-time>Not added yet</span><span class="row-bar"><i data-bar></i></span></li><li data-row="overstuffed"><span class="row-icon"><img src="../assets/pancake/icon-overstuffed.webp" alt="" width="200" height="200" decoding="async"></span>
-      <a href="../overstuffed/"><span class="row-name">Blueberries</span><span class="row-work">OVERSTUFFED</span></a>
-      <span class="row-time" data-time>Not added yet</span><span class="row-bar"><i data-bar></i></span></li><li data-row="foldward"><span class="row-icon"><img src="../assets/pancake/icon-foldward.webp" alt="" width="200" height="200" decoding="async"></span>
-      <a href="../foldward/"><span class="row-name">Cherry balloons</span><span class="row-work">FOLDward</span></a>
-      <span class="row-time" data-time>Not added yet</span><span class="row-bar"><i data-bar></i></span></li></ul>
+      <a href="../beyond-frame/"><span class="row-name">Beyond Frame</span><span class="row-work">Maple syrup</span><span class="row-work" data-next></span></a>
+      <span class="row-time" data-count>Not added yet</span><span class="row-bar"><i data-bar></i></span></li><li data-row="brickzone"><span class="row-icon"><img src="../assets/pancake/icon-brickzone.webp" alt="" width="200" height="200" decoding="async"></span>
+      <a href="../brickzone/"><span class="row-name">Brickzone</span><span class="row-work">Butter bricks</span><span class="row-work" data-next></span></a>
+      <span class="row-time" data-count>Not added yet</span><span class="row-bar"><i data-bar></i></span></li><li data-row="overstuffed"><span class="row-icon"><img src="../assets/pancake/icon-overstuffed.webp" alt="" width="200" height="200" decoding="async"></span>
+      <a href="../overstuffed/"><span class="row-name">OVERSTUFFED</span><span class="row-work">Blueberries</span><span class="row-work" data-next></span></a>
+      <span class="row-time" data-count>Not added yet</span><span class="row-bar"><i data-bar></i></span></li><li data-row="foldward"><span class="row-icon"><img src="../assets/pancake/icon-foldward.webp" alt="" width="200" height="200" decoding="async"></span>
+      <a href="../foldward/"><span class="row-name">FOLDward</span><span class="row-work">Cherry balloons</span><span class="row-work" data-next></span></a>
+      <span class="row-time" data-count>Not added yet</span><span class="row-bar"><i data-bar></i></span></li></ul>
+    <h2 class="sides-title">On the side</h2>
+    <p>Earlier works come as side dishes. Each one opens when you do what it asks.</p>
+    <div class="sides" data-sides></div>
     <div class="kitchen-actions"><button type="button" data-save>Save as picture</button><button type="button" class="quiet" data-reset>Start over</button></div>
     <p class="to-table" data-to-table hidden><span></span> <a class="inline-link" href="#table"></a></p>
-    <p class="kitchen-small">Your times stay in this browser, unless you put your pancake on the table.</p>
+    <p class="kitchen-small">What you did stays in this browser, unless you put your pancake on the table.</p>
   </div>
 </section>
 <section class="table" id="table" data-table hidden>
@@ -68,8 +71,9 @@
   <a href="#main">Back to top ↑</a>
 </footer>
 <script src="../assets/site.js?v=43aad515" defer></script>
-<script src="../assets/pancake.js?v=cf02a4b6" defer></script>
-<script src="../assets/my-pancake.js?v=90c7496a" defer></script>
-<script src="../assets/table.js?v=6f8d1f01" defer></script>
+<script src="../assets/pancake.js?v=941945f4" defer></script>
+<script src="../assets/sides.js?v=be168723" defer></script>
+<script src="../assets/my-pancake.js?v=757c4d55" defer></script>
+<script src="../assets/table.js?v=61e6b114" defer></script>
 </body>
 </html>
