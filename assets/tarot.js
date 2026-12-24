@@ -127,7 +127,7 @@ window.TAROT_READINGS = [
       fan.querySelector("[tabindex='0']").focus({ preventScroll: true });
     }
     q(".draw-again").addEventListener("click", again);
-    q(".draw-down").addEventListener("click", function () { box.nextElementSibling.scrollIntoView({ behavior: still ? "auto" : "smooth" }); });
+    q(".draw-down").addEventListener("click", function () { box.nextElementSibling.querySelector(".deck-head").scrollIntoView({ behavior: still ? "auto" : "smooth" }); });
     // The card leans toward the pointer; left alone, it sways a little so its depth shows.
     function tick(t) {
       cancelAnimationFrame(raf); raf = 0; var sway = still || held || !t ? 0 : 1;
