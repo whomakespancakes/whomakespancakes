@@ -50,6 +50,9 @@ window.TAROT_READINGS = [
     { name: "The Tower", key: "tower", about: "Bulgasari, the monster that ate all the iron in the land.", source: "Korean legend", layers: [["0sky", 0], ["1cloud", 14], ["2far", 30], ["4birds", 56], ["4pagoda", 50], ["6hero", 86], ["6iron", 106], ["7near", 118], ["8title", 140]] },
     { name: "Judgement", key: "judgement", about: "Simcheong, who came back to the world in a lotus.", source: "Korean folktale", layers: [["0sky", 0], ["1disc", 14], ["2far", 30], ["3cloud", 46], ["4birds", 56], ["5petal", 66], ["6hero", 86], ["6front", 106], ["7near", 118], ["8title", 140]] }
   ];
+  // Picture, left, top and width in percent of the card, height above it, and how it moves.
+  var AIR = [["air-cloud", -20, 7, 40, 96, "t-cloud"], ["air-puff", 80, 26, 32, 118, "t-cloud t-late"], ["air-birds", 82, 52, 30, 112, "t-birds"], ["air-puff", -17, 66, 28, 124, "t-cloud t-late"]];
+  function part(k) { var n = k.slice(1); return n === "sky" ? "t-sky" : n === "title" ? "t-title" : n === "near" ? "t-near" : /cloud/.test(n) ? "t-cloud" : n === "birds" ? "t-birds" : k[0] === "6" || n === "hero" ? "t-hero" : ""; }
   var still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function told(c) { return c.about + " (" + c.source + ")"; }   // what the picture shows, and where it comes from
@@ -64,7 +67,7 @@ window.TAROT_READINGS = [
 
   document.querySelectorAll("[data-draw]").forEach(function (box) {
     var q = function (s) { return box.querySelector(s); }, fan = q(".draw-fan"), card = q(".draw-card"), turn = q(".draw-turn"), stage = q(".draw-stage");
-    var base = box.dataset.draw, open = false, run = 0, seen = false, aim = { x: 0, y: 0 }, now = { x: 0, y: 0 }, held = false, raf = 0;
+    var base = box.dataset.draw, open = false, run = 0, seen = false, aim = { x: 0, y: 0 }, now = { x: 0, y: 0 }, held = false, raf = 0, since = 0, lean = null;
     var two = matchMedia("(max-width: 760px)");   // a phone lays the cards in two rows, so each one is wide enough to tap
     // Shuffles all 22. Each back holds its own card, upright or reversed, before anyone picks.
     function shuffle() {
@@ -99,8 +102,13 @@ window.TAROT_READINGS = [
       var reversed = li.turned;
       turn.textContent = "";
       var loads = c.layers.map(function (k) {
-        var im = new Image(); im.alt = ""; im.draggable = false; im.src = base + c.key + "-" + k[0] + ".webp"; im.style.setProperty("--z", k[1] * (innerWidth < 760 ? .7 : 1)); turn.appendChild(im);
+        var im = new Image(); im.alt = ""; im.draggable = false; im.src = base + c.key + "-" + k[0] + ".webp"; im.style.setProperty("--z", k[1]); im.className = part(k[0]); turn.appendChild(im);
         return im.decode ? im.decode().catch(function () {}) : null;
+      });
+      // Clouds and birds of their own hang around the card, past its edges.
+      AIR.forEach(function (a) {
+        var im = new Image(); im.alt = ""; im.draggable = false; im.src = base + a[0] + ".webp"; im.className = "t-air " + a[5];
+        im.style.cssText = "--z:" + a[4] + ";left:" + a[1] + "%;top:" + a[2] + "%;width:" + a[3] + "%"; turn.appendChild(im);
       });
       card.setAttribute("aria-label", c.name + (reversed ? ", reversed" : ""));
       q(".draw-date").textContent = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
@@ -111,10 +119,10 @@ window.TAROT_READINGS = [
       fan.inert = true;
       Promise.all([wait(850)].concat(loads)).then(function () {
         if (id !== run) return;
-        box.classList.add("flip"); return wait(260);
+        shade(); box.classList.add("flip"); return wait(260);
       }).then(function () {
         if (id !== run) return;
-        box.classList.add("risen"); now = { x: still ? 0 : -86, y: 0 }; aim = { x: 0, y: 0 }; tick();
+        box.classList.add("risen"); since = 0; now = { x: still ? 0 : -86, y: 0 }; aim = { x: 0, y: 0 }; tick();
         wait(900).then(function () { if (id === run && open) q(".draw-again").focus({ preventScroll: true }); });
         box.dispatchEvent(new CustomEvent("tarot-drawn", { bubbles: true, detail: { card: c.name, reversed: reversed } }));
       });
@@ -128,18 +136,34 @@ window.TAROT_READINGS = [
     }
     q(".draw-again").addEventListener("click", again);
     q(".draw-down").addEventListener("click", function () { box.nextElementSibling.querySelector(".deck-head").scrollIntoView({ behavior: still ? "auto" : "smooth" }); });
-    // The card leans toward the pointer; left alone, it sways a little so its depth shows.
+    // One soft shadow of everything that stands in front, cast on the card. Drawn very small, so it is blurred when it is shown large.
+    function shade() {
+      var c = document.createElement("canvas"), g = c.getContext("2d"), s = document.createElement("canvas"), k = s.getContext("2d"); c.width = 46; c.height = 60; s.width = 23; s.height = 30;
+      [].forEach.call(turn.querySelectorAll(".t-hero, .t-title, .t-cloud:not(.t-air)"), function (im) { if (im.naturalWidth) g.drawImage(im, 3, 3, 40, 54); });
+      g.globalCompositeOperation = "source-in"; g.fillStyle = "#5a1a4e"; g.fillRect(0, 0, 46, 60);
+      k.imageSmoothingQuality = "high"; k.drawImage(c, 0, 0, 23, 30); s.className = "t-shade"; turn.insertBefore(s, turn.children[3]);
+    }
+    // The card turns with the pointer or a finger, or with the phone itself; left alone, it sways slowly so its depth shows.
     function tick(t) {
-      cancelAnimationFrame(raf); raf = 0; var sway = still || held || !t ? 0 : 1;
-      now.x += (aim.x + sway * Math.sin(t / 1700) * 9 - now.x) * .07; now.y += (aim.y + sway * Math.cos(t / 2300) * 3 - now.y) * .07;
+      cancelAnimationFrame(raf); raf = 0; t = t || performance.now(); if (!since) since = t; var sway = still || held || lean ? 0 : 1, to = !held && lean || aim;
+      now.x += (to.x + sway * Math.sin((t - since) / 1500) * 24 - now.x) * .06; now.y += (to.y + sway * Math.cos((t - since) / 2100) * 5 - now.y) * .06;
       card.style.setProperty("--rx", now.x.toFixed(2)); card.style.setProperty("--ry", now.y.toFixed(2));
       if (open && seen && !document.hidden) raf = requestAnimationFrame(tick);
     }
     stage.addEventListener("pointermove", function (e) {
       if (!box.classList.contains("risen")) return; var b = card.getBoundingClientRect(); held = true;
-      aim.x = Math.max(-1, Math.min(1, (e.clientX - b.left - b.width / 2) / b.width)) * 30; aim.y = Math.max(-1, Math.min(1, (e.clientY - b.top - b.height / 2) / b.height)) * -16;
+      aim.x = Math.max(-1, Math.min(1, (e.clientX - b.left - b.width / 2) / b.width)) * 46; aim.y = Math.max(-1, Math.min(1, (e.clientY - b.top - b.height / 2) / b.height)) * -20;
     });
     ["pointerleave", "pointerup", "pointercancel"].forEach(function (n) { stage.addEventListener(n, function (e) { if (n === "pointerup" && e.pointerType === "mouse") return; held = false; aim.x = aim.y = 0; }); });
+    // Phones that share their tilt without asking. An iPhone would show a permission box here, so there a finger does it.
+    if (!still && window.DeviceOrientationEvent && !DeviceOrientationEvent.requestPermission && matchMedia("(pointer: coarse)").matches) {
+      var rest = null, lim = function (v, m) { return Math.max(-m, Math.min(m, v)); };
+      addEventListener("deviceorientation", function (e) {
+        if (!open) { rest = lean = null; return; } if (e.gamma == null || !seen) return;
+        if (!rest) rest = { x: e.gamma, y: e.beta }; rest.x += (e.gamma - rest.x) * .004; rest.y += (e.beta - rest.y) * .004;
+        var x = e.gamma - rest.x, y = e.beta - rest.y; if (lean || Math.abs(x) + Math.abs(y) > 5) lean = { x: lim(x * 1.7, 46), y: lim(y * -1, 20) };
+      });
+    }
     new IntersectionObserver(function (e) { seen = e[0].isIntersecting; if (seen) { box.classList.remove("start"); if (open && !raf) tick(performance.now()); } }).observe(stage);
     document.addEventListener("visibilitychange", function () { if (!document.hidden && open && seen && !raf) tick(performance.now()); });
     shuffle();
