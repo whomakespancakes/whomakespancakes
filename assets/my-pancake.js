@@ -141,40 +141,36 @@
     said.textContent = !r.order.length ? said.getAttribute(Object.keys(S.levels(d.a)).length && said.hasAttribute("data-sides-only") ? "data-sides-only" : "data-empty")
       : isReady(d) ? "Your pancake is ready." : "Your pancake is cooking. " + (left === 1 ? "One more thing" : "Two more things") + " and it’s ready.";
   }
-  // the sides, in the same three groups as the plates
-  function list(d) {
+  // The list: mains and sides alike, the work's name and a bar with one part for each step
+  function sideRows() {
     var box = document.querySelector("[data-sides]"); if (!box) return;
-    if (!box.firstChild) S.PLATES.forEach(function (pl) {
-      var g = document.createElement("section"), h = document.createElement("h3");
-      h.textContent = pl.name; g.appendChild(h); box.appendChild(g);
+    S.PLATES.forEach(function (pl) {
       Object.keys(pl.food).forEach(function (k) {
-        var a = document.createElement("a"), it = S.FOOD[k];
-        a.setAttribute("data-side", k); a.href = root + (it.inPlace ? "projects/#earlier" : k + "/");
-        a.innerHTML = "<img alt=\"\" loading=\"lazy\"><b></b><small></small>";
-        a.querySelector("img").src = root + "assets/img/" + it.photo + ".webp"; a.querySelector("b").textContent = it.work; g.appendChild(a);
+        var li = document.createElement("li"), it = S.FOOD[k];
+        li.setAttribute("data-row", k);
+        li.innerHTML = "<span class=\"row-icon\"><canvas aria-hidden=\"true\"></canvas></span><a><span class=\"row-name\"></span><span class=\"row-work\"></span></a><span class=\"row-time\" data-count></span><span class=\"row-bar\"><i data-bar></i></span>";
+        li.querySelector("a").href = root + (it.inPlace ? "projects/#earlier" : k + "/");
+        li.querySelector(".row-name").textContent = it.work; li.querySelector(".row-work").textContent = it.name;
+        box.appendChild(li);
       });
     });
-    box.querySelectorAll("[data-side]").forEach(function (a) {
-      var k = a.getAttribute("data-side"), l = S.level(k, d.a), it = S.FOOD[k];
-      a.classList.toggle("on", l > 0);
-      a.querySelector("small").textContent = l === 2 ? it.name + ", open" : l ? it.name + ". " + it.ask + " to open it." : "Not seen yet";
-    });
   }
+  sideRows();
   function render(still) {
     var d = read(), r = K.recipe(d.t, d.seed);
     if (said) say(d);
     each("[data-pancake-name]", function (e) { e.textContent = r.name; });
     each("[data-row]", function (row) {
-      var k = row.getAttribute("data-row"), l = level(k, d), ask = next(k, d), bar = row.querySelector("[data-bar]");
+      var k = row.getAttribute("data-row"), side = S.FOOD[k], l = side ? S.level(k, d.a) : level(k, d), most = side ? 2 : MOST, bar = row.querySelector("[data-bar]");
       row.classList.toggle("on", l > 0);
-      row.querySelector("[data-count]").textContent = l ? l + " of " + MOST : "Not added yet";
-      row.querySelector("[data-next]").textContent = l && ask ? "Next: " + ask.toLowerCase() : "";
-      bar.style.width = l / MOST * 100 + "%";
-      bar.style.background = K.INGREDIENTS[k].color;
+      row.style.setProperty("--parts", most);
+      row.querySelector("[data-count]").textContent = l ? l + " of " + most : "Not yet";
+      bar.style.width = l / most * 100 + "%";
+      bar.style.background = (side || K.INGREDIENTS[k]).color;
+      if (side) S.mini(row.querySelector("canvas"), k, l === 2);
     });
     var all = canvas.hasAttribute("data-bare") ? {} : S.levels(d.a), served = Object.keys(all);
     canvas.classList.toggle("with-sides", served.length > 0);
-    list(d);
     canvas.setAttribute("aria-label", "Your pancake: " + r.name + (served.length ? ". On the side: " + served.map(function (k) { return S.FOOD[k].name.toLowerCase(); }).join(", ") : ""));
     K.serve(canvas, r, { still: still, calm: true, table: S.table(all), bare: canvas.hasAttribute("data-bare"), headroom: parseFloat(getComputedStyle(canvas).getPropertyValue("--headroom")) || 0 });
   }

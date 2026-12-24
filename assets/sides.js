@@ -23,25 +23,25 @@
   // does: the one thing that opens it (the kinds are in my-pancake.js), ask: how that is said to visitors
   // closed and open: [picture, size, x, y, shadow [x, y, size]], a list because some come in pairs
   var FOOD = {
-    "be-the-creator": { photo: "thumb-creator", work: "Be The Creator", name: "Egg", does: "video", ask: "Play the video", color: "#ffb52e",
+    "be-the-creator": { work: "Be The Creator", name: "Egg", does: "video", ask: "Play the video", color: "#ffb52e",
       closed: [["side-egg-0", 1.45, 0, -0.02, [0.04, -0.06, 0.78]]],
       open: [["side-egg-1", 1.24, 0, -0.02, [0.04, -0.06, 1.02]]] },
-    "follow-receipt": { photo: "thumb-follow", work: "Follow Receipt", name: "Bacon", does: "print", ask: "Print a receipt", color: "#c4523a",
+    "follow-receipt": { work: "Follow Receipt", name: "Bacon", does: "print", ask: "Print a receipt", color: "#c4523a",
       closed: [["side-bacon-0", 1.1, -0.46, 0.16, [0.05, -0.03, 0.5]], ["side-bacon-0", 1.1, 0.48, -0.18, [0.05, -0.03, 0.5]]],
       open: [["side-bacon-1", 1.18, -0.4, 0.2], ["side-bacon-1", 1.18, 0.44, 0.08]] },
-    "floating-between-realities": { photo: "thumb-floating", work: "Floating Between Realities", name: "Melon", does: "near", ask: "Walk closer", color: "#f59a4c",
+    "floating-between-realities": { work: "Floating Between Realities", name: "Melon", does: "near", ask: "Walk closer", color: "#f59a4c",
       closed: [["side-melon-0", 1.18, 0, -0.06, [0.05, 0, 0.62]]],
       open: [["side-melon-1", 1.18, -0.02, 0.04, [0.02, 0.02, 0.86]]] },
-    "paradox-of-change": { photo: "thumb-paradox", work: "The Paradox of Change", name: "Fig", does: "video", ask: "Play the video", color: "#d23f5c",
+    "paradox-of-change": { work: "The Paradox of Change", name: "Fig", does: "video", ask: "Play the video", color: "#d23f5c",
       closed: [["side-fig-0", 1.45, 0, -0.16, [0.04, 0, 0.62]]],
       open: [["side-fig-1", 1.38, 0, -0.1, [0.04, 0.06, 0.8]]] },
-    "urban-reflections": { photo: "thumb-urban", work: "Urban Reflections", name: "Triangle kimbap", does: "day", ask: "Move through the day", color: "#2f7d55",
+    "urban-reflections": { work: "Urban Reflections", name: "Triangle kimbap", does: "day", ask: "Move through the day", color: "#2f7d55",
       closed: [["side-kimbap-0", 1.15, 0, -0.1, [0.04, 0.06, 0.62]]],
       open: [["side-kimbap-1", 1.15, 0, -0.06, [0.04, 0.06, 0.8]]] },
-    "mini-mac": { photo: "mini-mac", work: "Mini Mac", name: "Mini burger", inPlace: true, does: "closer", ask: "Tap the poster", color: "#e58a2e",
+    "mini-mac": { work: "Mini Mac", name: "Mini burger", inPlace: true, does: "closer", ask: "Tap the poster", color: "#e58a2e",
       closed: [["side-burger-0", 1.32, 0, -0.05, [0.05, -0.05, 0.78]]],
       open: [["side-burger-1", 1.32, 0, -0.05, [0.05, -0.05, 0.78]]] },
-    "tarot-card": { photo: "tarot-star", work: "Tarot Card", name: "Fortune cookie", inPlace: true, does: "video", ask: "Tap the card", color: "#e0a94a",
+    "tarot-card": { work: "Tarot Card", name: "Fortune cookie", inPlace: true, does: "video", ask: "Tap the card", color: "#e0a94a",
       closed: [["side-cookie-0", 1.4, 0, -0.24, [0.03, 0.14, 0.7]]],
       open: [["side-cookie-1", 1.36, 0, 0, [0.03, 0.14, 0.92]]] }
   };
