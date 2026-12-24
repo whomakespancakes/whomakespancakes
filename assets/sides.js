@@ -42,14 +42,14 @@
     "mini-mac": { photo: "mini-mac", work: "Mini Mac", name: "Mini burger", opens: 15, color: "#e58a2e",
       closed: [["side-burger-0", 1.32, 0, -0.05, [0.05, -0.05, 0.78]]],
       open: [["side-burger-1", 1.32, 0, -0.05, [0.05, -0.05, 0.78]]] },
-    "tarot": { photo: "tarot-star", work: "Tarot Card", name: "Fortune cookie", opens: 15, color: "#e0a94a",
+    "tarot-card": { photo: "tarot-star", work: "Tarot Card", name: "Fortune cookie", opens: 15, color: "#e0a94a",
       closed: [["side-cookie-0", 1.4, 0, -0.24, [0.03, 0.14, 0.7]]],
       open: [["side-cookie-1", 1.36, 0, 0, [0.03, 0.14, 0.92]]] }
   };
   var PLATES = [
     { name: "Breakfast", style: ["#cfe3ef", "#8db8d3", "ring"], food: { "be-the-creator": [-0.54, 0.06, 0.78], "follow-receipt": [0.68, -0.22, 0.72] } },
     { name: "Fruit", style: ["#fbe6a6", "#dcb85a", "ring"], food: { "floating-between-realities": [-0.6, 0.1, 0.74], "paradox-of-change": [0.74, -0.3, 0.6] } },
-    { name: "Snacks", style: ["#f7d3dc", "#dd9aae", "ring"], food: { "urban-reflections": [-0.76, 0.34, 0.6], "mini-mac": [0.8, 0.36, 0.56], "tarot": [0, -0.66, 0.6] } }
+    { name: "Snacks", style: ["#f7d3dc", "#dd9aae", "ring"], food: { "urban-reflections": [-0.76, 0.34, 0.6], "mini-mac": [0.8, 0.36, 0.56], "tarot-card": [0, -0.66, 0.6] } }
   ];
 
   // Where the side plates stand around the pancake: [x, height on screen], by how many there are.
