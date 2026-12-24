@@ -998,7 +998,7 @@ html:has(.jump) { scroll-behavior: smooth; scroll-padding-top: 7rem; }
 }
 
 /* ───────── The shop front ─────────
-   : home and Works stand under one thin awning; everything below it is white. --accent is the red of the menu and of a name under the pointer. */
+   : home, Works, About and My pancake stand under the same thin awning; a work's own page has none. --accent is the red of the menu and of a name under the pointer. */
 .shop { --a1: #d2301a; --a2: #f9c6d2; --accent: #d2301a; --top: 9.7rem; }
 .shop::before { content: ""; position: absolute; inset: 0 0 auto; height: 2.7rem; z-index: 3; background: repeating-linear-gradient(90deg, var(--a1) 0 3rem, var(--a2) 3rem 6rem); -webkit-mask: linear-gradient(#000 0 0) 0 0 / 100% 1.3rem no-repeat, radial-gradient(circle at 50% 0, #000 1.38rem, transparent 1.42rem) 0 1.25rem / 3rem 1.45rem repeat-x; mask: linear-gradient(#000 0 0) 0 0 / 100% 1.3rem no-repeat, radial-gradient(circle at 50% 0, #000 1.38rem, transparent 1.42rem) 0 1.25rem / 3rem 1.45rem repeat-x; }
 .shop::after { content: ""; position: absolute; inset: 0 0 auto; height: 3.4rem; z-index: 4; pointer-events: none; background: radial-gradient(circle at 50% 0, transparent 1.38rem, rgba(0,0,0,.2) 1.4rem 1.44rem, transparent 1.47rem) 0 1.25rem / 3rem 1.5rem repeat-x; }
@@ -1007,6 +1007,9 @@ html:has(.jump) { scroll-behavior: smooth; scroll-padding-top: 7rem; }
 .shop.home .opening { --w: inherit; padding-top: var(--top); }
 .shop .words b, .shop .menu-line b, .shop .year-words b { transition: color 160ms; }
 .shop .work > a:hover .words b, .shop .work > a:focus-visible .words b { color: var(--accent); }
+
+.shop .kitchen-card { padding-top: 11rem; } .shop .kitchen-dish canvas { --headroom: 85; }
+@media (max-width: 960px) { .shop .kitchen-card { padding-top: 2.5rem; } }
 
 /* the menu, and a name card under the picture */
 .shop .menu-sheet { margin-top: var(--top); background: #fff; outline-color: var(--accent); }
@@ -1043,6 +1046,7 @@ html:has(.jump) { scroll-behavior: smooth; scroll-padding-top: 7rem; }
   .works-switch { left: var(--edge); top: 9.1rem; }
 }
 @media (max-width: 760px) {
+  .shop .site-header { padding-top: 3.8rem; } .shop .about { padding-top: 10.4rem; } .shop .kitchen-dish canvas { --headroom: 125; }
   .years-page .site-header { padding-top: 3.8rem; } .years-page main { padding-top: 14.8rem; }
   .year-grid { --cols: 2; gap: 3.5rem .75rem; } .year-grid + .year-grid { margin-top: 3.8rem; }
   .year { left: -.4rem; top: -2.8rem; width: 7rem; } .year i { font-size: 1.9rem; } .portrait .year { left: -.6rem; top: -3.2rem; width: 5.6rem; } .portrait .year i { font-size: 1.5rem; }
