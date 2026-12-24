@@ -1048,3 +1048,27 @@ html:has(.jump) { scroll-behavior: smooth; scroll-padding-top: 7rem; }
   .year { left: -.4rem; top: -2.8rem; width: 7rem; } .year i { font-size: 1.9rem; } .portrait .year { left: -.6rem; top: -3.2rem; width: 5.6rem; } .portrait .year i { font-size: 1.5rem; }
   .year-words b { font-size: 1.35rem; } .year-words .dish { height: 2rem; }
 }
+
+/* ───────── Room to breathe on a work's page ─────────
+   : the picture under the title still runs edge to edge; below it everything steps in from the sides,
+   and the gaps grow in clear steps: inside a group, between groups, between sections. */
+.work-page { --side: clamp(1.25rem, 8.5vw, 11rem); --group: clamp(4.5rem, 8.5vw, 8rem); --part: clamp(7.5rem, 15vw, 14rem); }
+.work-page .project > :not(.lid, .hero, .next) { margin-left: var(--side); margin-right: var(--side); }
+.work-page .hero { margin-bottom: var(--group) !important; }
+.work-page .project > .meta-grid { margin-top: var(--group); margin-bottom: var(--part); }
+.work-page .reason { margin-top: var(--part); margin-bottom: var(--part); }
+.work-page .goals, .work-page .facts { margin-top: 5rem; }
+.work-page .case, .work-page .section { margin-bottom: var(--part); }
+.work-page .case > h2 { margin-bottom: 4rem; }
+.work-page .case > .cols + .cols, .work-page .rounds + .cols, .work-page .case .need-row, .work-page .shots.track { margin-top: var(--group); }
+.work-page .case .part { margin-top: var(--part); margin-bottom: 3rem; }
+.work-page .acts { row-gap: 6rem; }
+.work-page .flow li { padding-bottom: 3.5rem; }
+.older .case p + .shots, .older .case p + .sheet, .older .gap, .older .case > .cols, .older .case p + .steps, .older .codes, .older .day, .older .crowd { margin-top: var(--group); }
+.work-page .next { margin-top: var(--part); }
+@media (min-width: 761px) {
+  .work-page { --gutter: 3rem; } .work-page .jump { column-gap: 1.4rem; }
+  .work-page .project > .case-block, .work-page .project > .jump { margin-left: calc(var(--side) + (100% - 2 * var(--side) - var(--gutter)) / 3 + var(--gutter)); }
+  .work-page .project > .case-block { width: auto; margin-bottom: var(--group); }
+}
+@media (max-width: 760px) { .work-page { --side: 1.5rem; } .work-page .acts { row-gap: 4rem; } .work-page .flow li { padding-bottom: 2.75rem; } }
