@@ -1,5 +1,5 @@
 // OVERSTUFFED, one round. Four dumplings hop around the board, as in the game on the Jam-O-Drum.
-// You only move: to the stuffing, away from knives and bigger dumplings and, when the pot opens, onto the red jump pad.
+// You only move: to the stuffing, away from knives and other dumplings and, when the pot opens, onto the red jump pad.
 // All four race into the pot, then the biggest comes up as King Dumpling and you can put your score on the board.
 import * as THREE from "./three.module.min.js";
 import { R, POT_H, makeDumpling, makeFood, makeTable, makePot, makeChopsticks, makeKnife, makePad, makeCrown, makeRoomLight } from "./things.js";
@@ -275,7 +275,7 @@ export async function setUp(dialog, base) {
     for (const s of sticks) if (s.on && s.t > .5 && s.t < 5.7) { const dx = d.x - s.x, dz = d.z - s.z, far = Math.hypot(dx, dz) || 1; if (far < d.size + .8) { x += dx / far * .8 - dz / far * .5; z += dz / far * .8 + dx / far * .5; } }
     const n = Math.hypot(x, z); return n > 1 ? [x / n, z / n] : [x, z];
   }
-  // Dumplings that run into each other bounce, and the smaller one leaks.
+  // Dumplings that run into each other bounce, and both leak the same, king or not.
   function clash(dt) {
     for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) {
       const a = eaters[i], b = eaters[j]; if (a.fly >= 0 || b.fly >= 0 || !playing()) continue;
@@ -284,7 +284,7 @@ export async function setUp(dialog, base) {
       a.x -= nx * over; a.z -= nz * over; b.x += nx * over; b.z += nz * over;
       if (hit < 1.2 || a.bump > 0 || b.bump > 0) continue;
       a.bump = b.bump = 1.2; a.vx -= nx * 5; a.vz -= nz * 5; b.vx += nx * 5; b.vz += nz * 5; a.squash = b.squash = .9;
-      const small = a.count < b.count ? a : b; if (phase === "eat" && Math.abs(a.count - b.count) > 2 && small.hurt <= 0) leak(small, 2); else if (a.me || b.me) tone(180, 110, .12, .16);
+      if (phase === "eat" && a.hurt <= 0 && b.hurt <= 0) { leak(a, 2); leak(b, 2); } else if (a.me || b.me) tone(180, 110, .12, .16);
     }
     eaters.forEach((d) => { d.bump -= dt; });
   }
