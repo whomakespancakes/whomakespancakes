@@ -912,7 +912,7 @@ html:has(.jump) { scroll-behavior: smooth; scroll-padding-top: 7rem; }
 .sheet.solo { width: fit-content; max-width: 100%; }
 .sheet.dark { background: #17171a; } .sheet.dark img { mix-blend-mode: normal; } .sheet.dark .shot figcaption { color: rgba(255, 255, 255, .7); }
 .codes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; }
-.code { background: #17171a; }
+.code { background: #17171a; color: #fff; }
 .code summary { padding: 1rem 1.25rem; font-size: 1.1rem; cursor: pointer; }
 .code summary:hover { background: #242428; }
 .code pre { margin: 0; padding: .5rem 1.25rem 1.5rem; overflow-x: auto; font: .95rem/1.5 ui-monospace, Menlo, Consolas, monospace; }
@@ -1515,3 +1515,4 @@ body.dark.work-page { --soft: color-mix(in srgb, var(--on) 86%, var(--wall)); --
   .cine .work-page .hero.later > :first-child { view-transition-name: none; } .cine .fold-stage canvas { view-transition-name: work; }
   .cine .fold-stage .lid { view-transition-name: work-title; } .cine .work-page .site-header { view-transition-name: work-menu; }
 }
+.older .code .screens li :is(span, i) { color: rgba(255,255,255,.72); }   /* the list is dark on every page colour */
