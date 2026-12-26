@@ -1397,3 +1397,83 @@ html:has(.stuffed[open]) { overflow: hidden; }
 #mini-mac .burger canvas:focus-visible { outline: 3px solid #ffd84a; outline-offset: -3px; }
 #mini-mac .burger p { position: absolute; left: 0; right: 0; top: 1.25rem; margin: 0; text-align: center; pointer-events: none; }
 @media (max-width: 760px) { #mini-mac .peek-row { flex-direction: column; } #mini-mac .burger { width: 100%; aspect-ratio: 4 / 5; } }
+
+/* ───────── Home, told by scrolling (assets/tour/tour.js) ───────── */
+.tour { display: none; }
+.tour-on .tour { display: block; position: relative; }
+.tour-on .home .opening { display: none; }
+.tour-on .home .site-header .wordmark { visibility: hidden; }
+.tour-on .home .page-name { position: absolute; }
+.tour-stage { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; background: #fff; --bar: calc(100lvh - 100svh); perspective: 1500px; --edge: clamp(1rem, 3.4vw, 3rem); }
+.tour-stage img, .tour-stage video { display: block; max-width: none; }
+.t-open, .t-scene { position: absolute; inset: 0; overflow: hidden; }
+.t-open { bottom: var(--bar); display: flex; flex-direction: column; justify-content: center; padding: 7.2rem var(--edge) 1.6rem; }
+.t-mark { font: 400 10vw/.8 var(--display); text-transform: uppercase; white-space: nowrap; width: max-content; margin: 0; }
+.t-mark em { font-style: normal; } .t-mark span, .t-scene h2 span { display: inline-block; will-change: transform; } .t-scene h2 span { transform-origin: 0 100%; }
+.t-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.2rem; margin-top: 7vh; }
+.t-row a { color: inherit; } .t-row i { display: block; aspect-ratio: 16 / 9; } .t-row i img { width: 100%; height: 100%; object-fit: cover; }
+.t-row b { display: block; margin-top: .6rem; font: 400 1.5rem/1 var(--display); } .t-row a:hover b { color: var(--accent); }
+.t-scene { background: var(--c); color: var(--i); visibility: hidden; }
+.t-name { position: absolute; left: 0; width: max-content; margin: 0; font: 400 100px/.82 var(--display); letter-spacing: -.01em; white-space: nowrap; transform-origin: 0 100%; }
+.t-name em { font-style: normal; display: inline-block; white-space: nowrap; }
+.t-bit { position: absolute; left: 0; top: 0; will-change: transform; }
+.t-frame { position: absolute; left: 0; top: 0; overflow: hidden; background: #000; will-change: transform; }
+.t-frame img, .t-frame video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.t-frame video { opacity: 0; } .t-frame video.on { opacity: 1; } .t-lead video { opacity: 1; }
+.t-about { position: absolute; display: flex; justify-content: space-between; gap: 1.5rem; font-size: var(--read); line-height: 1.3; }
+.t-about a { color: inherit; flex: none; text-decoration: underline; text-underline-offset: .2em; }
+.t-nav { position: absolute; z-index: 20; left: 50%; bottom: calc(var(--bar) + .5vh); translate: -50% 0; display: grid; grid-auto-flow: column; gap: .5rem; }
+.t-nav button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; background: none; cursor: pointer; opacity: .55; transition: transform .3s, opacity .3s; } .t-nav img { height: 1.9rem; width: auto; }
+.t-nav button:hover { opacity: 1; } .t-nav button.on { opacity: 1; transform: scale(1.3); }
+.t-sides { --c: #e3e3e0; --i: #141414; perspective: 1200px; transition: background-color .6s, color .6s; } .t-sides h2 { position: absolute; left: var(--edge); top: 4.5vh; margin: 0; font: 400 clamp(3rem, 6vw, 6rem)/.9 var(--display); }
+.t-track { --w: min(38vw, 60vh); position: absolute; left: 50%; top: 47%; transform-style: preserve-3d; }
+.t-track a { position: absolute; left: calc(var(--w) / -2); top: calc(var(--w) / -3); width: var(--w); color: inherit; will-change: transform; } .t-track i { display: block; aspect-ratio: 3 / 2; overflow: hidden; } .t-track i img { width: 100%; height: 100%; object-fit: cover; }
+.t-track i.whole { background: var(--g); } .t-track i.whole img { object-fit: contain; padding: .8rem 0; }
+.t-names { position: absolute; left: var(--edge); right: var(--edge); bottom: calc(var(--bar) + 6vh); height: 1.15em; overflow: hidden; font: 400 clamp(2.4rem, 5.4vw, 5.4rem)/1.15 var(--display); }
+.t-roll span { display: flex; align-items: baseline; padding-right: 2px; justify-content: space-between; gap: 1rem; height: 1.15em; white-space: nowrap; } .t-roll small { font: 400 var(--small)/1 var(--text, inherit); }
+.t-line { position: absolute; left: var(--edge); right: var(--edge); bottom: calc(var(--bar) + 4.5vh); height: 1px; background: color-mix(in srgb, currentColor 25%, transparent); } .t-line i { display: block; height: 100%; background: currentColor; transform-origin: 0 0; }
+@media (max-width: 760px) {
+  .t-open { padding-top: 8.4rem; justify-content: space-evenly; padding-bottom: 3rem; } .t-mark em { display: block; } .t-row b { margin-top: .5rem; } .t-mark { white-space: normal; }
+  .t-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.8rem .75rem; margin-top: 0; } .t-row b { font-size: 1.35rem; }
+  .t-name em { display: block; } .t-about { font-size: var(--small); }
+  .t-nav { bottom: calc(var(--bar) + .7rem); gap: .4rem; } .t-nav img { height: 1.6rem; }
+  .t-track { --w: 82vw; } .t-names { bottom: calc(var(--bar) + 13vh); font-size: min(8.6vw, 2.6rem); } .t-line { bottom: calc(var(--bar) + 11vh); } .t-sides h2 { top: 9vh; }
+}
+
+/* ───────── A work's page keeps the work's color from top to end, the same one it has on home ───────── */
+body.dark.work-page { --soft: color-mix(in srgb, var(--on) 86%, var(--wall)); --accent: var(--on); --accent-2: var(--on); background: var(--wall); color: var(--on); }
+.work-page .site-header, .work-page .meta-label, .work-page .case-heading, .work-page .poster-note b, .work-page figcaption b, .work-page .dial-ends b, .work-page .crowd .on th, .work-page .wall-note button { color: var(--on); }
+.work-page .prose, .work-page .meta-grid, .work-page .case-block p, .work-page .process-label, .work-page figcaption, .work-page .poster-note, .work-page .case .by, .work-page .case .note, .work-page .flow li p, .work-page .steps p, .work-page .act p, .work-page .act span, .work-page .goals p, .work-page .dial-ends, .work-page .screens span, .work-page .screens i, .work-page .crowd th, .work-page .deck span, .work-page .case .wall-note, .one.work-page .site-footer { color: var(--soft); }
+.work-page .goals li, .work-page .steps li { border-top: 3px solid var(--on) !important; }
+.work-page .flow li::before { background: var(--on); color: var(--wall); }
+.work-page .text-link { text-decoration: underline; text-underline-offset: .2em; }
+.work-page .sheet:not(.dark) figcaption { color: #333; } .work-page .sheet.dark figcaption { color: rgba(255, 255, 255, .8); }
+.work-page .plan .wall, .work-page .plan .print, .work-page .plan .screen, .work-page .plan .cam, .work-page .plan .spk, .work-page .plan text, .work-page .day text { fill: var(--on); } .work-page .plan .dot text { fill: var(--wall); }
+.work-page .day rect.on { stroke: var(--on); }
+.work-page .focus-go button, .work-page .focus-file, .work-page .focus-after button, .work-page .near-real { border-color: var(--on); color: var(--on); }
+.work-page .focus-go button:hover, .work-page .focus-file:hover, .work-page .near-real:hover, .work-page .focus-after button:first-child { background: var(--on); color: var(--wall); }
+.w-beyond-frame { --name: #b23a12; } .w-brickzone { --name: #ffdf70; } .w-overstuffed { --name: #33148a; } .w-foldward { --name: #fff; }
+.work-page .project-title, .work-page .case > h2, .work-page .reason h2 { color: var(--name, var(--on)); } .next b { color: var(--name, var(--on)); }
+.work-page .project .into-go button:not(.quiet), .work-page .stuffed-start button { background: var(--on); color: var(--wall); }
+.work-page .project .into-go button:not(.quiet):hover, .work-page .stuffed-start button:hover { background: var(--name, var(--on)); color: var(--wall); }
+.work-page .project .into-go .quiet, .work-page .project .into-go .quiet:hover { color: var(--on); }
+.work-page .next { margin-top: var(--part); }
+/* the page ends in the next work's color */
+.work-page:has(.next.w-beyond-frame) .site-footer { background: #f6dec0; color: #141414; }
+.work-page:has(.next.w-brickzone) .site-footer { background: #2f69cc; color: #fff; }
+.work-page:has(.next.w-overstuffed) .site-footer { background: #fc9f48; color: #141414; }
+.work-page:has(.next.w-foldward) .site-footer { background: #4aa7d3; color: #141414; }
+.work-page:has(.next.w-follow-receipt) .site-footer { background: #e3e3e0; color: #141414; }
+.work-page:has(.next.w-paradox-of-change) .site-footer { background: #4326b8; color: #fff; }
+.work-page:has(.next.w-floating-between-realities) .site-footer { background: #ff9a2e; color: #141414; }
+.work-page:has(.next.w-urban-reflections) .site-footer { background: #1c1540; color: #fff; }
+.work-page:has(.next.w-be-the-creator) .site-footer { background: #7c2450; color: #fff; }
+/* this slider's own orange would vanish on the orange page */
+.w-floating-between-realities .near.dial input { --accent: #141414; }
+
+/* ───────── From a work's picture on home into its page and back (site.js names the picture) ───────── */
+@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } .work-page .hero > :first-child { view-transition-name: work; } }
+::view-transition-group(work) { animation-duration: .7s; animation-timing-function: cubic-bezier(.7, 0, .2, 1); }
+::view-transition-old(work), ::view-transition-new(work) { height: 100%; object-fit: cover; overflow: clip; mix-blend-mode: normal; }
+@keyframes work-in { from { opacity: 0; } } ::view-transition-new(work) { animation: work-in .4s both; }
+::view-transition-old(work) { animation: none; }   /* stays under the new picture, so there is never a gap while that one loads */
