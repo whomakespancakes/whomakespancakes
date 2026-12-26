@@ -12,5 +12,8 @@
         .catch(function (e) { console.error(e); game = null; say.textContent = "The game couldn’t open in this browser."; });
     });
   });
+  // The score comes up when a round is over: tell the visitor's pancake.
+  var end = dialog.querySelector(".stuffed-end");
+  new MutationObserver(function () { if (!end.hidden) dialog.dispatchEvent(new CustomEvent("work-played", { bubbles: true })); }).observe(end, { attributes: true, attributeFilter: ["hidden"] });
   dialog.querySelector(".stuffed-close").addEventListener("click", function () { dialog.close(); });
 })();

@@ -386,6 +386,7 @@
       last = 0; view.done = false; sky = 0; frame = requestAnimationFrame(loop);
       requestAnimationFrame(function () { dialog.classList.add("in"); });
       snap.hidden = false;
+      dialog.dispatchEvent(new CustomEvent("work-played", { bubbles: true }));   // for the visitor's pancake
       if (withCamera) camera(); else hint("Brush the leaves. Click the sky.");
     }).catch(function (e) { console.error(e); tell("This browser can’t open the painting."); });
   }
