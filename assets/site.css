@@ -1339,3 +1339,35 @@ html:has(.stuffed[open]) { overflow: hidden; }
   .brick canvas.brick-you { top: 1rem; left: 1rem; right: auto; bottom: auto; width: 36vw; }
 }
 @media (prefers-reduced-motion: reduce) { .brick canvas { transition: none; } }
+
+/* ── Side works to try: the cocoon, a picture of your own, your distance (side-play.js) ── */
+.cocoon { position: relative; cursor: crosshair; }
+.cocoon canvas { position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: 1240 / 1800; opacity: 0; transition: opacity .5s; }
+.cocoon.on canvas { opacity: 1; }
+.cocoon img { cursor: inherit; }
+.focus { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 2rem var(--gutter); align-items: end; }
+.focus-view { position: relative; }
+.focus-stage { position: relative; display: block; width: 100%; aspect-ratio: 1; padding: 0; border: 0; background: #000; cursor: pointer; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.focus-stage img, .focus-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.focus-stage:disabled { cursor: default; }
+.focus canvas { opacity: 0; } .focus.on canvas { opacity: 1; }
+.focus-say { position: absolute; left: 50%; bottom: 1.5rem; margin: 0; padding: .6rem 1.1rem; transform: translateX(-50%); background: rgba(13,13,13,.82); color: #fff; font-size: var(--read); white-space: nowrap; pointer-events: none; }
+.focus-say:empty { display: none; }
+.older .focus-side h3 { margin: 2.5rem 0 1rem; font-size: var(--read); }
+.focus-colors { display: grid; grid-template-columns: repeat(3, minmax(0, 6rem)); gap: .75rem; }
+.focus-colors button { padding: 0; border: 0; background: none; cursor: pointer; opacity: .55; }
+.focus-colors button:hover { opacity: .85; } .focus-colors button[aria-pressed=true] { opacity: 1; outline: 2px solid #fff; outline-offset: 3px; }
+.focus-colors img { display: block; width: 100%; height: auto; aspect-ratio: 1; }
+.focus-go, .focus-after { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.5rem; }
+.focus-go button, .focus-file, .focus-after button, .near-real { display: inline-flex; align-items: center; min-height: 3rem; padding: 0 1.25rem; border: 1px solid rgba(255,255,255,.55); background: none; color: #fff; font: 500 var(--read)/1.2 var(--text); cursor: pointer; }
+.focus-go button:hover, .focus-file:hover, .near-real:hover { background: #fff; color: #0d0d0d; }
+.focus-file { position: relative; } .focus-file input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; font-size: 0; }
+.focus-after { visibility: hidden; } .focus.done .focus-after { visibility: visible; }
+.focus-after button:first-child { border-color: #fff; background: #fff; color: #0d0d0d; }
+.focus.off .focus-side > :not(.big), .focus.off .focus-say { display: none; }
+.focus button:focus-visible, .focus-file:focus-within, .near-real:focus-visible { outline: 3px solid #ffd84a; outline-offset: 3px; }
+.focus .note, .near .note { margin-top: 1.5rem; }
+.near-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; } .near-view.on canvas { opacity: 1; }
+.near-real { margin-top: 1rem; } .near-note { min-height: 1.6em; margin: .75rem 0 0; font-size: var(--small); } .near .note { margin-top: .25rem; }
+.near.dial input:disabled { opacity: 1; cursor: default; }
+@media (max-width: 760px) { .focus { grid-template-columns: minmax(0, 1fr); } }
