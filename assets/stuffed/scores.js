@@ -1,4 +1,4 @@
-// The score board at the end: three letters and a score, the five best on show.
+// The score board at the end: up to three letters and a score, the five best on show.
 // Shared through the same Cloud Firestore as the pancake table (firestore.rules limits what may be written). When it can't be reached, the board holds this browser's own scores.
 const STORE = window.WMP_STUFFED || { project: "whomakespancakes-1ab56", key: "AIzaSyAkygCqsM9BHyllaqap1ZjmJhj0nNqKLJc" };
 const ROOM = "overstuffed", TOP = 5, KEPT = "wmp-overstuffed";
@@ -50,7 +50,7 @@ export function scoreBoard(form, board, saved) {
   async function record() { // Not a <form>: a sandboxed frame may forbid those.
     if (busy || form.hidden) return; settle();
     const name = input.value, me = turn;
-    if (!/^[A-Z]{3}$/.test(name) || RUDE.includes(name)) { form.classList.remove("nudge"); void form.offsetWidth; form.classList.add("nudge"); input.focus(); input.select(); return; }
+    if (!/^[A-Z]{1,3}$/.test(name) || RUDE.includes(name)) { form.classList.remove("nudge"); void form.offsetWidth; form.classList.add("nudge"); input.focus(); input.select(); return; }
     busy = true; const before = own.slice(), row = { name, score: mine, mine: true }; keep({ name, score: mine });
     if (shared) try { await save(name, mine); } catch (_) { shared = false; rows = before.slice(0, TOP); }
     let place = 1 + (shared ? await above(mine).catch(() => NaN) : before.filter((r) => r.score > mine).length);
