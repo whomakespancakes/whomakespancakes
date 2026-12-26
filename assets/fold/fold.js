@@ -196,6 +196,7 @@
       if (!game || game.over || this.phase === "crumple" || this.phase === "gone") return; this.idle = 0; wake();
       if (this.fold && this.fold.going) this.settle();
       if (!this.kind) { if (this.done.length) this.crumple(); else this.nudge(this.corners[1]); return; }
+      dialog.dispatchEvent(new CustomEvent("work-played", { bubbles: true }));   // for the visitor's pancake
       fly(this); this.phase = "gone"; this.t = 0; this.mesh.visible = false; this.show();
     },
     nudge: function (b) { b.classList.remove("nudge"); void b.offsetWidth; b.classList.add("nudge"); },

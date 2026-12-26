@@ -19,17 +19,17 @@
   function each(sel, fn) { document.querySelectorAll(sel).forEach(fn); }
 
   // ── What counts ── each kind of thing counts once per work, however often it is done
-  var ASK = { open: "Open the work", video: "Play the video", slider: "Move a slider", picture: "Enlarge a picture", end: "Reach the end" };
-  var DO = {                             // up to four per main work; any four will do
-    "beyond-frame": ["open", "video", "slider", "picture", "end"],
-    "brickzone": ["open", "video", "picture", "end"],
-    "overstuffed": ["open", "video", "picture", "end"],
-    "foldward": ["open", "video", "picture", "end"]
+  var DO = {                             // four per main work, each said in the corner of the work's page
+    "beyond-frame": { open: "Open the work", video: "Play the video", play: "Step into the painting", slider: "Move a slider" },
+    "brickzone": { open: "Open the work", video: "Play the video", playtest: "Watch the playtest", end: "Read to the end" },
+    "overstuffed": { open: "Open the work", video: "Play the video", play: "Play a round", end: "Read to the end" },
+    "foldward": { open: "Open the work", video: "Play the video", play: "Fold and fly a plane", playtest: "Watch the playtest" }
   };
   var MOST = 4, READY = 3;               // things to do before the pancake is announced
   // pancake.js and the table count in seconds. One thing done = the seconds that used to give as much.
   var WORTH = [0, 12, 40, 95, 150];
-  function level(slug, d) { return Math.min(MOST, Math.max((d.was || {})[slug] || 0, DO[slug].filter(function (k) { return (d.a[slug] || {})[k]; }).length)); }
+  // Everything noted counts, also what no longer adds anything (enlarging a picture), so nobody's pancake shrinks.
+  function level(slug, d) { return Math.min(MOST, Math.max((d.was || {})[slug] || 0, Object.keys(d.a[slug] || {}).length)); }
   function weigh(d) {                    // the work opened first wins a tie
     var first = Object.keys(d.a);
     Object.keys(DO).forEach(function (k) { var l = level(k, d); d.t[k] = l ? WORTH[l] + Math.max(0, 9 - first.indexOf(k)) : 0; });
@@ -51,20 +51,21 @@
   function isReady(d) { return count(d) >= READY; }
   function next(slug, d) {
     if (S.FOOD[slug]) return S.level(slug, d.a) === 1 ? S.FOOD[slug].ask : "";
-    return level(slug, d) >= MOST ? "" : ASK[DO[slug].filter(function (k) { return !(d.a[slug] || {})[k]; })[0]] || "";
+    if (level(slug, d) >= MOST) return "";
+    var k = Object.keys(DO[slug]).filter(function (k) { return !(d.a[slug] || {})[k]; })[0]; return k ? DO[slug][k] : "";
   }
 
   var body = document.body, page = body.getAttribute("data-work"), tag, shown;
   var root = document.querySelector(".wordmark").getAttribute("href").replace(/\/?$/, "/");
-  // The work being looked at: the page's own, or one that is open in place on WORKS.
+  // The work being looked at: the page's own (also while its game is open), or one that is open in place on WORKS.
   function looking() {
-    var d = document.querySelector("dialog[open]"), k = d ? d.id : page;
+    var d = document.querySelector("dialog[open]"), k = d && (DO[d.id] || S.FOOD[d.id]) ? d.id : page;
     return DO[k] || S.FOOD[k] ? k : "";
   }
   function did(kind) {
     var slug = looking(); if (!slug) return;
     var d = read(), a = d.a[slug] || (d.a[slug] = {}), ready = isReady(d);
-    if (a[kind] || (kind !== "open" && !(DO[slug] ? DO[slug].indexOf(kind) >= 0 : S.FOOD[slug].does === kind))) return;
+    if (a[kind] || (kind !== "open" && !(DO[slug] ? DO[slug][kind] : S.FOOD[slug].does === kind))) return;
     a[kind] = 1; weigh(d); write(d);
     grow(slug, d, true);
     if (!d.told && isReady(d)) announce(d);
@@ -73,14 +74,9 @@
 
   window.MyPancake = { read: read, write: write, isReady: isReady, did: did, served: served, putToday: putToday, fresh: fresh, most: MOST, root: root };
 
-  document.addEventListener("click", function (e) {
-    if (e.target.closest("img.zoomable")) did("picture");
-    if (e.target.closest("[data-closer]")) did("closer");
-  });
   document.addEventListener("click", function (e) {   // before the kiosk changes its screen
     if (e.target.closest("[data-kiosk]")) setTimeout(function () { if (document.querySelector("[data-kiosk] [data-print]:not([hidden])")) did("print"); }, 0);
   }, true);
-  document.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target.matches && e.target.matches("img.zoomable")) did("picture"); });
   document.addEventListener("input", function (e) {
     var t = e.target; if (t.type !== "range") return;
     if (t.closest("[data-near]")) { if (t.value >= 60) did("near"); }
@@ -89,8 +85,9 @@
   });
   document.addEventListener("play", function (e) { if (!e.target.classList.contains("loop")) did("video"); }, true);
   document.addEventListener("tarot-drawn", function () { did("video"); });   // Tarot Card: drawing a card counts as its video does
+  document.addEventListener("work-played", function () { did("play"); });    // the playable pieces: into.js, fold.js and stuffed.js say when
   // A video from YouTube, Vimeo or Drive doesn't say that it plays, but it takes the focus when it is pressed.
-  function pressed() { var f = document.activeElement; if (f && f.tagName === "IFRAME") did("video"); }
+  function pressed() { var f = document.activeElement; if (f && f.tagName === "IFRAME") did(/playtest/i.test(f.title) ? "playtest" : "video"); }
   window.addEventListener("blur", function () { setTimeout(pressed, 0); });
   setInterval(pressed, 1000);
   // Reaching the end, by scrolling there.
@@ -176,13 +173,13 @@
     if (said) say(d);
     each("[data-pancake-name]", function (e) { e.textContent = r.name; });
     each("[data-row]", function (row) {
-      var k = row.getAttribute("data-row"), side = S.FOOD[k], l = side ? S.level(k, d.a) : level(k, d), most = side ? 2 : MOST, bar = row.querySelector("[data-bar]");
+      var k = row.getAttribute("data-row"), side = S.FOOD[k], most = !side ? MOST : side.does === "open" ? 1 : 2, l = Math.min(most, side ? S.level(k, d.a) : level(k, d)), bar = row.querySelector("[data-bar]");
       row.classList.toggle("on", l > 0);
       row.style.setProperty("--parts", most);
       row.querySelector("[data-count]").textContent = l ? l + " of " + most : "Not yet";
       bar.style.width = l / most * 100 + "%";
       bar.style.background = (side || K.INGREDIENTS[k]).color;
-      if (side) S.mini(row.querySelector("canvas"), k, l === 2);
+      if (side) S.mini(row.querySelector("canvas"), k, S.level(k, d.a) === 2);
     });
     var all = canvas.hasAttribute("data-bare") ? {} : S.levels(d.a), served = Object.keys(all);
     canvas.classList.toggle("with-sides", served.length > 0);
