@@ -21,7 +21,7 @@
   // ── What counts ── each kind of thing counts once per work, however often it is done
   var DO = {                             // four per main work, each said in the corner of the work's page
     "beyond-frame": { open: "Open the work", video: "Play the video", play: "Step into the painting", slider: "Move a slider" },
-    "brickzone": { open: "Open the work", video: "Play the video", playtest: "Watch the playtest", end: "Read to the end" },
+    "brickzone": { open: "Open the work", video: "Play the video", play: "Run or be the figure", playtest: "Watch the playtest" },
     "overstuffed": { open: "Open the work", video: "Play the video", play: "Play a round", end: "Read to the end" },
     "foldward": { open: "Open the work", video: "Play the video", play: "Fold and fly a plane", playtest: "Watch the playtest" }
   };
