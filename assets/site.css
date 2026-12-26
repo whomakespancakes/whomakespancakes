@@ -1516,3 +1516,4 @@ body.dark.work-page { --soft: color-mix(in srgb, var(--on) 86%, var(--wall)); --
   .cine .fold-stage .lid { view-transition-name: work-title; } .cine .work-page .site-header { view-transition-name: work-menu; }
 }
 .older .code .screens li :is(span, i) { color: rgba(255,255,255,.72); }   /* the list is dark on every page colour */
+.w-follow-receipt .cine-tag { color: #141414; text-shadow: none; }
