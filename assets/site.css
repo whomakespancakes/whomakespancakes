@@ -750,7 +750,7 @@ html:has(.jump) { scroll-behavior: smooth; scroll-padding-top: 7rem; }
 /* ───────── The work comes first ─────────
    : plain ground on every page, no patterns behind or beside a work, pancakes stay small.
    A work's own page keeps one flat colour (--wall). */
-.w-beyond-frame { --wall: #efb6c2; --on: #141414; }
+.w-beyond-frame { --wall: #f6dec0; --on: #141414; }
 .w-brickzone { --wall: #2f69cc; --on: #fff; }
 .w-overstuffed { --wall: #fc9f48; --on: #141414; }
 .w-foldward { --wall: #4aa7d3; --on: #141414; }
