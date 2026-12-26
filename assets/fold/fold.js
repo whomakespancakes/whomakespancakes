@@ -6,7 +6,7 @@
   if (!dialog) return;
   var base = new URL(".", document.currentScript.src).href;
   var $ = function (s) { return dialog.querySelector(s); };
-  var canvas = $("canvas"), say = $(".into-say"), clock = $(".fold-clock"), end = $(".fold-end"), robot = $(".fold-robot"), sound = $(".fold-sound");
+  var canvas = $("canvas"), say = $(".into-say"), clock = $(".fold-clock"), end = $(".fold-end"), robot = $(".fold-robot"), sound = $(".fold-sound"), points = $(".fold-points"), board = $(".fold-board"), entry = $(".fold-name");
   var calm = matchMedia("(prefers-reduced-motion: reduce)").matches, touch = matchMedia("(pointer: coarse)").matches;
   var T, gl, scene, camera, world, ready, W = 0, H = 0, frame = 0, last = 0, time = 0, open = false;
   var stations = [], balloons = [], flying = [], bits = [], game = null;
@@ -287,7 +287,7 @@
     }
     sky.setAttribute("color", new T.Float32BufferAttribute(c, 3)); world.add(new T.Mesh(sky, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, depthWrite: false })));
     ISLANDS.forEach(function (o, n) {
-      var peak = rough(new T.ConeGeometry(o[2], o[3], 9, 4), .34, n + 3), m = new T.Mesh(peak, new T.MeshLambertMaterial({ color: n % 2 ? 0xb5702a : 0xbd7b32, flatShading: true }));
+      var peak = rough(new T.ConeGeometry(o[2], o[3], 9, 4), .34, n + 3), m = new T.Mesh(peak, new T.MeshLambertMaterial({ color: n % 2 ? 0xc67a2c : 0xd18a38, flatShading: true }));
       m.position.set(o[0], o[3] / 2 - .5, o[1]); m.rotation.y = n; world.add(m);
     });
     [[-52, 34, -105, 8], [-30, 46, -125, 5], [27, 56, -125, 5], [50, 47, -118, 10], [66, 30, -130, 5], [92, 40, -120, 7], [-88, 44, -120, 9]].forEach(function (o, n) {
@@ -303,11 +303,13 @@
         "float h(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }" +
         "float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.), f.x), f.y); }" +
         "void main(){ float d = -w.y, far = clamp(d / 170., 0., 1.);" +
-        "vec3 c = mix(vec3(.09, .42, .6), vec3(.24, .57, .7), pow(far, .7));" +
+        "vec3 c = mix(vec3(.13, .5, .62), vec3(.2, .52, .66), pow(far, .7));" +
         "float a = n(vec2(w.x * .16, w.y * .75 + t * .5)), b = n(vec2(w.x * .4 + 7., w.y * 1.9 - t * .7)), s = a * .65 + b * .35, soft = 1. - smoothstep(60., 190., d);" +
-        "c = mix(c, vec3(.05, .34, .53), smoothstep(.5, .72, s) * .55 * soft); c = mix(c, vec3(.45, .74, .83), smoothstep(.64, .8, 1. - s) * .5 * soft);" +
+        "c = mix(c, vec3(.07, .4, .56), smoothstep(.5, .72, s) * .55 * soft); c = mix(c, vec3(.45, .74, .83), smoothstep(.64, .8, 1. - s) * .5 * soft);" +
         "float foam = 0.; for (int i = 0; i < " + ISLANDS.length + "; i++) { vec2 q = w - isle[i].xy; float r = length(q * vec2(1., .8)) / isle[i].z; foam = max(foam, step(r + n(q * vec2(.22, .8) + t * .12) * .42, 1.36)); }" +
-        "gl_FragColor = vec4(mix(c, vec3(.88, .93, .95), foam * .9), 1.); }"
+        "float wash = n(vec2(w.x * .2, d * .42 - sin(t * .35) * .35)) * .7 + n(vec2(w.x * .55 + 3., d * 1.1)) * .3; foam = max(foam, step(mix(.5, .84, smoothstep(17., 40., d)), wash) * (1. - step(40., d)));" +
+        "c = mix(c, vec3(.88, .93, .95), foam * .9); float shore = 15.6 + n(vec2(w.x * .12, 1.)) * 1.6 + sin(t * .35) * .3;" +
+        "gl_FragColor = vec4(mix(mix(vec3(.8, .66, .43), vec3(.66, .55, .4), smoothstep(shore - .5, shore, d)), c, step(shore, d)), 1.); }"
     })));
     trailMat = new T.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .5 });
   }
@@ -327,36 +329,55 @@
     diamond: [[[-440, 143], [-11, 571], [-11, 143]], [[440, 143], [11, 571], [11, 143]], [[-456, 121], [456, 121], [456, -120], [-456, -120]], [[-440, -143], [-11, -571], [-11, -143]], [[440, -143], [11, -571], [11, -143]]],
     dart: [[[-16, 611], [-16, -314], [-312, -610]], [[16, 611], [16, -314], [312, -610]]]
   };
-  var SKIN = { boat: ["#e8397d", "#fff"], diamond: ["#c8e63a", "#17323d"], dart: ["#f4702a", "#fff"], what: ["#f7c325", "#17323d"] }, skins = {};
-  function skin(k) {
-    if (skins[k]) return skins[k];
-    var c = document.createElement("canvas"), x = c.getContext("2d"); c.width = c.height = 512; x.fillStyle = SKIN[k][0]; x.fillRect(0, 0, 512, 512); x.fillStyle = SKIN[k][1];
-    if (k === "what") { x.font = "700 300px 'Inter Tight', sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("?", 256, 270); }
-    else ART[k].forEach(function (p) { x.beginPath(); p.forEach(function (q) { x.lineTo(256 + q[0] * .29, 256 - q[1] * .29); }); x.fill(); });
-    var t = new T.CanvasTexture(c); t.colorSpace = T.NoColorSpace; t.anisotropy = 4; return skins[k] = t;
+  // As in the original: sky blue for one plane, a pink one that takes the same plane twice, a purple airship for two planes, gold for the secret one.
+  var SKIN = { one: "#6fb0e6", twice: "#e8387f", pair: "#a77bd6", what: "#c79a12" }, LETTER = { boat: "A", diamond: "B", dart: "C" }, skins = {};
+  function skin(b) {
+    var look = b.look, key = look + b.sides.join(), wide = look === "pair"; if (skins[key]) return skins[key];
+    var c = document.createElement("canvas"), x = c.getContext("2d"); c.width = wide ? 1024 : 512; c.height = 512; x.fillStyle = SKIN[look]; x.fillRect(0, 0, c.width, 512); x.textAlign = "center"; x.textBaseline = "middle";
+    function mark(k, cx, cy, s) {
+      x.fillStyle = "#fff"; ART[k].forEach(function (p) { x.beginPath(); p.forEach(function (q) { x.lineTo(cx + q[0] * s, cy - q[1] * s); }); x.fill(); });
+      x.font = "800 " + Math.round(s * 480) + "px 'Inter Tight', sans-serif"; x.fillStyle = look === "one" ? "#2f6fd0" : "#7a4fc4"; x.lineWidth = s * 60; x.strokeStyle = "#fff"; x.lineJoin = "round"; var y = cy + (k === "boat" ? .02 : k === "dart" ? .12 : 0) * 1000 * s; x.strokeText(LETTER[k], cx, y); x.fillText(LETTER[k], cx, y);
+    }
+    if (look === "what") { x.fillStyle = "#fff"; x.font = "800 290px 'Inter Tight', sans-serif"; x.fillText("?", 256, 262); }
+    else if (wide) { x.fillStyle = "#fff"; x.fillRect(504, 130, 16, 252); b.sides.forEach(function (k, i) { if (k) mark(k, i ? 690 : 334, 256, .25); }); }
+    else if (look === "twice") { mark(b.kinds[0], 256, 215, .25); x.fillStyle = "#fff"; x.font = "800 84px 'Inter Tight', sans-serif"; x.fillText("X" + b.kinds.length, 256, 408); }
+    else mark(b.kinds[0], 256, 250, .28);
+    var t = new T.CanvasTexture(c); t.colorSpace = T.NoColorSpace; t.anisotropy = 4; return skins[key] = t;
   }
-  var bag;
-  function bagShape() { // A ball that narrows toward the knot, marked straight from the front.
-    if (bag) return bag;
-    var g = new T.IcosahedronGeometry(1, 4), p = g.attributes.position, uv = [];
-    for (var i = 0; i < p.count; i++) { var y = p.getY(i), k = y < 0 ? 1 - y * y * .17 : 1; p.setXYZ(i, p.getX(i) * k, y * 1.12, p.getZ(i) * k); uv.push(p.getX(i) * .5 + .5, p.getY(i) * .5 + .5); }
-    g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); return bag = g;
+  var bags = {};
+  function bagShape(wide) { // Cut in flat faces and marked straight from the front. One narrows to a neck, the airship is long.
+    if (bags[wide]) return bags[wide];
+    var g = new T.IcosahedronGeometry(1, wide ? 2 : 1), p = g.attributes.position, uv = [];
+    for (var i = 0; i < p.count; i++) {
+      var y = p.getY(i), k = !wide && y < 0 ? 1 + y * .34 : 1;
+      p.setXYZ(i, p.getX(i) * (wide ? 1.75 : k), y * (wide ? .95 : y < 0 ? 1.4 : 1.05), p.getZ(i) * k); uv.push(p.getX(i) / (wide ? 3.5 : 2) + .5, p.getY(i) / (wide ? 1.75 : 2) + .5);
+    }
+    g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); return bags[wide] = g;
+  }
+  var wood, steel, rope;
+  function basket(wide) {
+    wood = wood || new T.MeshLambertMaterial({ color: 0xb5562a, emissive: 0x2a1208, flatShading: true }); steel = steel || new T.MeshLambertMaterial({ color: 0x8b9299, flatShading: true }); rope = rope || new T.LineBasicMaterial({ color: 0xd9b98a });
+    var g = new T.Group(), y = wide ? -1.28 : -1.82, box = new T.Mesh(new T.BoxGeometry(.52, .3, .4), wood), axle = new T.Mesh(new T.BoxGeometry(.16, .06, .06), steel), blade = new T.Mesh(new T.BoxGeometry(.04, .34, .08), steel), l = new T.LineSegments(new T.BufferGeometry(), rope), top = wide ? -.8 : -1.2;
+    box.position.y = y; axle.position.set(-.33, y, 0); blade.position.set(-.41, y, 0); g.blade = blade;
+    l.geometry.setAttribute("position", new T.Float32BufferAttribute([-.2, top, .1, -.22, y + .15, .1, .2, top, .1, .22, y + .15, .1], 3)); g.add(box, axle, blade, l); return g;
   }
   function Balloon(o, i, n) {
-    this.o = o; this.i = i; this.n = n; this.kinds = o.kinds.slice(); this.secret = !!o.secret; this.big = this.kinds.length > 1; this.t = -i * .16; this.seed = i * 2.4 + 1; this.squash = 0; this.claims = 0; this.up = 0;
-    var g = this.group = new T.Group(); this.body = new T.Mesh(bagShape(), new T.MeshLambertMaterial({ map: skin(this.face()), emissive: 0x4c4c4c, emissiveMap: skin(this.face()) }));
-    var knot = new T.Mesh(new T.ConeGeometry(.12, .16, 6), this.body.material.clone()); knot.position.y = -1.17; knot.material.map = knot.material.emissiveMap = null; knot.material.emissive.set(0); this.knot = knot; this.tint();
-    var s = []; for (var k = 0; k < 9; k++) s.push(Math.sin(k * .9) * .06, -1.22 - k * .13, 0);
-    var string = new T.Line(new T.BufferGeometry(), new T.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .7 })); string.geometry.setAttribute("position", new T.Float32BufferAttribute(s, 3));
-    g.add(this.body, knot, string); world.add(g); this.place();
+    this.o = o; this.i = i; this.n = n; this.kinds = o.kinds.slice(); this.asks = o.kinds.slice(); this.secret = !!o.secret; this.t = -i * .16; this.seed = i * 2.4 + 1; this.squash = 0; this.up = 0;
+    this.look = o.secret ? "what" : o.kinds.length < 2 ? "one" : o.kinds[0] === o.kinds[1] ? "twice" : "pair"; this.sides = o.kinds.slice(); this.wide = this.look === "pair";
+    var g = this.group = new T.Group(); this.body = new T.Mesh(bagShape(this.wide), new T.MeshLambertMaterial({ emissive: 0x4a4a4a, flatShading: true })); this.paint();
+    this.basket = basket(this.wide); g.add(this.body, this.basket); world.add(g); this.place();
   }
   Balloon.prototype = {
-    face: function () { return this.secret ? "what" : this.kinds[0]; },
-    tint: function () { this.knot.material.color.set(SKIN[this.face()][0]); },
+    paint: function () { var m = this.body.material; m.map = m.emissiveMap = skin(this); },
+    // One plane has arrived: true while the balloon still wants another.
+    hit: function (kind) {
+      this.kinds.splice(this.kinds.indexOf(kind), 1); this.sides[this.sides.indexOf(kind)] = ""; if (!this.kinds.length) return false;
+      this.paint(); this.place(); this.squash = 1; return true;
+    },
     place: function () {
-      var n = this.n, r = Math.min(W * .088, H * .076, 78), top = H < 520 ? 34 : 64, low = H * (H < 520 ? .44 : .47), free = Math.min(W, 1500), rows = Math.min(3, Math.ceil(n * r * 2.9 / free)), per = Math.ceil(n / rows), row = Math.floor(this.i / per), count = Math.min(per, n - row * per), col = this.i - row * per;
-      if (rows > 1) r = Math.min(r, (low - top) / rows / 2.7);
-      this.r = r * (this.big ? 1.35 : 1);
+      var n = this.n, r = Math.min(W * .088, H * .076, 78), top = H < 520 ? 40 : 84, low = H * (H < 520 ? .41 : .47), free = Math.min(W, 1500), rows = Math.min(3, Math.ceil(n * r * 2.9 / free)), per = Math.ceil(n / rows), row = Math.floor(this.i / per), count = Math.min(per, n - row * per), col = this.i - row * per;
+      if (rows > 1) r = Math.min(r, (low - top) / rows / 2.9);
+      this.r = r * (this.look === "twice" && this.kinds.length > 1 ? 1.4 : this.wide ? 1.08 : 1);
       this.px = W / 2 + (col - (count - 1) / 2) * Math.min(free / count, r * 5.2); this.py = rows > 1 ? top + r * 1.2 + row * ((low - top - r * 2.4) / Math.max(1, rows - 1)) : top + (low - top) * (.42 + (this.i % 2 ? .2 : -.04));
       this.depth = 24 + (this.i * 7 % 5);
     },
@@ -366,24 +387,24 @@
       var x = this.px + Math.sin(this.t * .7 + this.seed) * (5 + sway * Math.min(26, W * .03)), y = this.py + rise + Math.sin(this.t * 1.1 + this.seed) * 6 - this.up * 3;
       this.squash *= Math.exp(-dt * 6); var q = this.squash * Math.sin(this.t * 26);
       this.group.position.set((x - W / 2) * pp, (H / 2 - y) * pp, -this.depth).applyMatrix4(camera.matrixWorld);
-      this.group.scale.set(r * (1 + q * .25), r * (1 - q * .25), r); this.group.lookAt(camera.position); this.group.rotateZ(Math.sin(this.t * .9 + this.seed) * .07);
-      this.group.visible = k > 0;
+      this.group.scale.set(r * (1 + q * .25), r * (1 - q * .25), r); this.group.lookAt(camera.position); this.group.rotateZ(Math.sin(this.t * .9 + this.seed) * .05);
+      if (!calm) this.basket.blade.rotation.x += dt * 9; this.group.visible = k > 0;
     },
     remove: function () { world.remove(this.group); this.body.material.dispose(); }
   };
-  function wanted() { return balloons.filter(function (b) { return !b.gone && b.claims < b.kinds.length; }).map(function (b) { return b.secret ? null : b.kinds[b.claims]; }).filter(Boolean); }
+  function wanted() { return balloons.reduce(function (a, b) { return b.gone || b.secret ? a : a.concat(b.asks); }, []); }
   function targetFor(kind) {
-    var live = balloons.filter(function (b) { return !b.gone && b.t > 0 && b.claims < b.kinds.length; });
-    return live.filter(function (b) { return !b.secret && b.kinds[b.claims] === kind; })[0] || live.filter(function (b) { return b.secret && !b.tried; })[0] || null;
+    var live = balloons.filter(function (b) { return !b.gone && b.t > 0 && b.asks.length; });
+    return live.filter(function (b) { return !b.secret && b.asks.indexOf(kind) >= 0; })[0] || live.filter(function (b) { return b.secret && !b.tried; })[0] || null;
   }
 
   // ── Flight ─────────────────────────────────────────────────────────────
   var V, up = null;
   function fly(st) {
-    var m = paperMesh(), start = new T.Vector3(), q = new T.Quaternion(), s = new T.Vector3(), goal = targetFor(st.kind), hit = !!goal && goal.kinds[goal.claims] === st.kind;
+    var m = paperMesh(), start = new T.Vector3(), q = new T.Quaternion(), s = new T.Vector3(), goal = targetFor(st.kind), hit = !!goal && goal.asks.indexOf(st.kind) >= 0;
     drawPaper(m, st.pieces, null, 0, st.kind === "dart" ? .2 : .26);
     st.mesh.updateWorldMatrix(true, false); st.mesh.matrixWorld.decompose(start, q, s); m.position.copy(start); m.quaternion.copy(q); m.scale.copy(s); world.add(m);
-    if (goal) { if (hit) goal.claims++; else goal.tried = true; }
+    if (goal) { if (hit) goal.asks.splice(goal.asks.indexOf(st.kind), 1); else goal.tried = true; }
     var trail = new T.Line(new T.BufferGeometry(), trailMat); trail.frustumCulled = false; world.add(trail);
     flying.push({ m: m, trail: trail, past: [], from: start, q: q, goal: goal, hit: hit, t: 0, bank: (Math.random() < .5 ? -1 : 1), kind: st.kind, miss: new T.Vector3((Math.random() - .5) * 30, 16, -90) });
     if (game) game.planes++; tone("launch");
@@ -414,11 +435,20 @@
     if (!f.hit) { // The secret balloon wanted another plane.
       b.squash = 1; b.tried = false; f.fall = true; f.v.set(f.bank * 3, 5, 5); tone("bounce"); return;
     }
-    var face = SKIN[b.face()][0]; b.kinds.shift(); b.claims--; b.secret = false;
-    burst(b.group.position, face, b.kinds.length ? 9 : 18, b.r * perPixel(b.depth)); tone("pop"); cheer();
-    if (b.kinds.length) { b.big = b.kinds.length > 1; b.place(); b.squash = 1; b.body.material.map = b.body.material.emissiveMap = skin(b.face()); b.tint(); return; } // A big one shrinks and asks for the next plane.
+    award(b.secret ? 500 : 100, b.group.position, true); var more = b.hit(f.kind);
+    burst(b.group.position, SKIN[b.look], more ? 9 : 18, b.r * perPixel(b.depth)); tone("pop"); cheer(); if (more) return;
     b.remove(); balloons.splice(balloons.indexOf(b), 1); if (game) { game.popped++; check(); }
   }
+  // 100 for each plane that lands, 500 for the secret balloon, as in the original. Landing the next one within COMBO seconds
+  // is worth more each time: x1.5, x2, x2.5. A cleared stage adds 10 for every second left. Learning the folds gives none.
+  var COMBO = 9;
+  function award(n, at, landed) {
+    if (!game.limit || game.over) return; if (landed) { game.times = game.combo > 0 ? Math.min(2.5, game.times + .5) : 1; game.combo = COMBO; n *= game.times; }
+    game.score += n; showScore(); if (!at) return;
+    var v = V[0].copy(at).project(camera), p = document.createElement("span"); p.className = "fold-plus"; p.textContent = "+" + n; p.style.left = (v.x + 1) / 2 * W + "px"; p.style.top = (1 - v.y) / 2 * H + "px";
+    p.addEventListener("animationend", function () { p.remove(); }); points.parentNode.appendChild(p);
+  }
+  function showScore() { points.firstElementChild.textContent = game.score.toLocaleString("en"); var x = points.lastElementChild; x.hidden = !(game.combo > 0); x.firstChild.nodeValue = "x" + (Math.min(2.5, game.times + .5)); points.hidden = !game.limit || !!game.over; }
   function cheer() { robot.classList.remove("hop"); void robot.offsetWidth; robot.classList.add("hop"); }
   var bitShape;
   function burst(at, color, n, r) {
@@ -438,17 +468,17 @@
     return two ? [
       { guided: true, wave: [b1("diamond"), b1("diamond")] }, { guided: true, wave: [b1("boat"), b1("dart")] },
       { seconds: 45, wave: [b1("dart"), b1("diamond"), b1("boat"), b1("diamond"), b1("dart"), b1("boat")] },
-      { seconds: 60, sway: 1, wave: [b1("boat"), { kinds: ["dart", "diamond"] }, { kinds: ["boat"], secret: true }, { kinds: ["diamond", "boat"] }, b1("dart"), { kinds: ["dart"], secret: true }] }
+      { seconds: 60, sway: 1, wave: [b1("boat"), { kinds: ["dart", "diamond"] }, { kinds: ["boat"], secret: true }, { kinds: ["diamond", "diamond"] }, b1("dart"), { kinds: ["dart"], secret: true }] }
     ] : [
       { guided: true, wave: [b1("diamond")] }, { guided: true, wave: [b1("boat")] }, { guided: true, wave: [b1("dart")] },
       { seconds: 45, wave: [b1("boat"), b1("dart"), b1("diamond"), b1("dart")] },
-      { seconds: 60, sway: 1, wave: [b1("diamond"), { kinds: ["dart", "boat"] }, { kinds: ["diamond"], secret: true }, b1("boat")] }
+      { seconds: 60, sway: 1, wave: [b1("diamond"), { kinds: ["dart", "boat"] }, { kinds: ["diamond"], secret: true }, { kinds: ["boat", "boat"] }] }
     ];
   }
   function clear() { balloons.concat().forEach(function (b) { b.remove(); }); balloons = []; flying.forEach(function (f) { world.remove(f.m, f.trail); }); flying = []; bits.forEach(function (b) { world.remove(b.m); }); bits = []; }
   function begin(two, from) {
     clear(); stations.forEach(function (s) { s.remove(); }); stations = [];
-    game = { two: two, list: stages(two), at: -1, popped: 0, planes: 0, waste: 0, clock: 0, spent: 0 };
+    game = { two: two, list: stages(two), at: -1, popped: 0, planes: 0, waste: 0, clock: 0, spent: 0, score: 0, combo: 0, times: 1 };
     end.hidden = true; dialog.classList.remove("ended");
     for (var i = 0; i < (two ? 2 : 1); i++) stations.push(new Station(i, two ? 2 : 1));
     size(); next(from || 0);
@@ -456,16 +486,16 @@
   function next(i) {
     var s = game.list[i]; game.at = i; game.guided = !!s.guided; game.sway = s.sway || 0; game.limit = s.seconds || 0; game.clock = s.seconds || 0; game.wait = 0;
     s.wave.forEach(function (o, k) { balloons.push(new Balloon(o, k, s.wave.length)); });
-    clock.hidden = !game.limit; stations.forEach(function (st) { st.idle = 0; st.show(); });
+    clock.hidden = !game.limit; showScore(); stations.forEach(function (st) { st.idle = 0; st.show(); });
     say.textContent = game.list.slice(0, i + 1).filter(function (x) { return x.seconds; }).length ? "Stage " + game.list.slice(0, i + 1).filter(function (x) { return x.seconds; }).length : ""; say.hidden = !game.limit; game.said = 1.6;
   }
-  function check() { if (!balloons.length && !game.over) game.wait = .9; }
+  function check() { if (!balloons.length && !game.over) { game.wait = .9; if (game.limit) award(Math.max(0, Math.round(game.clock * 10))); } }
   function finish(won) {
     game.over = true; clock.hidden = true; say.hidden = true; stations.forEach(function (s) { s.held = 0; s.show(); });
-    var left = balloons.length; balloons.forEach(function (b) { b.gone = true; });
+    balloons.forEach(function (b) { b.gone = true; });
     $(".fold-end h3").textContent = won ? "All clear" : "Time’s up";
-    $(".fold-end p").textContent = won ? game.planes + " planes in " + Math.floor(game.spent / 60) + ":" + ("0" + Math.floor(game.spent % 60)).slice(-2) : left + (left > 1 ? " balloons" : " balloon") + " got away";
-    $(".fold-again").textContent = won ? "Fly again" : "Try again"; tone(won ? "win" : "lose");
+    $(".fold-total").textContent = game.score.toLocaleString("en"); points.hidden = true; scores.open(game.two, game.score);
+    tone(won ? "win" : "lose");
     game.show = .9; if (won) cheer();
   }
   function step(dt) {
@@ -474,8 +504,8 @@
       if (game.at > -1) game.spent += dt;
       if (game.said > 0 && (game.said -= dt) <= 0) say.hidden = true;
       if (game.wait > 0) { if ((game.wait -= dt) <= 0) { if (game.at + 1 < game.list.length) next(game.at + 1); else finish(true); } }
-      else if (game.limit) { game.clock -= dt; clock.firstElementChild.style.transform = "scaleX(" + Math.max(0, game.clock / game.limit) + ")"; clock.classList.toggle("low", game.clock < 10); if (game.clock <= 0) finish(false); }
-    } else if (game && game.show > 0 && (game.show -= dt) <= 0) { end.hidden = false; dialog.classList.add("ended"); $(".fold-again").focus({ preventScroll: true }); }
+      else if (game.limit) { if (game.combo > 0) { game.combo -= dt; points.lastElementChild.lastChild.style.transform = "scaleX(" + Math.max(0, game.combo / COMBO) + ")"; if (game.combo <= 0) showScore(); } game.clock -= dt; clock.firstElementChild.style.transform = "scaleX(" + Math.max(0, game.clock / game.limit) + ")"; clock.classList.toggle("low", game.clock < 10); if (game.clock <= 0) finish(false); }
+    } else if (game && game.show > 0 && (game.show -= dt) <= 0) { end.hidden = false; dialog.classList.add("ended"); (entry.hidden || touch ? $(".fold-again") : entry.querySelector("input")).focus({ preventScroll: true }); }
     world.sea.material.uniforms.t.value = calm ? 0 : time;
     if (!calm) clouds.forEach(function (c, i) { c.position.x += dt * (.25 + i % 3 * .12); if (c.position.x > 125) c.position.x = -125; });
     stations.forEach(function (s) { s.tick(dt); }); balloons.concat().forEach(function (b) { b.tick(dt); });
@@ -484,6 +514,44 @@
     bits = bits.filter(function (b) { b.t += dt; b.vy -= b.g * dt; b.m.position.x += b.vx * dt; b.m.position.y += b.vy * dt; b.m.position.z += b.vz * dt; b.m.rotation.z += b.s * dt; b.m.rotation.x += b.s * dt * .7; b.m.material.opacity = Math.max(0, 1 - b.t / .9); if (b.t > .9) world.remove(b.m); return b.t <= .9; });
   }
   function loop(now) { frame = requestAnimationFrame(loop); var dt = Math.min(.05, (now - last) / 1000 || 0); last = now; if (document.hidden) return; step(dt); gl.render(scene, camera); }
+
+  // ── Scoreboard ─────────────────────────────────────────────────────────
+  // The five best, with three letters each and AAA&BBB for two, as in the original. Shared through the same Cloud Firestore as the pancake table
+  // (what may be written is limited by firestore.rules). When it can't be reached, the board holds this browser's own scores.
+  var scores = (function () {
+    var STORE = window.WMP_FOLD || { project: "whomakespancakes-1ab56", key: "AIzaSyAkygCqsM9BHyllaqap1ZjmJhj0nNqKLJc" }, TOP = 5;
+    var RUDE = "ASS FUK FUC FCK FUX KKK FAG CUM TIT SEX DIK DIC COK COC CUK NIG NGR NGA JAP GUK KYS WTF STD VAG PIS PUS HOE SLT RAP JEW NAZ JIZ POO PEE".split(" ");
+    var root = (STORE.host || "https://firestore.googleapis.com") + "/v1/projects/" + STORE.project + "/databases/(default)/documents", rows = [], shared = false, room = "", mine = 0, turn = 0, busy = false;
+    var inputs = entry.querySelectorAll("input"), input = inputs[0], list = board.querySelector("ol"), note = board.querySelector("p"), head = board.querySelector("h4");
+    function call(verb, body) { return fetch(root + ":" + verb + "?key=" + encodeURIComponent(STORE.key), { method: "POST", body: JSON.stringify(body) }).then(function (r) { if (!r.ok) throw new Error("scores " + r.status); return r.json(); }); }
+    function own() { try { return JSON.parse(localStorage.getItem("wmp-" + room)) || []; } catch (e) { return []; } }
+    function keep(row) { var all = own().concat({ name: row.name, score: row.score }).sort(function (a, b) { return b.score - a.score; }).slice(0, TOP); try { localStorage.setItem("wmp-" + room, JSON.stringify(all)); } catch (e) {} }
+    function best() { return STORE.project ? call("runQuery", { structuredQuery: { from: [{ collectionId: room }], orderBy: [{ field: { fieldPath: "score" }, direction: "DESCENDING" }], limit: TOP } }).then(function (a) {
+      return a.filter(function (r) { return r.document; }).map(function (r) { var f = r.document.fields; return { name: String(f.name.stringValue).slice(0, 7), score: Number(f.score.integerValue) }; }); }) : Promise.reject(new Error("no store")); }
+    function draw() {
+      head.textContent = shared ? "Leaderboard" : "Your best"; list.textContent = "";
+      rows.forEach(function (r) { var li = document.createElement("li"), b = document.createElement("b"), s = document.createElement("span"); b.textContent = r.name; s.textContent = r.score.toLocaleString("en"); if (r.mine) li.className = "mine"; li.append(b, s); list.appendChild(li); });
+      note.hidden = rows.length > 0; note.textContent = "No scores yet.";
+    }
+    function place(row) { rows = rows.concat(row).sort(function (a, b) { return b.score - a.score || (a.mine ? 1 : 0) - (b.mine ? 1 : 0); }).slice(0, TOP); }
+    function open(two, score) {
+      var me = ++turn; room = two ? "foldward-duo" : "foldward-solo"; mine = score; busy = false; rows = own(); shared = false; inputs.forEach(function (n) { n.value = ""; }); inputs[1].hidden = !two; ask(); draw();
+      best().then(function (a) { if (me !== turn) return; rows = a; shared = true; ask(); draw(); }).catch(function () {});
+    }
+    function ask() { entry.hidden = !(mine > 0 && (rows.length < TOP || mine > rows[rows.length - 1].score)); }
+    inputs.forEach(function (n, i) { n.addEventListener("input", function () { n.value = n.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 3); if (!i && n.value.length === 3 && !inputs[1].hidden) inputs[1].focus(); }); });
+    entry.addEventListener("submit", function (e) {
+      e.preventDefault(); if (busy) return; var used = [].filter.call(inputs, function (n) { return !n.hidden; }), bad = used.filter(function (n) { return !/^[A-Z]{3}$/.test(n.value) || RUDE.indexOf(n.value) >= 0; })[0], name = used.map(function (n) { return n.value; }).join("&");
+      if (bad) { entry.classList.remove("nudge"); void entry.offsetWidth; entry.classList.add("nudge"); bad.select(); return; }
+      busy = true; var me = turn, row = { name: name, score: mine, mine: true }, id = ""; keep(row);
+      function done() { if (me !== turn) return; place(row); entry.hidden = true; draw(); $(".fold-again").focus({ preventScroll: true }); tone("done"); }
+      if (!shared) return done();
+      crypto.getRandomValues(new Uint8Array(10)).forEach(function (b) { id += (b % 36).toString(36); });
+      call("commit", { writes: [{ update: { name: root.slice(root.indexOf("projects/")) + "/" + room + "/" + id, fields: { name: { stringValue: name }, score: { integerValue: mine } } }, updateTransforms: [{ fieldPath: "at", setToServerValue: "REQUEST_TIME" }], currentDocument: { exists: false } }] })
+        .then(done).catch(function () { if (me !== turn) return; shared = false; rows = own().filter(function (r) { return !(r.name === name && r.score === mine); }); done(); });
+    });
+    return { open: open, cancel: function () { turn++; } };
+  })();
 
   // ── Sound, made here ───────────────────────────────────────────────────
   var audio = null, mute = false, hiss = null;
@@ -510,14 +578,14 @@
   // ── Opening and closing ────────────────────────────────────────────────
   function load() { return ready || (ready = import(base + "three.min.js").then(function (m) { T = m; T.ColorManagement.enabled = false; V = [0, 0, 0, 0, 0, 0].map(function () { return new T.Vector3(); }); build(); }).catch(function (e) { ready = null; throw e; })); }
   function start(two) {
-    if (open) return; open = true; dialog.showModal(); dialog.focus(); end.hidden = true; clock.hidden = true; say.hidden = true; wake();
+    if (open) return; open = true; dialog.showModal(); dialog.focus(); end.hidden = true; clock.hidden = true; say.hidden = true; points.hidden = true; wake();
     load().then(function () { if (!open) return; begin(two); requestAnimationFrame(function () { dialog.classList.add("in"); }); cancelAnimationFrame(frame); last = performance.now(); frame = requestAnimationFrame(loop); })
       .catch(function (e) { console.error(e); say.textContent = "This game can’t run in this browser."; say.hidden = false; dialog.classList.add("in"); });
   }
-  dialog.addEventListener("close", function () { open = false; cancelAnimationFrame(frame); dialog.classList.remove("in", "ended"); if (scene) { clear(); stations.forEach(function (s) { s.remove(); }); stations = []; } game = null; if (audio) audio.suspend(); });
+  dialog.addEventListener("close", function () { open = false; scores.cancel(); cancelAnimationFrame(frame); dialog.classList.remove("in", "ended"); if (scene) { clear(); stations.forEach(function (s) { s.remove(); }); stations = []; } game = null; if (audio) audio.suspend(); });
   document.querySelectorAll("[data-fold]").forEach(function (b) { b.addEventListener("click", function () { start(b.dataset.fold === "two"); }); });
   $(".into-close").addEventListener("click", function () { dialog.close(); });
-  $(".fold-again").addEventListener("click", function () { var won = !balloons.length, from = won ? 0 : game.at; begin(game.two, from); });
+  $(".fold-again").addEventListener("click", function () { var list = game.list, from = 0; while (list[from].guided) from++; begin(game.two, from); dialog.focus(); });
   sound.addEventListener("click", function () { mute = !mute; sound.setAttribute("aria-pressed", String(!mute)); wake(); });
   var KEYS = { Digit1: [0, 1], Digit2: [0, 2], Digit3: [0, 3], Digit4: [0, 4], Digit5: [0, 5], Numpad1: [0, 1], Numpad2: [0, 2], Numpad3: [0, 3], Numpad4: [0, 4], Numpad5: [0, 5], KeyQ: [0, 1], KeyW: [0, 2], KeyA: [0, 3], KeyS: [0, 4], Space: [0, 5], KeyI: [1, 1], KeyO: [1, 2], KeyK: [1, 3], KeyL: [1, 4], Enter: [1, 5] };
   dialog.addEventListener("keydown", function (e) {

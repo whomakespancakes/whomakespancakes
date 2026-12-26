@@ -14,7 +14,7 @@
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="../assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../assets/site.css?v=6dc878e2">
+<link rel="stylesheet" href="../assets/site.css?v=f9254c50">
 </head>
 <body class="one dark work-page w-foldward" data-work="foldward">
 <a class="skip" href="#main">Skip to content</a>
@@ -42,7 +42,7 @@
   <div class="meta-grid"><div><span class="meta-label">Project Deliverable</span><ul><li>Game Design</li><li>3D Design</li><li>Game UI</li></ul></div><div><span class="meta-label">Tools Used</span><ul><li>Unity</li><li>Blender</li><li>Maya</li><li>Figma</li><li>Xbox Adaptive Controller</li><li>Substance Painter</li></ul></div><div><span class="meta-label">Timeline</span><ul><li>2025</li></ul></div><div><span class="meta-label">Team</span><ul><li>Esther Jeon</li><li>Rob Huang</li><li>Tony Liu</li><li>Zelin Chen</li><li>Mark Wu</li></ul></div></div>
   <section class="section cols"><h2 class="section-title">Video</h2><div><div class="video"><iframe src="https://drive.google.com/file/d/1ulnM4LhqqzP00vr7zqKzqa67YNaXOkwe/preview" title="FOLDward video" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div></div></section>
   <section class="case" id="fold-one"><h2>Fold one yourself</h2>
-  <button class="into-door" type="button" data-fold="one" aria-label="Fold a paper plane and fly it"><img src="../assets/img/foldward-fold.webp" alt="A half-folded paper plane over the sea, with three balloons waiting, each marked with a plane" width="1600" height="900" loading="lazy" decoding="async"></button>
+  <button class="into-door" type="button" data-fold="one" aria-label="Fold a paper plane and fly it"><img src="../assets/img/foldward-fold.webp" alt="A half-folded paper plane over the sea, with two balloons and an airship waiting, each marked with a plane" width="1600" height="900" loading="lazy" decoding="async"></button>
   <div class="into-start"><div class="into-go"><button type="button" data-fold="one">Fold and fly</button><button class="quiet" type="button" data-fold="two">Play with two</button></div>
   <p class="by">Web version, made with AI.</p></div>
 </section>
@@ -54,7 +54,13 @@
   <button class="fold-sound" type="button" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="on" d="M15 9a4.2 4.2 0 0 1 0 6M17.6 6.6a7.6 7.6 0 0 1 0 10.8"/><path class="off" d="m15.5 9.5 5 5m0-5-5 5"/></svg></button>
   <button class="into-close" type="button" aria-label="Close">×</button>
   <p class="into-say" role="status" hidden></p>
-  <div class="fold-end" hidden><h3></h3><p></p><button class="fold-again" type="button">Fly again</button></div>
+  <p class="fold-points" aria-label="Score" hidden><b></b><span hidden> <i></i></span></p>
+  <div class="fold-end" hidden>
+    <div><h3></h3><p class="fold-total" aria-label="Score"></p>
+      <form class="fold-name" novalidate><input type="text" maxlength="3" placeholder="AAA" aria-label="Three letters for the scoreboard" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done"><input type="text" maxlength="3" placeholder="AAA" aria-label="Three letters for the second player" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done"><button type="submit">Save</button></form>
+      <button class="fold-again" type="button">Fly again</button></div>
+    <div class="fold-board"><h4></h4><ol></ol><p></p></div>
+  </div>
 </dialog>
   <section class="section cols"><h2 class="section-title">Playtest</h2><div><div class="video"><iframe src="https://drive.google.com/file/d/1IgYdofCsQmcBptNQ_zh-3Ir1eDilvVNi/preview" title="FOLDward playtest 1" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div><div class="video"><iframe src="https://drive.google.com/file/d/1PyiGcWzLhO1HTxvf6zhIgEoInbgopC10/preview" title="FOLDward playtest 2" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div></div></section>
   <section class="case-block">
@@ -82,6 +88,6 @@
 <script src="../assets/pancake.js?v=941945f4" defer></script>
 <script src="../assets/sides.js?v=4b1dd120" defer></script>
 <script src="../assets/my-pancake.js?v=61f9e17f" defer></script>
-<script src="../assets/fold/fold.js?v=701bc16b" defer></script>
+<script src="../assets/fold/fold.js?v=bc14a835" defer></script>
 </body>
 </html>
