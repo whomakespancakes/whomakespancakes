@@ -149,7 +149,7 @@ export function makeTable(boardMap) {
   base.rotation.x = -Math.PI / 2; base.position.y = -.1;
   boardMap.colorSpace = THREE.SRGBColorSpace; boardMap.anisotropy = 8;
   const wood = new THREE.MeshStandardMaterial({ map: boardMap, color: "#d9cdbb", roughness: .66 });
-  const top = mesh(new THREE.CircleGeometry(R, 128), wood, false, true); top.rotation.x = -Math.PI / 2; board.add(top);
+  const top = mesh(new THREE.CircleGeometry(R, 128), wood, false, true); top.rotation.set(-Math.PI / 2, 0, -.7); board.add(top); // Planks run at a slant, as in the game.
   for (let k = 0; k < 4; k++) {
     const seat = new THREE.Group(), g = new THREE.CircleGeometry(1, 48), uv = g.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, .56 + (uv.getX(i) - .5) * .1, .5 + (uv.getY(i) - .5) * .25);
@@ -215,7 +215,7 @@ export function makeChopsticks() {
 export function makeKnife() {
   const root = new THREE.Group(), cut = (list, depth) => { const g = new THREE.ExtrudeGeometry(new THREE.Shape(list.map((p) => new THREE.Vector2(...p))), { depth, bevelEnabled: false }); g.translate(0, 0, -depth / 2); return g; };
   const blade = [[-.02, 0], [.14, .12], [.3, .5], [.34, 1.0], [.34, 1.95], [-.12, 1.95], [-.12, .3]], back = [[-.12, 1.95], [.12, 1.95], [.13, 3.1], [.04, 3.24], [-.1, 3.2], [-.14, 3.0]];
-  root.add(mesh(cut(blade, .05), new THREE.MeshStandardMaterial({ color: "#eef2f6", roughness: .22, metalness: .35 })), mesh(cut(back, .17), new THREE.MeshStandardMaterial({ color: "#1b2440", roughness: .4 })));
+  root.add(mesh(cut(blade, .05), new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: .3, emissive: "#8d99a6", emissiveIntensity: .5 })), mesh(cut(back, .17), new THREE.MeshStandardMaterial({ color: "#1b2440", roughness: .4 })));
   const wide = (list, by) => list.map(([x, y]) => [x + (x > .05 ? by : -by), y + (y < .2 ? -by : y > 3 ? by : 0)]);
   root.add(new THREE.Mesh(cut(wide(blade, .045), .1), line), new THREE.Mesh(cut(wide(back, .045), .24), line)); return root;
 }
