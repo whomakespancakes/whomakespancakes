@@ -16,6 +16,7 @@
     var screens = JSON.parse(k.querySelector("script").textContent), view = k.querySelector(".kiosk-screen");
     var by = {}; screens.forEach(function (s) { by[s.id] = s; });
     by.receipt = { h: "Thank you for following!", t: "Take your receipt. To unfollow, please scan the barcode.", go: [["Scan the barcode", "sure"]], print: "follow" };
+    if (k.dataset.kiosk === "wall") { by.start.go[0][1] = "login"; by.login = { h: "Log in", t: "name", go: [["Print my receipt", "receipt"]] }; }
     by.bye = { h: "You are not following.", t: "", go: [["Back", "start"]] };
     by.done.go = [["Start again", "start"]]; by.done.print = "refund";
     function make(tag, text, parent) { var e = document.createElement(tag); if (text) e.textContent = text; parent.appendChild(e); return e; }
@@ -23,16 +24,22 @@
       var s = by[id]; view.textContent = ""; view.dataset.screen = id;
       make("h4", s.h, view);
       if (s.t === "write") { var w = make("textarea", "", view); w.rows = 2; w.setAttribute("aria-label", s.h); }
-      else if (Array.isArray(s.t)) {
+      else if (s.t === "name") {
+        var who = make("input", "", view); who.type = "text"; who.maxLength = 18; who.autocomplete = "off"; who.placeholder = "Your name"; who.setAttribute("aria-label", "Your name"); who.value = k.dataset.name || "";
+        who.addEventListener("input", function () { k.dataset.name = who.value.trim(); });
+        who.addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); view.querySelector(".kiosk-go button").click(); } });
+        if (focus) setTimeout(function () { who.focus({ preventScroll: true }); }, 0);
+      } else if (Array.isArray(s.t)) {
         var f = make("fieldset", "", view); f.setAttribute("aria-label", s.h);
         s.t.forEach(function (o) { var l = make("label", "", f), r = make("input", "", l); r.type = "radio"; r.name = "kiosk"; make("span", o, l); });
       } else if (s.t) make("p", s.t, view);
       var row = make("div", "", view); row.className = "kiosk-go";
       s.go.forEach(function (g, i) {
         var b = make("button", g[0], row); b.type = "button"; b.addEventListener("click", function () { show(g[1], true); });
-        if (!i && focus) b.focus({ preventScroll: true });
+        if (!i && focus && s.t !== "name") b.focus({ preventScroll: true });
       });
       k.querySelectorAll("[data-print]").forEach(function (p) { p.hidden = p.dataset.print !== s.print; });
+      k.dispatchEvent(new CustomEvent("kiosk-screen", { detail: s.print || "" }));
     }
     show("start");
   });

@@ -1371,3 +1371,29 @@ html:has(.stuffed[open]) { overflow: hidden; }
 .near-real { margin-top: 1rem; } .near-note { min-height: 1.6em; margin: .75rem 0 0; font-size: var(--small); } .near .note { margin-top: .25rem; }
 .near.dial input:disabled { opacity: 1; cursor: default; }
 @media (max-width: 760px) { .focus { grid-template-columns: minmax(0, 1fr); } }
+
+/* ── Follow Receipt: your own receipt on the wall (receipts.js) ── */
+@font-face { font-family: Montserrat; src: url(fonts/montserrat-latin-700-normal.woff2) format("woff2"); font-weight: 700; font-display: block; }
+.kiosk input[type=text] { width: min(100%, 17rem); height: 3.2rem; padding: 0 .9rem; border: 2px solid #141414; border-radius: 0; background: #fff; color: #141414; font: inherit; font-size: 1.15rem; text-align: center; }
+.kiosk input[type=text]:focus-visible { outline: 3px solid #1877e0; outline-offset: 2px; }
+.kiosk-out img { cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; }
+.kiosk-pin { display: block; margin: 1.25rem auto 1.5rem; min-height: 3rem; padding: 0 1.4rem; border: 0; background: #141414; color: #fff; font: 500 1.05rem/1.2 var(--text); white-space: nowrap; cursor: pointer; } .kiosk-pin[hidden] { display: block; visibility: hidden; }
+.kiosk-pin:hover { background: #000; }
+.wall { position: relative; aspect-ratio: 4 / 5; overflow: hidden; background: #ddd; } .wall > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.wall::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 0 #fff; transition: box-shadow .2s; } .wall.ready::after { box-shadow: inset 0 0 0 4px #fff; }
+.pinned { position: absolute; width: 30%; padding: 0; border: 0; background: #fff; transform: translateX(-50%) rotate(var(--turn)); transform-origin: 50% 2%; box-shadow: 0 .1rem .2rem rgba(0,0,0,.28), 0 .5rem 1.1rem rgba(0,0,0,.3); cursor: grab; touch-action: none; transition: transform .35s cubic-bezier(.2,.8,.2,1), width .35s cubic-bezier(.2,.8,.2,1); }
+.pinned img { display: block; width: 100%; height: auto; pointer-events: none; -webkit-user-select: none; user-select: none; }
+.pinned::before { content: ""; position: absolute; z-index: 1; left: 50%; top: 1.2%; width: .55rem; height: .55rem; margin-left: -.275rem; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #b9b9b9 45%, #6e6e6e); box-shadow: 0 .15rem .15rem rgba(0,0,0,.4); }
+.pinned.held { cursor: grabbing; transition: none; } .pinned.near-by { left: 50% !important; top: 4% !important; width: min(62%, 17rem); --turn: 0deg !important; }
+.pinned:focus-visible { outline: 3px solid #1877e0; outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) { .pinned.fresh { animation: pin .5s cubic-bezier(.2,.8,.2,1); } @keyframes pin { from { transform: translateX(-50%) translateY(-1rem) rotate(calc(var(--turn) * -1.5)) scale(1.12); } } }
+.receipt-held { position: fixed; z-index: 50; left: 0; top: 0; height: auto; pointer-events: none; box-shadow: 0 1rem 2rem rgba(0,0,0,.35); }
+.older .case .wall-note { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1.5rem; margin-top: .75rem; font-size: var(--small); color: rgba(255,255,255,.7); }
+.wall-note button { padding: 0; border: 0; background: none; color: #fff; font: inherit; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; } .wall-note button[hidden] { display: none; }
+
+/* ── Mini Mac: the burger in 3D (burger.js) ── */
+#mini-mac .peek-row { align-items: stretch; } #mini-mac .peek-row > * { max-width: none; max-height: none; }
+#mini-mac .burger { position: relative; width: min(34rem, 44vw); background: #d52b25; } #mini-mac .burger canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; } #mini-mac .burger canvas:active { cursor: grabbing; }
+#mini-mac .burger canvas:focus-visible { outline: 3px solid #ffd84a; outline-offset: -3px; }
+#mini-mac .burger p { position: absolute; left: 0; right: 0; top: 1.25rem; margin: 0; text-align: center; pointer-events: none; }
+@media (max-width: 760px) { #mini-mac .peek-row { flex-direction: column; } #mini-mac .burger { width: 100%; aspect-ratio: 4 / 5; } }
