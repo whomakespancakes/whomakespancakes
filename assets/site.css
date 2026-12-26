@@ -1188,7 +1188,7 @@ html:has(.jump) { scroll-behavior: smooth; scroll-padding-top: 7rem; }
 .into-door { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; overflow: hidden; }
 .into-door img { display: block; width: 100%; height: auto; transition: transform 1.2s cubic-bezier(.2,.7,.2,1); }
 .into-door:hover img { transform: scale(1.025); }
-.into-start { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.25rem var(--gutter); align-items: center; margin-top: 2rem; }
+.into-start { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.25rem var(--gutter); align-items: center; margin-top: 1.75rem; }
 .into-start p { margin: 0; }
 .into-go { display: flex; flex-wrap: wrap; gap: .75rem 1.75rem; align-items: center; }
 .into-go button, .into-snap, .into-print button { min-height: 3rem; padding: 0 1.5rem; border: 0; background: #f6dec0; color: #14110d; font: 500 var(--read)/1.2 var(--text); cursor: pointer; }

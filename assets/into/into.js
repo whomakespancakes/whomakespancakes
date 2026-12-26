@@ -12,13 +12,14 @@
   var view = { x: 0, y: 0, w: W, h: H };
 
   // ── Weather: raise a hand and the sky moves on to the next one ──
+  // The sun goes down: apricot light low over the hills while the top is already blue, then the blue hour, then night. No red.
   var SKIES = [
-    { sky: [1, 1, 1], amount: 0, light: [1, 1, 1] },
-    { sky: [1.12, .80, .82], amount: .85, light: [1.04, .93, .93] },
-    { sky: [1.2, .92, .52], amount: .9, light: [1.06, .95, .8] },
-    { sky: [.24, .34, .62], amount: .95, light: [.44, .52, .76] }
+    { sky: [1, 1, 1], low: [1, 1, 1], amount: 0, light: [1, 1, 1] },
+    { sky: [.50, .64, .98], low: [1.22, .98, .68], amount: .88, light: [.88, .84, .88] },
+    { sky: [.42, .52, .80], low: [.84, .88, 1.02], amount: .92, light: [.64, .71, .90] },
+    { sky: [.30, .38, .62], low: [.52, .62, .86], amount: .94, light: [.44, .53, .77] }
   ];
-  var sky = 0, mood = { sky: [1, 1, 1], amount: 0, light: [1, 1, 1] };
+  var cutAt = 0, sky = 0, turned = 0, mood = { sky: [1, 1, 1], low: [1, 1, 1], amount: 0, light: [1, 1, 1] };
   function nextSky() { sky = (sky + 1) % SKIES.length; shed(60); }
 
   // ── Leaves ──
@@ -74,7 +75,9 @@
         if (!mask || maskW !== m.width || maskH !== m.height) { maskW = m.width; maskH = m.height; mask = new Uint8Array(f.length); }
         // Some graphics cards hand back an empty cut-out: then follow the body on the processor instead.
         if (!sure) { var some = f.some(function (v) { return v > .5; }); if (some) sure = true; else if (++empty > 2 && where !== "CPU") { swap = true; return; } }
-        for (var i = 0; i < f.length; i++) mask[i] = mask[i] * .2 + f[i] * 204;
+        // A coat the color of the wall flickers out of the cut-out: let it come in fast and leave slowly.
+        var keep = Math.pow(.5, (now - cutAt) / 45); cutAt = now;
+        for (var i = 0; i < f.length; i++) { var is = f[i] * 255, was = mask[i]; mask[i] = is > was ? was * .2 + is * .8 : was * keep + is * (1 - keep); }
         art.upload(art.mask, mask, maskW, maskH);
         read(r.landmarks[0], now);
       } else { joints = {}; brushes = []; }
@@ -90,13 +93,19 @@
       next[i] = { x: at[0], y: at[1], t: now, vx: old ? (at[0] - old.x) / dt * .6 + old.vx * .4 : 0, vy: old ? (at[1] - old.y) / dt * .6 + old.vy * .4 : 0 };
     }); });
     joints = next;
+    // The dabs travel with the body instead of standing still like a screen in front of it.
+    var mid = { x: 1 - (p[11].x + p[12].x) / 2, y: (p[11].y + p[12].y) / 2 }; drift.x += (mid.x - drift.x) * .5; drift.y += (mid.y - drift.y) * .5;
     brushes = BONES.filter(function (b) { return next[b[0]] && next[b[1]]; }).map(function (b) { return [next[b[0]], next[b[1]]]; });
     var up = [15, 16].some(function (i) { return p[i].visibility > .5 && p[i].y < p[0].y - .06; });
-    if (up && !armUp) nextSky();
+    if (up && !armUp && performance.now() - turned > 2600) { turned = performance.now(); nextSky(); }   // let each hour settle
     armUp = up;
-    // Step back until the shoulders look narrow, and you pass behind the trees.
-    var wide = Math.abs(p[11].x - p[12].x) * s.w / view.w;
-    if (wide && wide < .075) farGoal = 1; else if (wide > .1) farGoal = 0;
+    // Step back until you look small, and you pass behind the trees.
+    var tall = Math.max(Math.abs(p[11].x - p[12].x) * s.w / s.h, ((p[11].y + p[12].y) / 2 - p[0].y) * 1.7);
+    if (tall > 0 && tall < .21) farGoal = 1; else if (tall > .26) farGoal = 0;
+    // Where the face is, and how big: it gets the smallest dabs.
+    var wide = s.w / s.h, r = Math.max(Math.hypot((p[7].x - p[8].x) * wide, p[7].y - p[8].y) * .72, Math.hypot(((p[2].x + p[5].x - p[9].x - p[10].x) / 2) * wide, (p[2].y + p[5].y - p[9].y - p[10].y) / 2) * 1.9);
+    var fx = 1 - (p[7].x + p[8].x + p[0].x) / 3, fy = (p[2].y + p[5].y + p[9].y + p[10].y) / 4 - r * .06;
+    face.x += (fx - face.x) * .6; face.y += (fy - face.y) * .6; face.r += (r - face.r) * .5;
   }
 
   // ── A pointer moves the leaves too ──
@@ -159,32 +168,50 @@
   // ── Drawing ──
   var HEAD = "#version 300 es\nprecision highp float;\n";
   var LIGHT = "uniform vec3 skyTint,light;uniform float skyAmount;" +
-    "vec3 lit(vec3 c,float s){float l=dot(c,vec3(.3,.59,.11));return mix(c,l*skyTint+(c-l)*.5,skyAmount*s)*light;}";
+    "vec3 lit(vec3 c){return c*light;}";
+  // The sky of the hour: blue from the top, the last light along the hills.
+  var DUSK = "uniform vec3 skyLow;vec3 dusk(vec3 c,float s,float y){float l=dot(c,vec3(.3,.59,.11)),d=smoothstep(.04,.40,y);" +
+    "vec3 t=mix(skyTint,skyLow,d*d);return mix(c*light,(l*t+(c-l)*.45)*mix(light,vec3(1),d*.55),skyAmount*s);}";
+  // Camera color in, a color from the painting out. See make-palette: every shade on the visitor comes from Sisley's own.
+  var SISLEY = "vec3 sisley(vec3 c){c=clamp(c,0.,1.)*31.;float b=floor(c.b),f=c.b-b;vec2 p=vec2(c.r+.5,(c.g+.5)/32.);" +
+    "return mix(textureLod(palette,vec2((p.x+b*32.)/1024.,p.y),0.).rgb,textureLod(palette,vec2((p.x+min(b+1.,31.)*32.)/1024.,p.y),0.).rgb,f);}" +
+    // A little extra contrast against the surroundings, so eyes and folds survive the broad strokes.
+    "vec3 see(sampler2D t,vec2 p,float l){vec3 c=textureLod(t,p,l).rgb,w=textureLod(t,p,l+2.5).rgb;return pow(clamp((c+(c-w)*.55)*lamp,0.,1.),vec3(gain));}";
   var SHADERS = {
     // The painting: the filled background, then the trees on their own.
     scene: ["in vec2 q;uniform vec4 view;out vec2 p;void main(){p=(view.xy+q*view.zw)/vec2(1638.,1136.);gl_Position=vec4(q.x*2.-1.,1.-q.y*2.,0,1);}",
-      "in vec2 p;uniform sampler2D full,back,masks;uniform float trees,time;out vec4 o;" + LIGHT +
+      "in vec2 p;uniform sampler2D full,back,masks;uniform float trees,time;out vec4 o;" + LIGHT + DUSK +
       "void main(){vec2 u=p;if(trees>.5){float k=1.-smoothstep(.3,.72,p.y);u.x+=sin(time*.8+p.y*7.+p.x*5.)*.0022*k;u.y+=sin(time*1.1+p.x*11.)*.0012*k;" +
-      "vec3 c=texture(full,u).rgb;vec3 h=texture(back,u).rgb;vec2 m=texture(masks,u).rg;float a=m.r*mix(1.,smoothstep(.05,.14,length(c-h)),m.g);float blue=smoothstep(.0,.16,c.b-c.r+.04)*(1.-smoothstep(.45,.6,p.y));o=vec4(lit(c,blue),1.)*a;}" +
-      "else{o=vec4(lit(texture(back,u).rgb,texture(masks,u).g),1.);}}"],
-    // The visitor, first pass: flat strokes in place of camera detail.
-    paint: ["in vec2 q;out vec2 u;void main(){u=q;gl_Position=vec4(q*2.-1.,0,1);}",
-      "in vec2 u;uniform sampler2D cam;uniform vec2 px;out vec4 o;" +
-      "void main(){vec3 best=vec3(0);float low=1e9;for(int k=0;k<4;k++){vec2 d=vec2(k%2==0?-1.:1.,k<2?-1.:1.);vec3 m=vec3(0),s=vec3(0);" +
-      "for(int i=0;i<=4;i++)for(int j=0;j<=4;j++){vec3 c=texture(cam,u+d*vec2(i,j)*px).rgb;m+=c;s+=c*c;}m/=25.;s=abs(s/25.-m*m);float v=s.r+s.g+s.b;if(v<low){low=v;best=m;}}o=vec4(best,1.);}"],
-    // Second pass: the painting's palette, its brush marks, and ragged painted edges.
-    person: ["in vec2 q;uniform vec4 view,box;out vec2 u,p;void main(){vec2 a=box.xy+q*box.zw;p=a/vec2(1638.,1136.);u=vec2(1.-q.x,q.y);vec2 c=(a-view.xy)/view.zw;gl_Position=vec4(c.x*2.-1.,1.-c.y*2.,0,1);}",
-      "in vec2 u,p;uniform sampler2D paint,mask,full;uniform float show;out vec4 o;" + LIGHT +
-      "float lum(vec3 c){return dot(c,vec3(.3,.59,.11));}" +
-      "void main(){vec2 g=p*vec2(1.9,1.9)+vec2(.02,.45);g=abs(fract(g*.5)*2.-1.);g.y=.8+g.y*.18;vec3 b=textureLod(full,g,0.).rgb;vec3 soft=textureLod(full,g,5.).rgb;float mark=lum(b)-lum(soft);" +
-      "vec2 w=vec2(mark,lum(textureLod(full,g.yx,1.).rgb)-.5)*.012;float a=smoothstep(.42,.62,texture(mask,u+w).r);if(a<.01)discard;" +
-      "vec3 c=texture(paint,u+w*1.3).rgb;float l=lum(c);l=mix(l,smoothstep(0.,1.,l),.35);" +
-      "vec3 ramp=l<.35?mix(vec3(.18,.21,.26),vec3(.43,.42,.35),l/.35):l<.7?mix(vec3(.43,.42,.35),vec3(.80,.66,.53),(l-.35)/.35):mix(vec3(.80,.66,.53),vec3(.95,.88,.77),(l-.7)/.3);" +
-      "vec3 t=mix(c*.86+.07,ramp,.45);t+=(c-l)*.4;t+=mark*.5;float n=lum(textureLod(full,vec2(g.y,g.x),0.).rgb)-.5;t+=n*vec3(.05,.06,.02);" +
-      "o=vec4(lit(t,0.),1.)*a*show;}"],
+      "vec3 c=texture(full,u).rgb;vec3 h=texture(back,u).rgb;vec2 m=texture(masks,u).rg;float a=m.r*mix(1.,smoothstep(.05+skyAmount*.07,.14+skyAmount*.14,length(c-h)),m.g);float blue=smoothstep(.0,.16,c.b-c.r+.04)*(1.-smoothstep(.45,.6,p.y));o=vec4(dusk(c,blue,p.y),1.)*a;}" +
+      "else{o=vec4(dusk(texture(back,u).rgb,texture(masks,u).g,p.y),1.);}}"],
+    // The visitor, base coat: soft shapes in Sisley's colors, so no gap shows between the dabs.
+    person: ["in vec2 q;uniform vec4 view,box;out vec2 u;void main(){vec2 a=box.xy+q*box.zw;u=vec2(1.-q.x,q.y);vec2 c=(a-view.xy)/view.zw;gl_Position=vec4(c.x*2.-1.,1.-c.y*2.,0,1);}",
+      "in vec2 u;uniform sampler2D cam,mask,palette;uniform float show,gain;uniform vec3 lamp;out vec4 o;" + LIGHT + SISLEY +
+      "void main(){float a=smoothstep(.42,.64,texture(mask,u).r);if(a<.01)discard;o=vec4(lit(sisley(see(cam,u,3.))),1.)*a*show;}"],
+    // Then short dabs, big to small. Each one takes a single color from the camera and lies along the form it covers.
+    dab: ["in vec2 q;uniform vec4 view,box;uniform vec2 grid,drift;uniform float size,lod,fine,show,gain;uniform vec3 lamp,face;uniform vec4 area;uniform sampler2D cam,mask,palette;out vec2 u;out vec3 color;flat out float seed;" + SISLEY +
+      "float h(float n){return fract(sin(n*12.9898)*43758.5453);}" +
+      "float g(vec2 p,float l){vec3 c=textureLod(cam,p,l).rgb;return dot(c,vec3(.3,.59,.11));}" +
+      "void main(){float n=float(gl_InstanceID);vec2 cell=vec2(mod(n,grid.x),floor(n/grid.x));float r1=h(n+1.3),r2=h(n+7.1),r3=h(n+13.7),r4=h(n+23.9);" +
+      "vec2 p=area.xy+fract((cell+.5+(vec2(r1,r2)-.5)*1.1)/grid+drift)*area.zw;float in_=length((p-face.xy)*vec2(box.z/box.w,1.))/max(face.z,.001),calm=1.-smoothstep(.75,1.15,in_);vec2 s=vec2(1.-p.x,p.y);float m=textureLod(mask,s,0.).r;" +
+      "vec2 e=vec2(1.5,1.5*box.z/box.w)/90.*(fine>.5?.6:1.);float l=lod+1.;vec2 d=vec2(g(s-vec2(e.x,0),l)-g(s+vec2(e.x,0),l),g(s+vec2(0,e.y),l)-g(s-vec2(0,e.y),l));d+=vec2(textureLod(mask,s-vec2(e.x,0),0.).r-textureLod(mask,s+vec2(e.x,0),0.).r,textureLod(mask,s+vec2(0,e.y),0.).r-textureLod(mask,s-vec2(0,e.y),0.).r)*.4;float edge=length(d);" +
+      "gl_Position=vec4(2,2,2,1);u=vec2(0);color=vec3(0);seed=r3;if(m<.5||r4>show*1.02||(fine>.5&&fine<1.5&&edge<.045+r3*.05)||(fine>1.5&&in_>1.05+r3*.1))return;" +
+      // Along the edge where there is one; elsewhere a loose slant, the way he drags a coat or a sleeve.
+      "float loose=1.15+(r3-.5)*1.3+sin(p.x*9.+p.y*5.)*.45;vec2 way=normalize(mix(vec2(cos(loose),sin(loose)),edge>.001?vec2(-d.y,d.x)/edge*sign(-d.y*cos(loose)+d.x*sin(loose)+.0001):vec2(0),smoothstep(.02,.12,edge))+1e-4);" +
+      "vec3 c=sisley(see(cam,s,lod));float y=dot(c,vec3(.3,.59,.11));" +
+      // Broken color: neighbors never quite agree. Violet and blue slip into the shade, cream and pale blue into the light.
+      "float k=r1*r2;c*=1.+(r3-.5)*.24*(1.-calm*.7);if(h(n+57.3)>calm*.8){float t=h(n+41.7);if(t>.82)c=mix(c,y<.45?vec3(.31,.31,.49):vec3(.64,.74,.80),.42);else if(t<.20)c=mix(c,y<.45?vec3(.20,.35,.33):vec3(.90,.72,.56),.42);else if(t<.27)c=mix(c,vec3(.62,.60,.34),.3);}" +
+      "color=c;u=q;vec2 b=(q-.5)*vec2(size*(1.75+r1*1.05),size*(.74+r2*.42));b.y+=sin(q.x*3.14)*size*.16*(r3-.5);vec2 a=box.xy+p*box.zw+vec2(b.x*way.x-b.y*way.y,b.x*way.y+b.y*way.x);" +
+      "vec2 v=(a-view.xy)/view.zw;gl_Position=vec4(v.x*2.-1.,1.-v.y*2.,0,1);}",
+      "in vec2 u;in vec3 color;flat in float seed;out vec4 o;" + LIGHT +
+      "float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}" +
+      // Bristle lines, a full start, a dry ragged end, and a ridge of paint that catches the light.
+      "void main(){float hair=n2(vec2(u.x*2.5+seed*40.,u.y*5.5+seed*70.)),dry=n2(vec2(u.x*7.+seed*90.,u.y*13.));float y=abs(u.y-.5)*2.;" +
+      "float a=smoothstep(0.,.10,u.x-hair*.07)*(1.-smoothstep(.62,1.,u.x+hair*.34-.12))*(1.-smoothstep(.62,1.,y+dry*.25-.05));a*=smoothstep(.16,.42,dry+.55-u.x*.42);if(a<.02)discard;" +
+      "float ridge=n2(vec2(u.x*2.5+seed*40.,(u.y+.1)*5.5+seed*70.))-hair;vec3 c=color*(1.+ridge*.17+(u.y<.3?.035:-.02));o=vec4(lit(c),1.)*a*.94;}"],
     leaf: ["in vec2 q;in vec4 a;in vec4 b;uniform vec4 view;out vec2 u;out float shade;void main(){vec2 c=(q-.5)*a.w*2.;c.y*=b.x;float s=sin(a.z),k=cos(a.z);c=vec2(c.x*k-c.y*s,c.x*s+c.y*k);vec2 v=(a.xy+c-view.xy)/view.zw;" +
       "u=(q+vec2(mod(b.y,4.),floor(b.y/4.)))/4.;shade=b.z;gl_Position=vec4(v.x*2.-1.,1.-v.y*2.,0,1);}",
-      "in vec2 u;in float shade;uniform sampler2D atlas;out vec4 o;" + LIGHT + "void main(){vec4 c=texture(atlas,u);if(c.a<.02)discard;o=vec4(lit(c.rgb/c.a*shade,0.),1.)*c.a;}"]
+      "in vec2 u;in float shade;uniform sampler2D atlas;out vec4 o;" + LIGHT + "void main(){vec4 c=texture(atlas,u);if(c.a<.02)discard;o=vec4(lit(c.rgb/c.a*shade),1.)*c.a;}"]
   };
   function load(src) { return new Promise(function (ok, no) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = no; i.src = src; }); }
   function makeArt(pics) {
@@ -213,8 +240,8 @@
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     var leafSheet = texture(cutLeaves(pics[0]), true);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    art = { full: texture(pics[0], true), back: texture(pics[1]), masks: texture(pics[2]), atlas: leafSheet, cam: texture(), mask: texture(), paint: texture(), size: "" };
-    art.fbo = gl.createFramebuffer();
+    art = { full: texture(pics[0], true), back: texture(pics[1]), masks: texture(pics[2]), atlas: leafSheet, palette: texture(pics[3]), cam: texture(), mask: texture() };
+    gl.bindTexture(gl.TEXTURE_2D, art.cam); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     art.upload = function (t, d, w, h) { gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, w, h, 0, gl.RED, gl.UNSIGNED_BYTE, d); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); };
     var quad = gl.createBuffer(); art.buffer = gl.createBuffer(); art.quad = gl.createVertexArray(); art.many = gl.createVertexArray();
     [art.quad, art.many].forEach(function (v) { gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); });
@@ -252,7 +279,7 @@
   function use(n) {
     var p = programs[n]; gl.useProgram(p.p);
     gl.uniform4f(p.u.view, view.x, view.y, view.w, view.h);
-    gl.uniform3fv(p.u.skyTint, mood.sky); gl.uniform1f(p.u.skyAmount, mood.amount); gl.uniform3fv(p.u.light, mood.light);
+    gl.uniform3fv(p.u.skyTint, mood.sky); gl.uniform3fv(p.u.skyLow, mood.low); gl.uniform1f(p.u.skyAmount, mood.amount); gl.uniform3fv(p.u.light, mood.light);
     return p.u;
   }
   function bind(u, list) { Object.keys(list).forEach(function (k, i) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, list[k]); gl.uniform1i(u[k], i); }); }
@@ -269,25 +296,48 @@
   }
   function drawPerson(show) {
     if (show < .01) return;
-    var u = use("person"), s = stand(); bind(u, { paint: art.paint, mask: art.mask, full: art.full });
-    gl.uniform4f(u.box, s.x, s.y, s.w, s.h); gl.uniform1f(u.show, show);
+    var s = stand(), k = view.h / 1000, u = use("person");
+    bind(u, { cam: art.cam, mask: art.mask, palette: art.palette });
+    gl.uniform4f(u.box, s.x, s.y, s.w, s.h); gl.uniform1f(u.show, Math.max(0, show * 1.6 - .6)); gl.uniform1f(u.gain, gain); gl.uniform3fv(u.lamp, cast);
     gl.bindVertexArray(art.quad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    u = use("dab"); bind(u, { cam: art.cam, mask: art.mask, palette: art.palette });
+    gl.uniform4f(u.box, s.x, s.y, s.w, s.h); gl.uniform1f(u.show, show); gl.uniform1f(u.gain, gain);
+    gl.uniform2f(u.drift, drift.x, drift.y); gl.uniform3fv(u.lamp, cast); gl.uniform3f(u.face, face.x, face.y, face.r);
+    // [length of a dab, spacing, how blurred a view it takes its color from, where: 0 everywhere, 1 on edges, 2 on the face]
+    var head = face.r * s.h / k, all = [0, 0, 1, 1], around = [face.x - face.r * s.h / s.w * 1.1, face.y - face.r * 1.1, face.r * s.h / s.w * 2.2, face.r * 2.2];
+    [[27, 17, 3, 0], [18, 12.5, 2, 0], [10, 6.5, 1, 1], [Math.max(5, head * .085), Math.max(3.4, head * .05), head > 70 ? 1 : 0, 2]].forEach(function (d) {
+      var a = d[3] === 2 ? around : all, gx = Math.round(s.w * a[2] / d[1] / k), gy = Math.round(s.h * a[3] / d[1] / k);
+      if (gx < 1 || gy < 1) return;
+      gl.uniform4f(u.area, a[0], a[1], a[2], a[3]); gl.uniform2f(u.grid, gx, gy); gl.uniform1f(u.size, d[0] * k); gl.uniform1f(u.lod, d[2]); gl.uniform1f(u.fine, d[3]);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, gx * gy);
+    });
   }
   function repaint() {
-    var w = shot.width, h = shot.height;
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, art.cam); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, shot);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, art.fbo);
-    if (art.size !== w + "x" + h) { art.size = w + "x" + h; gl.bindTexture(gl.TEXTURE_2D, art.paint); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, art.paint, 0); }
-    gl.viewport(0, 0, w, h); var u = use("paint"); bind(u, { cam: art.cam }); gl.uniform2f(u.px, 1 / w, 1 / h);
-    gl.disable(gl.BLEND); gl.bindVertexArray(art.quad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.enable(gl.BLEND);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, art.cam); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, shot); gl.generateMipmap(gl.TEXTURE_2D);
+  }
+  // Dark rooms and bright windows: bring the visitor to about the brightness of the painting.
+  var gain = 1, cast = [1, 1, 1], face = { x: .5, y: .3, r: 0 }, drift = { x: 0, y: 0 }, tick = 0;
+  function expose() {
+    if (tick++ % 12) return;
+    var d = smallCtx.getImageData(0, 0, small.width, small.height).data, sum = 0, n = 0, red = 0, green = 0, blue = 0;
+    for (var y = 0; y < small.height; y += 4) for (var x = 0; x < small.width; x += 4) {
+      if (mask[(y * maskH / small.height | 0) * maskW + (x * maskW / small.width | 0)] < 150) continue;
+      var i = (y * small.width + x) * 4; sum += d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11; n++;
+      if (Math.hypot((1 - x / small.width - face.x) * small.width / small.height, y / small.height - face.y) < face.r * .6) { red += d[i]; green += d[i + 1]; blue += d[i + 2]; }
+    }
+    if (n < 30) return;
+    var goal = Math.max(.8, Math.min(1.25, Math.log(.44) / Math.log(Math.max(.04, Math.min(.96, sum / n / 255)))));
+    gain += (goal - gain) * (tick < 3 ? 1 : .3);
+    // Skin of any shade is redder than it is green or blue. If the face says otherwise, it is the lamp: take that color out.
+    var g = red ? Math.max(.84, Math.min(1, .84 * red / green)) : 1, b = red ? Math.max(.8, Math.min(1, .8 * red / blue)) : 1;
+    [1 + (2 - g - b) * .35, g, b].forEach(function (v, i) { cast[i] += (v - cast[i]) * .5; });
   }
   function draw(now) {
-    var dt = Math.max(0, Math.min(.05, (now - last) / 1000 || .016)), k = 1 - Math.exp(-dt * 1.6), goal = SKIES[sky], i; last = now;
-    for (i = 0; i < 3; i++) { mood.sky[i] += (goal.sky[i] - mood.sky[i]) * k; mood.light[i] += (goal.light[i] - mood.light[i]) * k; }
+    var dt = Math.max(0, Math.min(.05, (now - last) / 1000 || .016)), k = 1 - Math.exp(-dt * 1.1), goal = SKIES[sky], i; last = now;
+    ["sky", "low", "light"].forEach(function (n) { for (i = 0; i < 3; i++) mood[n][i] += (goal[n][i] - mood[n][i]) * k; });
     mood.amount += (goal.amount - mood.amount) * k;
     size();
-    if (stream) { look(now, dt); if (fresh) { fresh = false; repaint(); } }
+    if (stream) { look(now, dt); if (fresh) { fresh = false; repaint(); expose(); } }
     seen += ((stream && body ? 1 : 0) - seen) * (1 - Math.exp(-dt * 2.4)); far += (farGoal - far) * (1 - Math.exp(-dt * 4));
     move(dt, now);
     var front = leaves.length;
@@ -301,7 +351,7 @@
   // ── Opening, camera, photo ──
   function tell(text) { say.textContent = text; say.hidden = !text; }
   function prepare() {
-    return ready = ready || Promise.all([load(img + "beyondframe-sisley-original.webp"), load(img + "beyondframe-sisley-filled.webp"), load(base + "masks.webp")]).then(makeArt);
+    return ready = ready || Promise.all([load(img + "beyondframe-sisley-original.webp"), load(img + "beyondframe-sisley-filled.webp"), load(base + "masks.webp"), load(base + "palette.webp")]).then(makeArt);
   }
   function start(withCamera) {
     dialog.showModal(); open = true; print.hidden = true; tell(""); dialog.classList.remove("in");
@@ -324,11 +374,11 @@
       return Promise.all([video.play(), tracker || makeTracker()]).then(function () {
         shot.width = 720; shot.height = Math.round(720 * video.videoHeight / video.videoWidth);
         small.width = 384; small.height = Math.round(384 * video.videoHeight / video.videoWidth);
-        if (open) hint("Wave at the leaves. Reach up and the sky changes. Step back and you pass behind the trees.");
+        if (open) hint("Wave at the leaves. Reach for the sky.");
       });
     }).catch(function (e) { console.error(e); leaveCamera(); noCamera(); });
   }
-  function noCamera() { hint("The camera isn’t available here. You can still brush the leaves and click the sky."); }
+  function noCamera() { hint("No camera here. Brush the leaves, click the sky."); }
   function makeTracker() {
     return import(base + "vision_bundle.mjs").then(function (v) {
       var files = { wasmLoaderPath: base + "vision_wasm_internal.js", wasmBinaryPath: base + "vision_wasm_internal.wasm" };
@@ -338,7 +388,7 @@
   }
   function leaveCamera() {
     if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
-    stream = null; video.srcObject = null; body = null; mask = null; seen = 0; brushes = []; joints = {}; lastTime = -1; armUp = false;
+    stream = null; video.srcObject = null; body = null; mask = null; seen = 0; brushes = []; joints = {}; lastTime = -1; armUp = false; tick = 0;
   }
   dialog.addEventListener("close", function () { open = false; cancelAnimationFrame(frame); clearInterval(counting); snap.disabled = false; leaveCamera(); });
   dialog.querySelector(".into-close").addEventListener("click", function () { dialog.close(); });
@@ -371,5 +421,5 @@
     var a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = "beyond-frame.jpg"; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
   });
 
-  if (window.INTO_TEST) window.INTO_TEST({ draw: draw, state: function () { return { body: body, far: far, sky: sky, seen: seen, brushes: brushes.length, fly: leaves.filter(function (l) { return l.state !== "rest"; }).length, held: leaves.filter(function (l) { return l.state === "held"; }).length }; } });
+  if (window.INTO_TEST) window.INTO_TEST({ draw: draw, sky: function (n) { sky = n; mood = JSON.parse(JSON.stringify(SKIES[n])); }, state: function () { return { body: body, far: far, sky: sky, seen: seen, brushes: brushes.length, fly: leaves.filter(function (l) { return l.state !== "rest"; }).length, held: leaves.filter(function (l) { return l.state === "held"; }).length }; } });
 })();
