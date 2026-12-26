@@ -380,7 +380,7 @@
     return ready = ready || Promise.all([load(img + "beyondframe-sisley-original.webp"), load(img + "beyondframe-sisley-filled.webp"), load(base + "masks.webp"), load(base + "palette.webp"), load(base + "pieces.webp")]).then(makeArt);
   }
   function start(withCamera) {
-    dialog.showModal(); open = true; print.hidden = true; tell(""); dialog.classList.remove("in");
+    dialog.showModal(); open = true; if (document.fonts) document.fonts.load("italic 46px Display"); print.hidden = true; tell(""); dialog.classList.remove("in");
     prepare().then(function () {
       if (!open) return;
       last = 0; view.done = false; sky = 0; frame = requestAnimationFrame(loop);
@@ -431,11 +431,14 @@
   function photo() {
     cancelAnimationFrame(frame); draw(performance.now());
     var c = document.createElement("canvas"), x = c.getContext("2d"), tall = canvas.width < canvas.height, w = tall ? 1080 : 1500, h = tall ? 1350 : 1040, m = 60;
-    c.width = w + m * 2; c.height = h + m * 2 + 70; x.fillStyle = "#f7f1e6"; x.fillRect(0, 0, c.width, c.height);
+    c.width = w + m * 2; c.height = h + m * 2 + 92; x.fillStyle = "#f7f1e6"; x.fillRect(0, 0, c.width, c.height);
     var k = Math.max(w / canvas.width, h / canvas.height), sw = w / k, sh = h / k;
     x.drawImage(canvas, (canvas.width - sw) / 2, canvas.height - sh, sw, sh, m, m, w, h);
-    x.fillStyle = "#2b2a26"; x.font = "44px Display, 'Instrument Serif', serif"; x.textBaseline = "middle"; x.fillText("Beyond Frame", m, h + m + 62);
-    x.textAlign = "right"; x.font = "24px Text, 'Inter Tight', sans-serif"; x.fillText("whomakespancakes.com", c.width - m, h + m + 64);
+    // Below the picture, a museum label: the painting on the left, where the photo was taken on the right.
+    var serif = "Display, serif", sans = "Text, sans-serif", one = h + m + 62, two = one + 40;
+    x.fillStyle = "#2b2a26"; x.textBaseline = "alphabetic";
+    x.font = "italic 46px " + serif; x.fillText("The Road to Louveciennes", m, one); x.font = "24px " + sans; x.fillText("Alfred Sisley, 1874", m, two);
+    x.textAlign = "right"; x.font = "46px " + serif; x.fillText("Beyond Frame", c.width - m, one); x.font = "24px " + sans; x.fillText("whomakespancakes.com", c.width - m, two);
     print.querySelector("img").src = c.toDataURL("image/jpeg", .92);
     c.toBlob(function (b) { file = b; }, "image/jpeg", .92);
     print.hidden = false; snap.hidden = true;
