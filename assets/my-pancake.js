@@ -19,18 +19,12 @@
   function each(sel, fn) { document.querySelectorAll(sel).forEach(fn); }
 
   // ── What counts ── each kind of thing counts once per work, however often it is done
-  var DO = {                             // four per main work, one for each part of its bar: [under the bar, in the corner of the work's page]
-    "beyond-frame": { open: ["Open", "Open the work"], video: ["Video", "Play the video"], play: ["Step in", "Step into the painting"], slider: ["Slider", "Move a slider"] },
-    "brickzone": { open: ["Open", "Open the work"], video: ["Video", "Play the video"], playtest: ["Playtest", "Watch the playtest"], end: ["The end", "Read to the end"] },
-    "overstuffed": { open: ["Open", "Open the work"], video: ["Video", "Play the video"], play: ["Play", "Play a round"], end: ["The end", "Read to the end"] },
-    "foldward": { open: ["Open", "Open the work"], video: ["Video", "Play the video"], play: ["Fold", "Fold and fly a plane"], playtest: ["Playtest", "Watch the playtest"] }
+  var DO = {                             // four per main work, each said in the corner of the work's page
+    "beyond-frame": { open: "Open the work", video: "Play the video", play: "Step into the painting", slider: "Move a slider" },
+    "brickzone": { open: "Open the work", video: "Play the video", playtest: "Watch the playtest", end: "Read to the end" },
+    "overstuffed": { open: "Open the work", video: "Play the video", play: "Play a round", end: "Read to the end" },
+    "foldward": { open: "Open the work", video: "Play the video", play: "Fold and fly a plane", playtest: "Watch the playtest" }
   };
-  // The parts of a work's bar, in order: [kind, label]. An earlier work has its page and the one thing it asks for.
-  function parts(slug) {
-    var it = S.FOOD[slug];
-    if (!it) return Object.keys(DO[slug]).map(function (k) { return [k, DO[slug][k][0]]; });
-    return it.does === "open" ? [["open", "Open"]] : [["open", "Open"], [it.does, it.ask]];
-  }
   var MOST = 4, READY = 3;               // things to do before the pancake is announced
   // pancake.js and the table count in seconds. One thing done = the seconds that used to give as much.
   var WORTH = [0, 12, 40, 95, 150];
@@ -58,7 +52,7 @@
   function next(slug, d) {
     if (S.FOOD[slug]) return S.level(slug, d.a) === 1 ? S.FOOD[slug].ask : "";
     if (level(slug, d) >= MOST) return "";
-    var k = Object.keys(DO[slug]).filter(function (k) { return !(d.a[slug] || {})[k]; })[0]; return k ? DO[slug][k][1] : "";
+    var k = Object.keys(DO[slug]).filter(function (k) { return !(d.a[slug] || {})[k]; })[0]; return k ? DO[slug][k] : "";
   }
 
   var body = document.body, page = body.getAttribute("data-work"), tag, shown;
@@ -78,7 +72,7 @@
     if (!ready && isReady(d) && canvas) render(true);
   }
 
-  window.MyPancake = { read: read, write: write, isReady: isReady, did: did, served: served, putToday: putToday, fresh: fresh, most: MOST, parts: parts, root: root };
+  window.MyPancake = { read: read, write: write, isReady: isReady, did: did, served: served, putToday: putToday, fresh: fresh, most: MOST, root: root };
 
   document.addEventListener("click", function (e) {   // before the kiosk changes its screen
     if (e.target.closest("[data-kiosk]")) setTimeout(function () { if (document.querySelector("[data-kiosk] [data-print]:not([hidden])")) did("print"); }, 0);
@@ -159,14 +153,14 @@
       : served(d) ? (putToday(d) ? "Today’s pancake is on the table." : "It’s a new day. Time for a fresh pancake.")
       : isReady(d) ? "Your pancake is ready." : "Your pancake is cooking. " + (left === 1 ? "One more thing" : "Two more things") + " and it’s ready.";
   }
-  // The list: mains and sides alike, the work's name and a bar with one part for each thing to do, named under it
+  // The list: mains and sides alike, the work's name and a bar with one part for each step
   function sideRows() {
     var box = document.querySelector("[data-sides]"); if (!box) return;
     S.PLATES.forEach(function (pl) {
       Object.keys(pl.food).forEach(function (k) {
         var li = document.createElement("li"), it = S.FOOD[k];
         li.setAttribute("data-row", k);
-        li.innerHTML = "<span class=\"row-icon\"><canvas aria-hidden=\"true\"></canvas></span><a><span class=\"row-name\"></span><span class=\"row-work\"></span></a><span class=\"row-time\" data-count></span><ul class=\"row-parts\" data-parts></ul>";
+        li.innerHTML = "<span class=\"row-icon\"><canvas aria-hidden=\"true\"></canvas></span><a><span class=\"row-name\"></span><span class=\"row-work\"></span></a><span class=\"row-time\" data-count></span><span class=\"row-bar\"><i data-bar></i></span>";
         li.querySelector("a").href = root + (it.inPlace ? "projects/#earlier" : k + "/");
         li.querySelector(".row-name").textContent = it.work; li.querySelector(".row-work").textContent = it.name;
         box.appendChild(li);
@@ -174,20 +168,17 @@
     });
   }
   sideRows();
-  each("[data-parts]", function (box) {
-    parts(box.closest("[data-row]").getAttribute("data-row")).forEach(function (p) { var li = document.createElement("li"); li.setAttribute("data-kind", p[0]); li.textContent = p[1]; box.appendChild(li); });
-  });
   function render(still) {
     var d = read(), r = K.recipe(d.t, d.seed);
     if (said) say(d);
     each("[data-pancake-name]", function (e) { e.textContent = r.name; });
     each("[data-row]", function (row) {
-      var k = row.getAttribute("data-row"), side = S.FOOD[k], list = [].slice.call(row.querySelectorAll("[data-kind]")), most = list.length, l = Math.min(most, side ? S.level(k, d.a) : level(k, d)), full = 0;
+      var k = row.getAttribute("data-row"), side = S.FOOD[k], most = !side ? MOST : side.does === "open" ? 1 : 2, l = Math.min(most, side ? S.level(k, d.a) : level(k, d)), bar = row.querySelector("[data-bar]");
       row.classList.toggle("on", l > 0);
-      row.style.setProperty("--fill", (side || K.INGREDIENTS[k]).color);
+      row.style.setProperty("--parts", most);
       row.querySelector("[data-count]").textContent = l ? l + " of " + most : "Not yet";
-      list.forEach(function (li) { var on = !!(d.a[k] || {})[li.getAttribute("data-kind")]; li.classList.toggle("on", on); full += on; });
-      list.forEach(function (li) { if (full < l && !li.classList.contains("on")) { li.classList.add("on"); full++; } });   // earned before the parts had names
+      bar.style.width = l / most * 100 + "%";
+      bar.style.background = (side || K.INGREDIENTS[k]).color;
       if (side) S.mini(row.querySelector("canvas"), k, S.level(k, d.a) === 2);
     });
     var all = canvas.hasAttribute("data-bare") ? {} : S.levels(d.a), served = Object.keys(all);

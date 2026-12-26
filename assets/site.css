@@ -408,23 +408,22 @@ a.ingredient:hover { color: var(--accent); }
 .kitchen-card { align-self: center; max-width: 38rem; padding: 10rem 2rem 4rem 4rem; }
 .kitchen-title { margin: 0 0 1rem; font-family: var(--display); font-size: 4rem; line-height: .95; font-weight: 400; text-wrap: balance; }
 .recipe { list-style: none; margin: 2.25rem 0 0; padding: 0; }
-.recipe > li {
+.recipe li {
   display: grid; grid-template-columns: 3rem 1fr auto; column-gap: 1rem; align-items: center;
   padding: .6rem 0;
 }
 .row-icon img, .row-icon canvas { display: block; width: 3rem; height: 3rem; object-fit: contain; }
-.recipe > li:not(.on) .row-icon > * { filter: grayscale(1) brightness(.88); opacity: .5; }
+.recipe li:not(.on) .row-icon > * { filter: grayscale(1) brightness(.88); opacity: .5; }
 .row-name { display: block; line-height: 1.2; }
 .row-work { display: block; font-size: .95rem; color: var(--ink-soft); }
 .recipe a:hover .row-name { text-decoration: underline; text-underline-offset: .18em; }
 .row-time { font-size: 1rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
-.recipe > li.on .row-time { color: var(--ink); }
-.row-parts { grid-column: 2 / -1; display: flex; gap: 3px; margin: .45rem 0 0; padding: 0; list-style: none; }
-.recipe .row-parts li { display: block; flex: 1 1 0; min-width: 0; padding: .3rem 0 0; font-size: .85rem; line-height: 1.2; color: var(--ink-soft); background: linear-gradient(rgba(0,0,0,.09) 0 0) 0 0 / 100% .4rem no-repeat; }
-.recipe .row-parts li::before { content: ""; display: block; height: .4rem; margin: -.3rem 0 .3rem; background: var(--fill); transform: scaleX(0); transform-origin: 0 0; transition: transform 700ms ease; }
-.recipe .row-parts li.on { color: var(--ink); } .recipe .row-parts li.on::before { transform: none; }
+.recipe li.on .row-time { color: var(--ink); }
+.row-bar { position: relative; grid-column: 2 / -1; height: .4rem; margin-top: .45rem; background: rgba(0,0,0,.09); }
+.row-bar i { display: block; height: 100%; width: 0; transition: width 700ms ease; }
 .recipe-title { margin: 2.25rem 0 0; font-family: var(--display); font-size: 1.9rem; line-height: 1; font-weight: 400; }
 .recipe-title + .recipe { margin-top: .9rem; }
+.row-bar::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent calc(100% - 3px), var(--ground, #fff) 0) 0 0 / calc(100% / var(--parts, 4)) 100%; }
 .kitchen-actions { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; margin-top: 2rem; }
 .kitchen button {
   min-height: 2.9rem; padding: 0 1.4rem; border: 0; border-radius: 0;
