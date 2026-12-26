@@ -1319,3 +1319,23 @@ html:has(.stuffed[open]) { overflow: hidden; }
   .stuffed-card { gap: .9rem; max-height: 60dvh; padding: 1.1rem; } .stuffed-card .stuffed-total { font-size: 3.4rem; } .stuffed-board ol { gap: .25rem; margin-top: .5rem; } .stuffed-board li { padding-block: .15rem; }
 }
 @media (prefers-reduced-motion: reduce) { .stuffed canvas, .stuffed-door img { transition: none; } .stuffed-king, .stuffed-card, .stuffed-name.nudge { animation: none; } }
+
+/* ── Brickzone: run it, or be the figure ── */
+.w-brickzone .into-go button:not(.quiet), .brick-again { background: #f5c518; }
+.w-brickzone .into-go .quiet:hover { color: #f5c518; }
+.brick canvas { outline: 0; transform: none; transition: opacity .5s; }
+.brick .into-say { top: auto; bottom: 1.75rem; max-width: calc(100vw - 2rem); pointer-events: none; }
+.brick-soft { position: absolute; right: 0; width: 50%; height: 24%; pointer-events: none; -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.brick-soft.top { top: 0; -webkit-mask: linear-gradient(#000 35%, transparent); mask: linear-gradient(#000 35%, transparent); }
+.brick-soft.low { bottom: 0; -webkit-mask: linear-gradient(transparent, #000 80%); mask: linear-gradient(transparent, #000 80%); }
+.brick-tag { position: absolute; left: 1rem; top: 1rem; padding: .35rem .75rem; background: rgba(13,13,13,.72); color: #fff; font: 500 var(--small)/1.4 var(--text); pointer-events: none; }
+.brick-tag + .brick-tag { left: calc(50% + 1rem); }
+.brick-again { position: absolute; left: 50%; top: 50%; min-height: 3.25rem; padding: 0 1.75rem; transform: translate(-50%, -50%); border: 0; color: #14110d; font: 500 var(--read)/1.2 var(--text); cursor: pointer; }
+.brick canvas.brick-you { position: absolute; right: 1rem; bottom: 1rem; width: min(24vw, 20rem); height: auto; aspect-ratio: 16/9; }
+@media (hover: hover) { .brick-again:hover { background: #fff; } }
+@media (max-aspect-ratio: 1/1) {
+  .brick-soft { width: 100%; height: 12%; } .brick-soft.top { top: 50%; }
+  .brick-tag + .brick-tag { left: 1rem; top: calc(50% + 1rem); }
+  .brick canvas.brick-you { top: 1rem; left: 1rem; right: auto; bottom: auto; width: 36vw; }
+}
+@media (prefers-reduced-motion: reduce) { .brick canvas { transition: none; } }
