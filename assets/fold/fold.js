@@ -561,7 +561,7 @@
     // No <form>: a page shown inside a closed-off frame may not submit one.
     entry.querySelector("button").addEventListener("click", save);
     function save() {
-      if (busy || entry.hidden) return; var used = [].filter.call(inputs, function (n) { return !n.parentNode.hidden; }), bad = used.filter(function (n) { n.value = latin(n.value); show(n); return n.value.length < 3 || RUDE.indexOf(n.value) >= 0; })[0], name = used.map(function (n) { return n.value; }).join("&");
+      if (busy || entry.hidden) return; var used = [].filter.call(inputs, function (n) { return !n.parentNode.hidden; }), bad = used.filter(function (n) { n.value = latin(n.value); show(n); return !n.value || RUDE.indexOf(n.value) >= 0; })[0], name = used.map(function (n) { return n.value; }).join("&");
       if (bad) { entry.classList.remove("nudge"); void entry.offsetWidth; entry.classList.add("nudge"); bad.focus(); bad.select(); return; }
       busy = true; var me = turn, row = { name: name, score: mine, mine: true }, id = ""; keep(row);
       function done() { if (me !== turn) return; place(row); entry.hidden = true; draw(); $(".fold-again").focus({ preventScroll: true }); tone("done"); }
