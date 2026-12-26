@@ -1168,6 +1168,7 @@ html:has(.jump) { scroll-behavior: smooth; scroll-padding-top: 7rem; }
 }
 @media (prefers-reduced-motion: reduce) { .draw .draw-card * { animation: none !important; } }
 
-/* Brickzone identity: the two logos sit small, in the black, on one line */
-.identity .mark { width: 33%; } .identity > div:last-child { width: 73%; align-self: end; }
-@media (max-width: 760px) { .identity > div:last-child { margin-inline: auto; } }
+/* Brickzone identity: mark and wordmark read as one logo, above the two sides of the poster */
+.lockup { display: grid; grid-template-columns: 17fr 75fr; align-items: center; gap: 4%; padding-inline: 2%; }
+.lockup img { display: block; width: 100%; height: auto; }
+.sides.even { grid-template-columns: 1600fr 1622fr; }
