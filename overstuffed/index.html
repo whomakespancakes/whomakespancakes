@@ -14,7 +14,7 @@
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="../assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../assets/site.css?v=f276e093">
+<link rel="stylesheet" href="../assets/site.css?v=fee9c242">
 </head>
 <body class="one dark work-page w-overstuffed" data-work="overstuffed">
 <a class="skip" href="#main">Skip to content</a>
@@ -54,6 +54,26 @@
     <p>I contributed to the game design, UI, VFX, and visual development of OVERSTUFFED. My work focused on making the Jam-O-Drum experience readable, fast to understand, and visually energetic for a festival setting.</p><p>I also worked across 3D asset development, visual effects, and interface feedback so players could quickly understand the goal, recognize their actions, and enjoy the chaotic tabletop arcade experience together.</p>
   </section>
   <section class="section cols"><h2 class="section-title">Video</h2><div><div class="video"><iframe src="https://drive.google.com/file/d/1Vh6Dfhy9JDyDRHtQTmoIe_LfMNssIFTW/preview" title="OVERSTUFFED video" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div></div></section>
+<section class="case" id="play"><h2>Play a round</h2>
+  <button class="stuffed-door" type="button" data-stuffed aria-label="Play a round of OVERSTUFFED"><img src="../assets/img/overstuffed-round.webp" alt="Four dumplings eating stuffing on a round striped board, with a steaming pot in the middle, a knife and chopsticks" width="1600" height="900" loading="lazy" decoding="async"></button>
+  <div class="stuffed-start"><button type="button" data-stuffed>Play</button><p class="by">Web version, made with AI.</p></div>
+</section>
+<dialog class="stuffed" id="stuffed" aria-label="OVERSTUFFED, one round">
+  <canvas tabindex="-1" aria-label="A round board seen from above, with four dumplings. Move yours with the mouse, by dragging, or with the arrow keys."></canvas>
+  <button class="stuffed-close" type="button" aria-label="Close">×</button>
+  <button class="stuffed-sound" type="button" aria-pressed="false">Sound off</button>
+  <p class="stuffed-say" role="status" hidden></p>
+  <p class="stuffed-points" aria-label="Score" hidden></p>
+  <div class="stuffed-end" hidden>
+    <h3 class="stuffed-king"><span></span> King Dumpling</h3>
+    <div class="stuffed-card">
+      <div><h4>Your score</h4><p class="stuffed-total"></p><dl></dl></div>
+      <div class="stuffed-name"><label><input type="text" aria-label="Up to three letters for the score board" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done"><span aria-hidden="true"></span></label><button type="button">Save</button></div>
+      <div class="stuffed-board"><h4>Top 5</h4><ol></ol></div>
+      <button class="stuffed-again" type="button">Play again</button>
+    </div>
+  </div>
+</dialog>
   <section class="section cols"><h2 class="section-title">As an ingredient</h2>
     <a class="poster-link" href="../pancake/"><img class="" src="../assets/img/pancake-overstuffed.webp" alt="Blueberries pancakes, for OVERSTUFFED" width="1200" height="1500" loading="lazy" decoding="async">
     <span class="poster-note"><b>Blueberries</b>Stuffed in until the juice runs out of the sides. Blueberries already wear a crown, like King Dumpling.<u>See your pancake</u></span></a></section>
@@ -68,5 +88,6 @@
 <script src="../assets/pancake.js?v=941945f4" defer></script>
 <script src="../assets/sides.js?v=4b1dd120" defer></script>
 <script src="../assets/my-pancake.js?v=61f9e17f" defer></script>
+<script src="../assets/stuffed/stuffed.js?v=866d1626" defer></script>
 </body>
 </html>
