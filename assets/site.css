@@ -1167,3 +1167,7 @@ html:has(.jump) { scroll-behavior: smooth; scroll-padding-top: 7rem; }
   #tarot-card .draw { --cw: min(54vw, 30svh); } .draw.picked { --tx: 0px; } .draw .draw-card, .draw.picked .draw-fan li.chosen { top: calc(var(--cw) * .83); } .draw-stage { perspective-origin: 50% calc(var(--cw) * 1.2); } .draw.reversed .draw-stage { perspective-origin: 50% calc(var(--cw) * .47); } .draw-text { left: 0; top: calc(var(--cw) * 1.72); } .draw-stage::before { top: calc(var(--cw) * .83); }
 }
 @media (prefers-reduced-motion: reduce) { .draw .draw-card * { animation: none !important; } }
+
+/* Brickzone identity: the two logos sit small, in the black, on one line */
+.identity .mark { width: 33%; } .identity > div:last-child { width: 73%; align-self: end; }
+@media (max-width: 760px) { .identity > div:last-child { margin-inline: auto; } }
