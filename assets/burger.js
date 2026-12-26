@@ -1,0 +1,83 @@
+// Mini Mac: the campaign's burger in 3D. Drag to turn it, press to take a bite. After four bites a new one comes.
+// Drawn by one shader from distances, so a bite shows what is inside. It only draws while its window is open and something moves.
+(function () {
+  "use strict";
+  var box = document.querySelector("[data-burger]"); if (!box) return;
+  var canvas = box.querySelector("canvas"), dialog = box.closest("dialog"), gl = null, u = {}, calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var MOST = 4, yaw = 0, tip = -.2, vyaw = 0, bites = new Float32Array(MOST * 4), n = 0, size = 1, want = 1, chew = 0, running = false, was = 0, grab = null, idle = 0;
+  var FS = "precision highp float; uniform vec2 r; uniform vec2 a; uniform vec4 b[4]; uniform float s, j;" +
+    "mat3 M; float sm(float x, float y, float k){ float h = clamp(.5 + .5*(y - x)/k, 0., 1.); return mix(y, x, h) - k*h*(1. - h); }" +
+    "float disc(vec3 p, float R, float h, float k){ vec2 d = vec2(length(p.xz) - R + k, abs(p.y) - h + k); return min(max(d.x, d.y), 0.) + length(max(d, 0.)) - k; }" +
+    "float ell(vec3 p, vec3 e){ float k = length(p/e), q = length(p/(e*e)); return k*(k - 1.)/max(q, .001); }" +
+    "float top(vec3 p){ float d = ell(p - vec3(0., .17, 0.), vec3(1., .92, 1.)); return -sm(-d, p.y - .19, .09); }" +
+    "float patty(vec3 p){ return disc(p - vec3(0., -.03, 0.), 1.0, .15, .14); }" +
+    "float low(vec3 p){ return disc(p - vec3(0., -.47, 0.), .96, .25, .22); }" +
+    "float cheese(vec3 p){ vec3 q = vec3((p.x + p.z)*.7071, p.y - .165, (p.x - p.z)*.7071); float l = max(length(p.xz) - .97, 0.); q.y += l*l*1.0 + l*.62; vec2 d = abs(q.xz) - .9; float e = length(max(d + .06, 0.)) + min(max(d.x, d.y) + .06, 0.) - .06; vec2 w = vec2(e, abs(q.y) - .03); return (min(max(w.x, w.y), 0.) + length(max(w, 0.)) - .012)*.72; }" +
+    "float leaf(vec3 p){ float t = atan(p.z, p.x), l = length(p.xz); float y = p.y + .2 + sin(t*9. + sin(t*4.)*1.3)*.055*smoothstep(.7, 1.05, l) + max(l - .95, 0.)*.45; float R = 1.09 + .05*sin(t*7. + 1.) + .03*sin(t*17.); return max(l - R, abs(y) - .028)*.6; }" +
+    "float seeds(vec3 p){ float d = 9.; if (p.y < .5) return 9.; for (int i = 0; i < 11; i++) { float f = float(i), t = f*2.4, k = .16 + .056*f; vec3 c = vec3(cos(t)*k, 0., sin(t)*k); c.y = .17 + .92*sqrt(max(0., 1. - k*k)) ; vec3 q = p - c; float g = f*1.7, cs = cos(g), sn = sin(g); q.xz = mat2(cs, -sn, sn, cs)*q.xz; d = min(d, ell(q, vec3(.055, .022, .028))); } return d*.8; }" +
+    "float bite(vec3 p){ float d = 9.; for (int i = 0; i < 4; i++) { if (b[i].w > .01) { vec3 q = p - b[i].xyz; float t = atan(q.y, length(q.xz)*sign(q.x + .0001)), h = atan(q.z, q.x); d = min(d, length(q) - b[i].w + sin(h*9.)*sin(h*9.)*.03*b[i].w/.6 + sin(t*7.)*sin(t*7.)*.014); } } return d; }" +
+    "float whole(vec3 p){ return min(min(min(top(p), patty(p)), min(low(p), cheese(p))), min(leaf(p), seeds(p))); }" +
+    "float map(vec3 p){ return max(whole(p), -bite(p)); }" +
+    "vec3 skin(vec3 p){ float t = top(p), k = patty(p), l = low(p), c = cheese(p), e = leaf(p), o = seeds(p), m = min(min(min(t, k), min(l, c)), min(e, o)); float in_ = smoothstep(.012, .05, -m);" +
+    " float g = fract(sin(dot(floor(p*46.), vec3(12.9, 78.2, 37.7)))*43758.5);" +
+    " if (m == o) return vec3(1., .8, .5); if (m == c) return vec3(.97, .72, .1); if (m == e) return mix(vec3(.33, .66, .16), vec3(.6, .85, .35), smoothstep(.75, 1.1, length(p.xz)));" +
+    " if (m == k) return mix(vec3(.33, .045, .085), vec3(.5, .2, .16) + g*.09, in_); return mix(vec3(.93, .42, .11), vec3(1., .86, .62) - g*.07, in_); }" +
+    "void main(){ vec2 q = (gl_FragCoord.xy*2. - r)/min(r.x, r.y); q.y += .03; float ca = cos(a.x), sa = sin(a.x), cb = cos(a.y), sb = sin(a.y); M = mat3(ca, 0., -sa, 0., 1., 0., sa, 0., ca)*mat3(1., 0., 0., 0., cb, sb, 0., -sb, cb);" +
+    " float z = 1./s; vec3 o = M*vec3(0., 0., 6.5), d = M*normalize(vec3(q*z, -4.75)); o.y -= j; vec3 col = vec3(.835, .17, .145) - .1*dot(q, q)*.5;" +
+    " float B = dot(o, d), C = dot(o, o) - 2.1, D = B*B - C, t = 0.; bool hit = false; vec3 p;" +
+    " if (d.y < 0.) { float f = (-.72 - o.y)/d.y; vec3 w = o + d*f; float h = length(w.xz + vec2(.12, .1)); col *= 1. - .62*exp(-pow(max(h - .55, 0.)*2.6, 2.))*step(.02, s); }" +
+    " if (D > 0. && s > .02) { t = -B - sqrt(D); float e = -B + sqrt(D); for (int i = 0; i < 90; i++) { p = o + d*t; float h = map(p)*.85; if (h < .0012) { hit = true; break; } t += h; if (t > e) break; } }" +
+    " if (hit) { vec2 e = vec2(.004, 0.); vec3 n = normalize(vec3(map(p + e.xyy) - map(p - e.xyy), map(p + e.yxy) - map(p - e.yxy), map(p + e.yyx) - map(p - e.yyx)));" +
+    " vec3 L = normalize(M*vec3(-.35, .75, .75)), H = normalize(L - d); float ao = clamp(map(p + n*.09)/.09, 0., 1.)*.55 + clamp(map(p + n*.28)/.28, 0., 1.)*.45, df = max(dot(n, L), 0.), sh = 1., g = .04; for (int i = 0; i < 14; i++) { float h = map(p + n*.01 + L*g); sh = min(sh, 7.*h/g); g += clamp(h, .03, .16); if (h < .001) break; } sh = clamp(sh, 0., 1.);" +
+    " vec3 k = skin(p - n*.004); col = k*(vec3(.47, .43, .41) + .13*n.y + .72*df*mix(.35, 1., sh))*mix(.55, 1.08, ao)*(1. + .75*smoothstep(.02, .06, -whole(p))*(1. - sh*df)) + pow(max(dot(n, H), 0.), 38.)*.2*sh; col += k*pow(1. + dot(d, n), 3.)*.16; }" +
+    " gl_FragColor = vec4(col, 1.); }";
+  function start() {
+    gl = canvas.getContext("webgl", { alpha: false }); if (!gl) { box.remove(); return false; }
+    var p = gl.createProgram(); [[gl.VERTEX_SHADER, "attribute vec2 v; void main(){ gl_Position = vec4(v, 0., 1.); }"], [gl.FRAGMENT_SHADER, FS]].forEach(function (x) { var s = gl.createShader(x[0]); gl.shaderSource(s, x[1]); gl.compileShader(s); gl.attachShader(p, s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); });
+    gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { box.remove(); return false; }
+    gl.useProgram(p); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); var at = gl.getAttribLocation(p, "v"); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
+    ["r", "a", "s", "j"].forEach(function (k) { u[k] = gl.getUniformLocation(p, k); }); u.b = gl.getUniformLocation(p, "b[0]"); return true;
+  }
+  function wake() { if (!running && dialog.open) { running = true; was = performance.now(); requestAnimationFrame(frame); } }
+  var grow = [0, 0, 0, 0];
+  function frame(t) {
+    running = false; if (!dialog.open || !gl) return; var dt = Math.min(.05, (t - was) / 1000 || .016); was = t; var busy = false, i;
+    if (!grab) { yaw += vyaw * dt; vyaw *= Math.exp(-dt * 2.4); if (Math.abs(vyaw) > .02) busy = true; }
+    if (!calm && idle > 0) { idle -= dt; yaw += dt * .55 * Math.min(1, idle); busy = true; }          // one slow turn when it arrives
+    for (i = 0; i < MOST; i++) if (grow[i] > bites[i * 4 + 3] + .002) { bites[i * 4 + 3] += (grow[i] - bites[i * 4 + 3]) * Math.min(1, dt * 16); busy = true; }
+    chew = Math.max(0, chew - dt * 3.2); if (chew) busy = true;
+    if (Math.abs(want - size) > .004) { size += (want - size) * Math.min(1, dt * 8); busy = true; } else size = want;
+    if (size < .05 && !want) { n = 0; bites.fill(0); grow = [0, 0, 0, 0]; want = 1; busy = true; }
+    var r = canvas.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 1.5, 760 / Math.max(r.width, r.height, 1)), w = Math.max(2, Math.round(r.width * d)), h = Math.max(2, Math.round(r.height * d));
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    gl.viewport(0, 0, w, h); gl.uniform2f(u.r, w, h); gl.uniform2f(u.a, yaw, tip); gl.uniform1f(u.s, size); gl.uniform1f(u.j, Math.sin(chew * 9.4) * chew * .05); gl.uniform4fv(u.b, bites); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (busy || grab) wake();
+  }
+  // From a point on the screen to a point on the burger: the same turn as in the shader, then a round burger is close enough.
+  function where(cx, cy) {
+    var r = canvas.getBoundingClientRect(), m = Math.min(r.width, r.height) / 2, x = (cx - r.left - r.width / 2) / m, y = -(cy - r.top - r.height / 2) / m + .03;
+    function turn(v) { var cb = Math.cos(tip), sb = Math.sin(tip), ca = Math.cos(yaw), sa = Math.sin(yaw), Y = v[1] * cb - v[2] * sb, Z = v[1] * sb + v[2] * cb; return [ca * v[0] + sa * Z, Y, -sa * v[0] + ca * Z]; }
+    var l = Math.hypot(x, y, 4.75), o = turn([0, 0, 6.5]), d = turn([x / l, y / l, -4.75 / l]), A = 0, B = 0, C = -1, e = [1.05, .85, 1.05], i;
+    for (i = 0; i < 3; i++) { A += d[i] * d[i] / e[i] / e[i]; B += o[i] * d[i] / e[i] / e[i]; C += o[i] * o[i] / e[i] / e[i]; }
+    var D = B * B - A * C; if (D < 0) return null; var t = (-B - Math.sqrt(D)) / A; return [o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t];
+  }
+  function take(p) {
+    if (!p || !want || size < .9) return;
+    if (n >= MOST) { want = 0; box.classList.remove("bitten"); wake(); return; }                       // the last bite
+    var l = Math.hypot(p[0], p[1], p[2]) || 1, k = 1.02 / l; bites.set([p[0] * Math.max(1, k), p[1] * .8, p[2] * Math.max(1, k), .05], n * 4); grow[n] = .62; n++; chew = calm ? 0 : 1; vyaw *= .3; idle = 0; box.classList.add("bitten"); wake();
+    document.dispatchEvent(new Event("side-played"));
+  }
+  canvas.addEventListener("pointerdown", function (e) { if (e.button) return; grab = { x: e.clientX, y: e.clientY, yaw: yaw, tip: tip, far: false, t: performance.now(), last: e.clientX }; idle = 0; vyaw = 0; canvas.setPointerCapture(e.pointerId); wake(); });
+  canvas.addEventListener("pointermove", function (e) {
+    if (!grab) return; var dx = e.clientX - grab.x, dy = e.clientY - grab.y; if (Math.hypot(dx, dy) > 6) grab.far = true; if (!grab.far) return;
+    var t = performance.now(), dt = Math.max(8, t - grab.t) / 1000; vyaw = vyaw * .6 - (e.clientX - grab.last) * .011 / dt * .4; grab.t = t; grab.last = e.clientX; yaw = grab.yaw - dx * .011; if (e.pointerType === "mouse") tip = Math.max(-1.1, Math.min(.2, grab.tip - dy * .007)); wake();
+  });
+  canvas.addEventListener("pointerup", function (e) { var g = grab; grab = null; if (g && !g.far) take(where(e.clientX, e.clientY)); wake(); });
+  canvas.addEventListener("pointercancel", function () { grab = null; wake(); });
+  canvas.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); vyaw = e.key === "ArrowLeft" ? -2.4 : 2.4; wake(); }
+    else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); var r = canvas.getBoundingClientRect(); take(where(r.left + r.width * (.25 + Math.random() * .5), r.top + r.height * .5)); }
+  });
+  new MutationObserver(function () { if (!dialog.open) return; if (!gl && !start()) return; idle = 3; wake(); }).observe(dialog, { attributes: true, attributeFilter: ["open"] });
+  addEventListener("resize", wake);
+})();
