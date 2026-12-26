@@ -14,7 +14,7 @@
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="../assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../assets/site.css?v=a63a5840">
+<link rel="stylesheet" href="../assets/site.css?v=20b9c577">
 </head>
 <body class="one dark work-page w-beyond-frame" data-work="beyond-frame">
 <a class="skip" href="#main">Skip to content</a>
@@ -48,7 +48,7 @@
       <li><h3>Leave a memory</h3><p>Send them home with a printed photo of their own moment.</p></li>
     </ol>
   </section>
-  <nav class="jump" aria-label="On this page"><a href="#video">Video</a><a href="#flow">Experience flow</a><a href="#inside">Inside the painting</a><a href="#tech">How it works</a><a href="#art">Taking a painting apart</a><a href="#playtests">Playtest</a></nav>
+  <nav class="jump" aria-label="On this page"><a href="#video">Video</a><a href="#flow">Experience flow</a><a href="#inside">Inside the painting</a><a href="#step-in">Step in yourself</a><a href="#tech">How it works</a><a href="#art">Taking a painting apart</a><a href="#playtests">Playtest</a></nav>
 <section class="section cols" id="video"><h2 class="section-title">Video</h2><div><div class="video"><iframe src="https://www.youtube-nocookie.com/embed/rwHQwUXdqgY" title="Beyond Frame final video" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div></div></section>
 <section class="case" id="flow"><h2>Experience flow</h2>
   <div class="flow"><svg class="plan" viewBox="0 0 640 520" role="img" aria-label="Floor plan of the room. The visitor comes from the hallway, walks through the free-standing frame and faces the screen, then leaves past the printer outside.">
@@ -78,6 +78,19 @@
   <div class="act"><div class="act-media"><video class="loop" src="../assets/video/beyondframe-pair-hat.mp4" poster="../assets/img/beyondframe-pair-hat.webp" width="960" height="750" aria-label="A person bends to pick up a painted hat that keeps moving away" autoplay muted loop playsinline preload="metadata"></video></div><div class="act-text"><div><h3>Go after the hat</h3><p>The man on the bench loses his hat. Get close and it moves again.</p><span>Signac</span></div></div></div>
   </div>
 </section>
+<section class="case" id="step-in"><h2>Step in yourself</h2>
+  <button class="into-door" type="button" data-into="camera" aria-label="Step into the painting with your camera"><img src="../assets/img/beyondframe-into.webp" alt="Sisley’s painting with loose autumn leaves lying across the road" width="1600" height="900" loading="lazy" decoding="async"></button>
+  <div class="into-start"><p class="big">Turn on your camera and stand in Sisley’s road. Brush the leaves, reach for the sky, take a photo home.</p>
+  <div class="into-go"><button type="button" data-into="camera">Step in with your camera</button><button class="quiet" type="button" data-into="hand">Just play with the leaves</button></div>
+  <p class="by">A small web version of the installation, made with AI. Your camera picture stays in your browser.</p></div>
+</section>
+<dialog class="into" id="into" aria-label="Step into the painting">
+  <canvas aria-label="Sisley’s painting. Leaves move when you do."></canvas>
+  <button class="into-close" type="button" aria-label="Close">×</button>
+  <p class="into-say" role="status" hidden></p>
+  <button class="into-snap" type="button" hidden>Take a photo</button>
+  <div class="into-print" hidden><img alt="Your photo inside the painting"><div><button class="into-save" type="button">Save photo</button><button class="into-again" type="button">Go back in</button></div></div>
+</dialog>
 <section class="case" id="tech"><h2>How it works</h2>
   <ol class="steps">
     <li><h3>See</h3><p>A ZED 2i depth camera above the screen follows up to four people, and knows how far away each one is.</p></li>
@@ -157,5 +170,6 @@
 <script src="../assets/pancake.js?v=941945f4" defer></script>
 <script src="../assets/sides.js?v=4b1dd120" defer></script>
 <script src="../assets/my-pancake.js?v=61f9e17f" defer></script>
+<script src="../assets/into/into.js?v=413f9658" defer></script>
 </body>
 </html>
