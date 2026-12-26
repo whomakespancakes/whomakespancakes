@@ -294,6 +294,7 @@ body.dark {
 }
 .video + .video { margin-top: 2.5rem; }
 .video iframe { width: 100%; height: 100%; border: 0; display: block; }
+@media (min-width: 760px) { .tall-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 21rem)); gap: 1.5rem; } .tall-pair .video { aspect-ratio: 9 / 16; margin: 0; } }
 
 .process { display: grid; gap: 1.25rem; font-size: 1rem; line-height: 1.45; }
 .process-label {
