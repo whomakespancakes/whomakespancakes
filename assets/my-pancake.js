@@ -85,6 +85,7 @@
   });
   document.addEventListener("play", function (e) { if (!e.target.classList.contains("loop")) did("video"); }, true);
   document.addEventListener("tarot-drawn", function () { did("video"); });   // Tarot Card: drawing a card counts as its video does
+  document.addEventListener("side-played", function () { did("video"); });   // the pieces in side-play.js count as the video does
   document.addEventListener("work-played", function () { did("play"); });    // the playable pieces: into.js, fold.js and stuffed.js say when
   // A video from YouTube, Vimeo or Drive doesn't say that it plays, but it takes the focus when it is pressed.
   function pressed() { var f = document.activeElement; if (f && f.tagName === "IFRAME") did(/playtest/i.test(f.title) ? "playtest" : "video"); }
