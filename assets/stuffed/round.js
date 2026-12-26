@@ -1,10 +1,10 @@
 // OVERSTUFFED, one round. Four dumplings sit around the board, as at the Jam-O-Drum.
 // Turning the board is the only thing you do: it brings you stuffing, keeps you off the chopsticks and, at the end, brings the jump pad.
 import * as THREE from "./three.module.min.js";
-import { R, SEAT, POT_H, FOODS, makeDumpling, makeFood, food, makeTable, makePot, makeChopsticks, makePad, makeCrown, makeRoomLight } from "./things.js";
+import { R, SEAT, POT_H, makeDumpling, makeFood, makeTable, makePot, makeChopsticks, makeKnife, makePad, makeCrown, makeRoomLight } from "./things.js";
 
 const TAU = Math.PI * 2, FRONT = Math.PI / 2, ROUND = 30, HOME = 3.5;
-const DOUGH = ["#fff6e8", "#bcd48f", "#f0a9b6", "#f5cd74"]; // You are the plain one.
+const CAST = [["soup", "#fff6e8"], ["moon", "#d9793f"], ["gyoza", "#9fb56a"], ["ravioli", "#dcc53e"]]; // You are the soup dumpling.
 const rand = (a, b) => a + Math.random() * (b - a);
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const clamp = THREE.MathUtils.clamp, ease = THREE.MathUtils.smoothstep;
@@ -21,7 +21,7 @@ export async function setUp(dialog, base) {
   const sun = new THREE.DirectionalLight("#fff0dc", 2.5); sun.position.set(-7, 11, 3.5); sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 5; sun.shadow.bias = -.0004; sun.shadow.normalBias = .03;
   Object.assign(sun.shadow.camera, { left: -7.5, right: 7.5, top: 7.5, bottom: -7.5, near: 2, far: 30 });
-  const fire = new THREE.PointLight("#ff8a30", 0, 7, 1.2); fire.position.set(0, .7, 2);
+  const fire = new THREE.PointLight("#4aa8ff", 0, 7, 1.2); fire.position.set(0, .7, 2);
   scene.add(sun, fire, new THREE.HemisphereLight("#fff4e6", "#5a3520", .55));
 
   const map = await new THREE.TextureLoader().loadAsync(base + "board.webp");
@@ -33,8 +33,8 @@ export async function setUp(dialog, base) {
   clock.rotation.x = -Math.PI / 2; clock.position.y = .015; scene.add(clock);
 
   // ── Dumplings ──
-  const eaters = DOUGH.map((hex, k) => {
-    const d = makeDumpling(hex); scene.add(d.root);
+  const eaters = CAST.map(([kind, hex], k) => {
+    const d = makeDumpling(kind, hex); scene.add(d.root);
     return Object.assign(d, { me: k === 0, seat: FRONT - k * Math.PI / 2 });
   });
   const me = eaters[0];
@@ -42,9 +42,9 @@ export async function setUp(dialog, base) {
 
   // ── Stuffing on the board, in the board's own angle and distance ──
   const pieces = [], sticks = [];
-  for (let i = 0; i < 34; i++) { const m = makeFood(FOODS[i % FOODS.length]); m.visible = false; table.board.add(m); pieces.push({ m, on: false }); }
+  for (let i = 0; i < 34; i++) { const m = makeFood(); m.visible = false; table.board.add(m); pieces.push({ m, on: false }); }
   for (let i = 0; i < 2; i++) {
-    const m = makeChopsticks(), mark = new THREE.Mesh(new THREE.CircleGeometry(.5, 32), new THREE.MeshBasicMaterial({ color: "#1a0a04", transparent: true, opacity: 0, depthWrite: false }));
+    const m = i ? makeKnife() : makeChopsticks(), mark = new THREE.Mesh(new THREE.CircleGeometry(.5, 32), new THREE.MeshBasicMaterial({ color: "#1a0a04", transparent: true, opacity: 0, depthWrite: false }));
     mark.rotation.x = -Math.PI / 2; mark.position.y = .02; m.visible = false; table.board.add(m, mark); sticks.push({ m, mark, on: false });
   }
   function drop(a, r, from) {
@@ -164,7 +164,7 @@ export async function setUp(dialog, base) {
       if (spawnIn < 0) { spawnIn = rand(.24, .44); drop(rand(0, TAU), rand(2.1, 4.55)); }
       if (stickIn < 0) {
         const s = sticks.find((q) => !q.on), world = FRONT + rand(.6, 1) * (Math.random() < .5 ? -1 : 1); stickIn = rand(5, 7);
-        if (s) { Object.assign(s, { on: true, a: world - turn, r: rand(3.1, 3.9), t: 0, hit: false }); s.m.rotation.set(0, rand(0, TAU), 0); }
+        if (s) { Object.assign(s, { on: true, a: world - turn, r: rand(3.1, 3.9), t: 0, hit: false }); s.m.rotation.set(0, rand(-.6, .6) - world + turn, 0); }
       }
       if (left <= 0) openPot();
     }
@@ -219,8 +219,10 @@ export async function setUp(dialog, base) {
 
   function live(d, dt) {
     d.wait -= dt; d.hurt = Math.max(0, d.hurt - dt * .75); d.size = near(d.size, sizeOf(d), 7, dt); d.squash = near(d.squash, 0, 7, dt);
-    d.open = near(d.open, ease(d.count, 3, 16), 4, dt); d.wrap.morphTargetInfluences[0] = d.open;
-    d.filling.visible = d.open > .06; d.filling.scale.set(1.36, .95, 1.36).multiplyScalar(.45 + .55 * d.open); d.filling.position.y = .72 + .32 * d.open;
+    if (d.filling) {
+      d.open = near(d.open, ease(d.count, 3, 16), 4, dt); d.wrap.morphTargetInfluences[0] = d.open;
+      d.filling.visible = d.open > .06; d.filling.scale.set(1.36, .95, 1.36).multiplyScalar(.45 + .55 * d.open); d.filling.position.y = .72 + .32 * d.open;
+    }
     if (d.fly >= 0) return soar(d, dt);
     // Lean out for whatever passes: a dumpling hops in or out along its own line.
     let goal = HOME, best = .75;
@@ -263,11 +265,12 @@ export async function setUp(dialog, base) {
   }
   function splash(d) {
     phase = "splash"; close = 0; d.root.visible = false; d.root.rotation.set(0, 0, 0); shake = calm ? 0 : .8; king = leader();
-    burst(0, POT_H, 0, 46, ["#f0d59c", "#fff1cf", "#e8c98d"], 5.2); hiss(.7, .6, 1800, 300); tone(200, 50, .4, .3);
+    burst(0, POT_H, 0, 46, ["#3bb4dd", "#9fe6f8", "#ffffff"], 5.2); hiss(.7, .6, 1800, 300); tone(200, 50, .4, .3);
   }
   function boil(dt) {
     const cooking = phase === "pot" || phase === "jump" ? 1 : phase === "splash" || phase === "end" ? 1.4 : .25 + .4 * ease(left, 8, 0);
     fire.intensity = near(fire.intensity, cooking > .9 ? (phase === "end" ? 3 : 7) + Math.sin(time * 17) * 1.2 + Math.sin(time * 29) * .8 : 0, 6, dt);
+    pot.flames.forEach((f, i) => { const k = cooking > .9 ? 1 + .22 * Math.sin(time * 15 + i * 2.4) + .1 * Math.sin(time * 31 + i) : .001; f.scale.setScalar(near(f.scale.x, k, 14, dt)); });
     pot.broth.position.y = POT_H - .22 + Math.sin(time * 5) * .012 * cooking;
     if (phase === "eat" || phase === "ready") { // The lid rattles as time runs out.
       const k = phase === "eat" ? ease(left, 8, 0) : 0; pot.lid.position.y = POT_H + .05 + Math.abs(Math.sin(time * 19)) * .07 * k; pot.lid.rotation.z = Math.sin(time * 23) * .035 * k;
@@ -295,7 +298,7 @@ export async function setUp(dialog, base) {
     if (!king) return;
     const own = king === me, hidden = own && phase === "splash", s = own && phase === "end" ? king.body.scale.x : king.size;
     crown.visible = !hidden && !(own && phase === "end" && close < .5);
-    aim.set(king.root.position.x, king.root.position.y + king.body.scale.y * (1.42 - king.open * .02) + .1, king.root.position.z);
+    aim.set(king.root.position.x, king.root.position.y + king.body.scale.y * king.top + .1, king.root.position.z);
     if (own && phase === "end" && close < .55) crownAt.copy(aim).setY(7);
     crownAt.lerp(aim, 1 - Math.exp(-dt * (own && phase === "end" ? 6 : king.fly >= 0 ? 40 : 9))); crownAt.y = Math.max(crownAt.y, aim.y);
     crown.position.copy(crownAt); crown.scale.setScalar(s * 1.12); crown.rotation.set(-.55 * (1 - zoom), crown.rotation.y + dt * .6, 0);
