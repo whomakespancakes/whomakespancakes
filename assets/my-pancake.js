@@ -80,7 +80,7 @@
   document.addEventListener("input", function (e) {
     var t = e.target; if (t.type !== "range") return;
     if (t.closest("[data-near]")) { if (t.value >= 60) did("near"); }
-    else if (t.closest("[data-day]")) did("day");
+    else if (t.closest("[data-day], [data-room]")) did("day");
     else did("slider");
   });
   document.addEventListener("play", function (e) { if (!e.target.classList.contains("loop")) did("video"); }, true);

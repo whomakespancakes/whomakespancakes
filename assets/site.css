@@ -1477,3 +1477,41 @@ body.dark.work-page { --soft: color-mix(in srgb, var(--on) 86%, var(--wall)); --
 ::view-transition-old(work), ::view-transition-new(work) { height: 100%; object-fit: cover; overflow: clip; mix-blend-mode: normal; }
 @keyframes work-in { from { opacity: 0; } } ::view-transition-new(work) { animation: work-in .4s both; }
 ::view-transition-old(work) { animation: none; }   /* stays under the new picture, so there is never a gap while that one loads */
+
+/* ───────── Urban Reflections, told by scrolling (assets/urban/cine.js) ───────── */
+.cine-only { display: none; }
+.cine .cine-only { display: block; }
+.cine .cine-not { display: none !important; }
+.work-page .project > .fold { margin: 0 0 var(--part); position: relative; background: var(--wall); }
+.cine .fold { height: 460vh; }
+.fold-stage { position: relative; overflow: hidden; }
+.cine .fold-stage, .cine .room-stage { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; background: var(--wall); --bar: calc(100lvh - 100svh); }
+.fold-stage { display: flex; flex-direction: column-reverse; } .fold-stage canvas { display: none; } .fold-stage img { display: block; width: 100%; height: auto; }
+.cine .fold-stage { display: block; } .work-page .project > .hero.later { margin-top: 0; margin-bottom: var(--part) !important; }
+.cine .fold-stage canvas, .cine .fold-stage img, .room-stage canvas, .room-stage img { display: block; position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; }
+.cine .fold-stage img, .room-stage img { opacity: 0; will-change: opacity, transform; }
+.cine .fold-stage .lid { background: none; z-index: 1; }
+.cine .fold.still { height: auto; } .fold.still canvas { display: none !important; } .cine .fold.still img { opacity: 1; }
+.cine-tag { position: absolute; z-index: 1; left: var(--edge); bottom: calc(var(--bar, 0px) + 1.6rem); font-size: var(--small); color: #fff; text-shadow: 0 0 .5rem rgba(0, 0, 0, .5); }
+.fold-stage .cine-tag { display: none; } .cine .fold-stage .cine-tag { display: block; }
+.work-page .room { position: relative; height: 640vh; margin: var(--group) calc(-1 * var(--side)) 0; color: #fff; }
+.room-stage::after { content: ""; position: absolute; inset: auto 0 0; height: 58%; background: linear-gradient(transparent, rgba(0, 0, 0, .62)); pointer-events: none; }
+.room-text { position: absolute; z-index: 1; left: var(--edge); right: var(--edge); bottom: calc(var(--bar) + 11.6rem); display: flex; align-items: flex-end; justify-content: space-between; gap: 2rem; }
+.room-text b { display: block; font: 400 clamp(5.4rem, 15vw, 14rem)/.78 var(--display); font-variant-numeric: lining-nums tabular-nums; }
+.room-text div + div { text-align: right; } .room-text div + div b { font-size: clamp(3rem, 6.4vw, 6rem); margin-top: .6rem; }
+.room-text span { display: block; font-size: var(--small); } .room-text div:first-child span { margin-top: 1.6rem; }
+.cine-bars { position: absolute; z-index: 1; left: var(--edge); right: var(--edge); bottom: calc(var(--bar) + 5.8rem); height: 4.4rem; display: flex; align-items: flex-end; gap: 2px; }
+.cine-bars i { flex: 1; height: calc(var(--v) / 200 * 100%); background: rgba(255, 255, 255, .34); } .cine-bars i.past { background: rgba(255, 255, 255, .8); } .cine-bars i.on { background: #fff; box-shadow: 0 0 0 1px #fff; }
+.cine-bars input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; } .cine-bars:focus-within { outline: 2px solid #fff; outline-offset: 6px; }
+.room .cine-tag { top: 1.6rem; bottom: auto; }
+@media (max-width: 760px) {
+  .cine .fold { height: 380vh; } .work-page .room { height: 520vh; }
+  .room-text { bottom: calc(var(--bar) + 10.8rem); gap: 1rem; } .room-text b { font-size: 27vw; } .room-text div + div b { font-size: 13vw; }
+  .cine-bars { height: 3.6rem; gap: 1px; }
+}
+/* the bottom right corner belongs to the pancake's tag */
+/* coming from home, the picked picture opens up into the sheet's stage; the title and menu stay above it */
+@media (prefers-reduced-motion: no-preference) {
+  .cine .work-page .hero.later > :first-child { view-transition-name: none; } .cine .fold-stage canvas { view-transition-name: work; }
+  .cine .fold-stage .lid { view-transition-name: work-title; } .cine .work-page .site-header { view-transition-name: work-menu; }
+}
