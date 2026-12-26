@@ -281,7 +281,7 @@
     var r = Math.min(devicePixelRatio || 1, 1.5), w = Math.round(canvas.clientWidth * r), h = Math.round(canvas.clientHeight * r);
     if (!w || (canvas.width === w && canvas.height === h && view.done)) return;
     canvas.width = w; canvas.height = h;
-    // Fill the screen, and keep the ground in sight.
+    // The style sheet gives the canvas the painting's own shape, so all of it shows. Only on a phone held upright it fills the screen, with the ground in sight.
     var k = Math.max(w / W, h / H); view = { w: w / k, h: h / k, done: true }; view.x = (W - view.w) / 2; view.y = (H - view.h) * .92;
     pile();
   }
