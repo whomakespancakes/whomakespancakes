@@ -18,6 +18,11 @@ function save(name, score) {
   const id = Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => (b % 36).toString(36)).join("");
   return call("commit", { writes: [{ update: { name: path + "/" + ROOM + "/" + id, fields: { name: { stringValue: name }, score: { integerValue: score } } }, updateTransforms: [{ fieldPath: "at", setToServerValue: "REQUEST_TIME" }], currentDocument: { exists: false } }] });
 }
+// With a Korean keyboard on, the same keys still give their Latin letters: each syllable is taken apart into the keys that made it.
+const HEAD = "R RR S E EE F A Q QQ T TT D W WW C Z X V G".split(" "), MID = "K O I O J P U P H HK HO HL Y N NJ NP NL B M ML L".split(" "), TAIL = ",R,RR,RT,S,SW,SG,E,F,FR,FA,FQ,FT,FX,FV,FG,A,Q,QT,T,TT,D,W,C,Z,X,V,G".split(",");
+const LONE = "R RR RT S SW SG E EE F FR FA FQ FT FX FV FG A Q QQ QT T TT D W WW C Z X V G".split(" ").concat(MID);
+const latin = (s) => s.normalize("NFC").replace(/[\uac00-\ud7a3]/g, (c) => { const n = c.charCodeAt(0) - 0xac00; return HEAD[Math.floor(n / 588)] + MID[Math.floor(n % 588 / 28)] + TAIL[n % 28]; })
+  .replace(/[\u3131-\u3163]/g, (c) => LONE[c.charCodeAt(0) - 0x3131]).toUpperCase().replace(/[^A-Z]/g, "").slice(0, 3);
 let own = [];
 try { own = JSON.parse(localStorage.getItem(KEPT)) || []; } catch (_) {}
 function keep(row) { own = own.concat(row).sort((a, b) => b.score - a.score).slice(0, 50); try { localStorage.setItem(KEPT, JSON.stringify(own)); } catch (_) {} }
@@ -34,13 +39,18 @@ export function scoreBoard(form, board, saved) {
     for (let i = 0; i < TOP; i++) line(rows[i], i + 1);
     if (late) line(late, place);
   }
-  input.addEventListener("input", () => { input.value = input.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 3); });
-  input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); record(); } });
+  // The letters are drawn beside the field, so a syllable still being typed is never touched.
+  const shown = input.nextElementSibling;
+  function show() { const v = latin(input.value); shown.textContent = v || "AAA"; shown.classList.toggle("empty", !v); }
+  function settle() { const v = latin(input.value); if (input.value !== v) input.value = v; show(); }
+  input.addEventListener("input", (e) => { if (!e.isComposing) settle(); show(); if (e.isComposing && latin(input.value).length === 3) { input.blur(); input.focus(); } });
+  input.addEventListener("compositionend", () => setTimeout(settle, 0)); input.addEventListener("blur", settle);
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.code === "Enter") { e.preventDefault(); if (!e.repeat) setTimeout(record, 0); } });
   form.querySelector("button").addEventListener("click", record);
   async function record() { // Not a <form>: a sandboxed frame may forbid those.
-    if (busy) return;
+    if (busy || form.hidden) return; settle();
     const name = input.value, me = turn;
-    if (!/^[A-Z]{3}$/.test(name) || RUDE.includes(name)) { form.classList.remove("nudge"); void form.offsetWidth; form.classList.add("nudge"); input.select(); return; }
+    if (!/^[A-Z]{3}$/.test(name) || RUDE.includes(name)) { form.classList.remove("nudge"); void form.offsetWidth; form.classList.add("nudge"); input.focus(); input.select(); return; }
     busy = true; const before = own.slice(), row = { name, score: mine, mine: true }; keep({ name, score: mine });
     if (shared) try { await save(name, mine); } catch (_) { shared = false; rows = before.slice(0, TOP); }
     let place = 1 + (shared ? await above(mine).catch(() => NaN) : before.filter((r) => r.score > mine).length);
@@ -51,7 +61,7 @@ export function scoreBoard(form, board, saved) {
   }
   return {
     async open(score) {
-      const me = ++turn; mine = score; busy = false; shared = false; rows = own.slice(0, TOP); input.value = ""; form.hidden = !(score > 0); draw();
+      const me = ++turn; mine = score; busy = false; shared = false; rows = own.slice(0, TOP); input.value = ""; show(); form.hidden = !(score > 0); draw();
       try { const a = await best(); if (me === turn && !busy) { rows = a; shared = true; draw(); } } catch (_) {}
     },
     cancel() { turn++; },

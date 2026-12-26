@@ -1236,8 +1236,9 @@ html:has(.stuffed[open]) { overflow: hidden; }
 .stuffed-card h4 { font: 600 var(--read)/1.2 var(--text); }
 .stuffed-card .stuffed-total { margin: .3rem 0 .6rem; color: #fc9f48; font: 400 4.6rem/.9 var(--display); }
 .stuffed-card dl { display: grid; gap: .15rem; font-size: var(--small); line-height: 1.45; } .stuffed-card dl div { display: flex; justify-content: space-between; } .stuffed-card dd { font-variant-numeric: tabular-nums; }
-.stuffed-name { display: flex; margin: 0; } .stuffed-name input { flex: 1; min-width: 0; height: 3rem; padding: 0 0 0 .3em; border: 2px solid #fff; border-right: 0; border-radius: .6rem 0 0 .6rem; background: none; color: #fff; font: 700 1.5rem/1 var(--text); letter-spacing: .3em; text-align: center; text-transform: uppercase; box-sizing: border-box; }
-.stuffed-name input::placeholder { color: rgba(255,255,255,.45); } .stuffed-name input:focus { outline: 3px solid #ffd84a; outline-offset: 2px; position: relative; }
+.stuffed-name { display: flex; } .stuffed-name label { position: relative; flex: 1; height: 3rem; box-sizing: border-box; border: 2px solid #fff; border-right: 0; border-radius: .6rem 0 0 .6rem; font: 700 1.5rem/1 var(--text); letter-spacing: .3em; cursor: text; } .stuffed-name label:focus-within { z-index: 1; outline: 3px solid #ffd84a; outline-offset: 2px; }
+.stuffed-name input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: none; color: transparent; caret-color: transparent; font: inherit; outline: 0; user-select: text; -webkit-user-select: text; } .stuffed-name input::selection { background: none; }
+.stuffed-name span { display: grid; place-items: center; height: 100%; padding-left: .3em; pointer-events: none; } .stuffed-name .empty { color: rgba(255,255,255,.45); }
 .stuffed-name button { height: 3rem; padding: 0 1.4rem; border: 0; border-radius: 0 .6rem .6rem 0; background: #fff; color: #14110d; font: 500 var(--read)/1 var(--text); cursor: pointer; }
 .stuffed-name.nudge { animation: stuffed-nudge .3s; } @keyframes stuffed-nudge { 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
 .stuffed-board ol { display: grid; gap: .35rem; margin: .7rem 0 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
