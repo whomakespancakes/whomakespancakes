@@ -1070,6 +1070,7 @@ html:has(.jump) { scroll-behavior: smooth; scroll-padding-top: 7rem; }
 .work-page .project > :not(.lid, .hero, .next) { margin-left: var(--side); margin-right: var(--side); }
 .work-page .hero { margin-bottom: var(--group) !important; }
 .work-page .project > .meta-grid { margin-top: var(--group); margin-bottom: var(--part); }
+.work-page .project > .meta-grid:has(+ .case-block) { margin-bottom: var(--group); }
 .work-page .reason { margin-top: var(--part); margin-bottom: var(--part); }
 .work-page .goals { margin-top: 5rem; }
 .work-page .case, .work-page .section { margin-bottom: var(--part); }
