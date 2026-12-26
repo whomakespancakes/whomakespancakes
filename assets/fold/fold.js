@@ -524,8 +524,9 @@
     var root = (STORE.host || "https://firestore.googleapis.com") + "/v1/projects/" + STORE.project + "/databases/(default)/documents", rows = [], shared = false, room = "", mine = 0, turn = 0, busy = false;
     var inputs = entry.querySelectorAll("input"), input = inputs[0], list = board.querySelector("ol"), note = board.querySelector("p"), head = board.querySelector("h4");
     function call(verb, body) { return fetch(root + ":" + verb + "?key=" + encodeURIComponent(STORE.key), { method: "POST", body: JSON.stringify(body) }).then(function (r) { if (!r.ok) throw new Error("scores " + r.status); return r.json(); }); }
-    function own() { try { return JSON.parse(localStorage.getItem("wmp-" + room)) || []; } catch (e) { return []; } }
-    function keep(row) { var all = own().concat({ name: row.name, score: row.score }).sort(function (a, b) { return b.score - a.score; }).slice(0, TOP); try { localStorage.setItem("wmp-" + room, JSON.stringify(all)); } catch (e) {} }
+    var here = {}; // For a browser that keeps nothing: at least until the page closes.
+    function own() { try { return JSON.parse(localStorage.getItem("wmp-" + room)) || here[room] || []; } catch (e) { return here[room] || []; } }
+    function keep(row) { var all = own().concat({ name: row.name, score: row.score }).sort(function (a, b) { return b.score - a.score; }).slice(0, TOP); here[room] = all; try { localStorage.setItem("wmp-" + room, JSON.stringify(all)); } catch (e) {} }
     function best() { return STORE.project ? call("runQuery", { structuredQuery: { from: [{ collectionId: room }], orderBy: [{ field: { fieldPath: "score" }, direction: "DESCENDING" }], limit: TOP } }).then(function (a) {
       return a.filter(function (r) { return r.document; }).map(function (r) { var f = r.document.fields; return { name: String(f.name.stringValue).slice(0, 7), score: Number(f.score.integerValue) }; }); }) : Promise.reject(new Error("no store")); }
     function draw() {
@@ -535,21 +536,40 @@
     }
     function place(row) { rows = rows.concat(row).sort(function (a, b) { return b.score - a.score || (a.mine ? 1 : 0) - (b.mine ? 1 : 0); }).slice(0, TOP); }
     function open(two, score) {
-      var me = ++turn; room = two ? "foldward-duo" : "foldward-solo"; mine = score; busy = false; rows = own(); shared = false; inputs.forEach(function (n) { n.value = ""; }); inputs[1].hidden = !two; ask(); draw();
+      var me = ++turn; room = two ? "foldward-duo" : "foldward-solo"; mine = score; busy = false; rows = own(); shared = false; inputs.forEach(function (n) { n.value = ""; show(n); }); inputs[1].parentNode.hidden = !two; ask(); draw();
       best().then(function (a) { if (me !== turn) return; rows = a; shared = true; ask(); draw(); }).catch(function () {});
     }
     function ask() { entry.hidden = !(mine > 0 && (rows.length < TOP || mine > rows[rows.length - 1].score)); }
-    inputs.forEach(function (n, i) { n.addEventListener("input", function () { n.value = n.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 3); if (!i && n.value.length === 3 && !inputs[1].hidden) inputs[1].focus(); }); });
-    entry.addEventListener("submit", function (e) {
-      e.preventDefault(); if (busy) return; var used = [].filter.call(inputs, function (n) { return !n.hidden; }), bad = used.filter(function (n) { return !/^[A-Z]{3}$/.test(n.value) || RUDE.indexOf(n.value) >= 0; })[0], name = used.map(function (n) { return n.value; }).join("&");
-      if (bad) { entry.classList.remove("nudge"); void entry.offsetWidth; entry.classList.add("nudge"); bad.select(); return; }
+    // With a Korean keyboard on, the same keys still give their Latin letters: each syllable is taken apart into the keys that made it.
+    var FIRST = "R RR S E EE F A Q QQ T TT D W WW C Z X V G".split(" "), MID = "K O I O J P U P H HK HO HL Y N NJ NP NL B M ML L".split(" "), LAST = ",R,RR,RT,S,SW,SG,E,F,FR,FA,FQ,FT,FX,FV,FG,A,Q,QT,T,TT,D,W,C,Z,X,V,G".split(",");
+    var LONE = "R RR RT S SW SG E EE F FR FA FQ FT FX FV FG A Q QQ QT T TT D W WW C Z X V G".split(" ").concat(MID);
+    function latin(s) {
+      return s.normalize("NFC").replace(/[\uac00-\ud7a3]/g, function (c) { var n = c.charCodeAt(0) - 0xac00; return FIRST[Math.floor(n / 588)] + MID[Math.floor(n % 588 / 28)] + LAST[n % 28]; })
+        .replace(/[\u3131-\u3163]/g, function (c) { return LONE[c.charCodeAt(0) - 0x3131]; }).toUpperCase().replace(/[^A-Z]/g, "").slice(0, 3);
+    }
+    // The letters are drawn beside the field, so a syllable still being typed is never touched.
+    function show(n) { var v = latin(n.value), s = n.nextElementSibling; s.textContent = v || "AAA"; s.classList.toggle("empty", !v); }
+    inputs.forEach(function (n, i) {
+      function settle() { var v = latin(n.value); if (n.value !== v) n.value = v; show(n); }
+      n.addEventListener("input", function (e) {
+        if (!e.isComposing) settle(); show(n); if (latin(n.value).length < 3) return;
+        if (!i && !inputs[1].parentNode.hidden) inputs[1].focus(); else if (e.isComposing) { n.blur(); n.focus(); }
+      });
+      n.addEventListener("compositionend", function () { setTimeout(settle, 0); }); n.addEventListener("blur", settle);
+      n.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.code === "Enter") { e.preventDefault(); if (!e.repeat) setTimeout(save, 0); } });
+    });
+    // No <form>: a page shown inside a closed-off frame may not submit one.
+    entry.querySelector("button").addEventListener("click", save);
+    function save() {
+      if (busy || entry.hidden) return; var used = [].filter.call(inputs, function (n) { return !n.parentNode.hidden; }), bad = used.filter(function (n) { n.value = latin(n.value); show(n); return n.value.length < 3 || RUDE.indexOf(n.value) >= 0; })[0], name = used.map(function (n) { return n.value; }).join("&");
+      if (bad) { entry.classList.remove("nudge"); void entry.offsetWidth; entry.classList.add("nudge"); bad.focus(); bad.select(); return; }
       busy = true; var me = turn, row = { name: name, score: mine, mine: true }, id = ""; keep(row);
       function done() { if (me !== turn) return; place(row); entry.hidden = true; draw(); $(".fold-again").focus({ preventScroll: true }); tone("done"); }
       if (!shared) return done();
       crypto.getRandomValues(new Uint8Array(10)).forEach(function (b) { id += (b % 36).toString(36); });
       call("commit", { writes: [{ update: { name: root.slice(root.indexOf("projects/")) + "/" + room + "/" + id, fields: { name: { stringValue: name }, score: { integerValue: mine } } }, updateTransforms: [{ fieldPath: "at", setToServerValue: "REQUEST_TIME" }], currentDocument: { exists: false } }] })
         .then(done).catch(function () { if (me !== turn) return; shared = false; rows = own().filter(function (r) { return !(r.name === name && r.score === mine); }); done(); });
-    });
+    }
     return { open: open, cancel: function () { turn++; } };
   })();
 
