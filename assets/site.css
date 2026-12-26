@@ -1226,8 +1226,8 @@ html:has(.into[open]) { overflow: hidden; }
 .fold-key.ask span, .fold-key.held span { pointer-events: none; }
 @keyframes fold-next { 50% { box-shadow: 0 0 0 .5rem rgba(200,230,58,.35); } }
 .fold-place.away .fold-key { opacity: .35; }
-.fold-go { position: absolute; min-width: 9rem; min-height: 3.25rem; padding: 0 1.4rem; border: 2px solid rgba(255,255,255,.9); border-radius: .7rem; background: rgba(13,42,58,.82); color: rgba(255,255,255,.6); font: 600 1.1rem/1 var(--text); white-space: nowrap; cursor: pointer; touch-action: manipulation; }
-.fold-go kbd { margin-left: .4rem; font: 500 var(--small)/1 var(--text); opacity: .7; }
+.fold-go { position: absolute; display: flex; gap: .8rem; align-items: center; min-width: 9rem; height: 3.5rem; padding: 0 1.4rem 0 .3rem; border: 2px solid rgba(255,255,255,.9); border-radius: .7rem; background: rgba(13,42,58,.82); color: rgba(255,255,255,.6); font: 600 1.1rem/1 var(--text); white-space: nowrap; cursor: pointer; touch-action: manipulation; }
+.fold-go kbd { display: grid; place-items: center; min-width: 2.6rem; height: 2.6rem; padding: 0 .7rem; border: 1.5px solid rgba(255,255,255,.55); border-radius: .42rem; color: #fff; font: 600 1.3rem/1 var(--text); }
 .fold-go.set { background: #e8397d; color: #fff; animation: fold-ready .9s ease-in-out infinite; }
 @keyframes fold-ready { 50% { box-shadow: 0 0 0 .5rem rgba(232,57,125,.3); } }
 .nudge { animation: fold-nudge .3s !important; } @keyframes fold-nudge { 25% { margin-left: -7px; } 75% { margin-left: 7px; } }

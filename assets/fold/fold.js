@@ -133,7 +133,7 @@
 
   // ── A folding place: one sheet, four corners, one launch button ──────────
   function Station(n, count) {
-    var st = this, el = document.createElement("div"), names = count > 1 && !touch ? [["Q", "W", "A", "S", "Space"], ["I", "O", "K", "L", "Enter"]][n] : ["1", "2", "3", "4", ""];
+    var st = this, el = document.createElement("div"), names = count > 1 && !touch ? [["Q", "W", "A", "S", "Space"], ["I", "O", "K", "L", "Enter"]][n] : ["1", "2", "3", "4", "5"];
     el.className = "fold-place"; el.innerHTML = '<svg aria-hidden="true"><path class="line"/><path class="arc"/><path class="tip"/></svg>';
     st.el = el; st.n = n; st.count = count; st.corners = [];
     [1, 2, 3, 4].forEach(function (i) {
@@ -148,7 +148,7 @@
       var hit = document.elementFromPoint(e.clientX, e.clientY); hit = hit && hit.closest(".fold-key");
       var to = st.corners.indexOf(hit); if (to > 0 && to !== from) st.press(to);
     });
-    st.go = document.createElement("button"); st.go.type = "button"; st.go.className = "fold-go"; st.go.innerHTML = "Launch" + (names[4] ? " <kbd>" + names[4] + "</kbd>" : "");
+    st.go = document.createElement("button"); st.go.type = "button"; st.go.className = "fold-go"; st.go.innerHTML = "<kbd>" + names[4] + "</kbd>Launch"; st.go.setAttribute("aria-label", "Launch");
     st.go.addEventListener("click", function () { st.launch(); st.go.blur(); }); el.appendChild(st.go);
     st.mesh = paperMesh(); camera.add(st.mesh); st.ball = new T.Mesh(ballShape(), new T.MeshLambertMaterial({ color: 0xf4f2ea, flatShading: true })); st.ball.visible = false; camera.add(st.ball);
     $(".fold-places").appendChild(el); st.fresh();
@@ -327,7 +327,7 @@
     diamond: [[[-440, 143], [-11, 571], [-11, 143]], [[440, 143], [11, 571], [11, 143]], [[-456, 121], [456, 121], [456, -120], [-456, -120]], [[-440, -143], [-11, -571], [-11, -143]], [[440, -143], [11, -571], [11, -143]]],
     dart: [[[-16, 611], [-16, -314], [-312, -610]], [[16, 611], [16, -314], [312, -610]]]
   };
-  var SKIN = { boat: ["#e8397d", "#fff"], diamond: ["#c8e63a", "#17323d"], dart: ["#fbfaf5", "#17323d"], what: ["#f2b51d", "#fff"] }, skins = {};
+  var SKIN = { boat: ["#e8397d", "#fff"], diamond: ["#c8e63a", "#17323d"], dart: ["#f4702a", "#fff"], what: ["#f7c325", "#17323d"] }, skins = {};
   function skin(k) {
     if (skins[k]) return skins[k];
     var c = document.createElement("canvas"), x = c.getContext("2d"); c.width = c.height = 512; x.fillStyle = SKIN[k][0]; x.fillRect(0, 0, 512, 512); x.fillStyle = SKIN[k][1];
