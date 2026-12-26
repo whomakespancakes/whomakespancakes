@@ -19,7 +19,7 @@
     { sky: [.42, .52, .80], low: [.84, .88, 1.02], amount: .92, light: [.64, .71, .90] },
     { sky: [.30, .38, .62], low: [.52, .62, .86], amount: .94, light: [.44, .53, .77] }
   ];
-  var cutAt = 0, sky = 0, turned = 0, mood = { sky: [1, 1, 1], low: [1, 1, 1], amount: 0, light: [1, 1, 1] };
+  var cutAt = 0, shotAt = 0, sky = 0, turned = 0, mood = { sky: [1, 1, 1], low: [1, 1, 1], amount: 0, light: [1, 1, 1] };
   function nextSky() { sky = (sky + 1) % SKIES.length; shed(60); }
 
   // ── Leaves ──
@@ -61,12 +61,19 @@
     if (u <= 0 || u >= 1 || v <= 0 || v >= 1) return 0;
     return mask[(v * maskH | 0) * maskW + (u * maskW | 0)];
   }
+  function frameBody() {
+    var x0 = maskW, y0 = maskH, x1 = 0, y1 = 0;
+    for (var y = 0; y < maskH; y += 2) for (var x = 0, r = y * maskW; x < maskW; x += 2) if (mask[r + x] > 100) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    around = x1 > x0 ? [x0 / maskW, y0 / maskH, x1 / maskW, y1 / maskH] : [0, 0, 1, 1];
+  }
   var BONES = [[13, 15], [15, 19], [14, 16], [16, 20], [11, 13], [12, 14], [25, 27], [27, 31], [26, 28], [28, 32], [0, 0]];
   function look(now, dt) {
     if (!tracker || video.readyState < 2 || video.currentTime === lastTime) return;
     lastTime = video.currentTime;
     // One shot for both the cut-out and the paint, so they never drift apart when someone moves fast.
-    shotCtx.drawImage(video, 0, 0, shot.width, shot.height); smallCtx.drawImage(shot, 0, 0, small.width, small.height);
+    // At full speed half of the last picture stays, which calms the camera's grain. The longer the gap, the less stays.
+    shotCtx.globalAlpha = 1 - Math.pow(.5, Math.max(1, (now - shotAt) / 33)); shotAt = now; shotCtx.drawImage(video, 0, 0, shot.width, shot.height);
+    smallCtx.drawImage(shot, 0, 0, small.width, small.height);
     stamp = Math.max(stamp + 1, Math.round(performance.now()));
     tracker.detectForVideo(small, stamp, function (r) {
       var found = r.landmarks.length > 0;
@@ -78,6 +85,7 @@
         // A coat the color of the wall flickers out of the cut-out: let it come in fast and leave slowly.
         var keep = Math.pow(.5, (now - cutAt) / 45); cutAt = now;
         for (var i = 0; i < f.length; i++) { var is = f[i] * 255, was = mask[i]; mask[i] = is > was ? was * .2 + is * .8 : was * keep + is * (1 - keep); }
+        frameBody();
         art.upload(art.mask, mask, maskW, maskH);
         read(r.landmarks[0], now);
       } else { joints = {}; brushes = []; }
@@ -85,6 +93,8 @@
     });
     if (swap) { swap = false; where = "CPU"; tracker.close(); tracker = null; makeTracker().catch(function (e) { console.error(e); leaveCamera(); noCamera(); }); }
   }
+  // On a loose leash: small trembling of the tracking moves nothing, a real step pulls everything along.
+  function follow(a, x, y) { var dx = x - a.x, dy = y - a.y, d = Math.hypot(dx, dy), k = Math.max(0, d - .012) / (d || 1); a.x += dx * k; a.y += dy * k; }
   function read(p, now) {
     var s = stand(), next = {};
     BONES.concat([[11, 12]]).forEach(function (b) { b.forEach(function (i) {
@@ -94,7 +104,7 @@
     }); });
     joints = next;
     // The dabs travel with the body instead of standing still like a screen in front of it.
-    var mid = { x: 1 - (p[11].x + p[12].x) / 2, y: (p[11].y + p[12].y) / 2 }; drift.x += (mid.x - drift.x) * .5; drift.y += (mid.y - drift.y) * .5;
+    var mid = { x: 1 - (p[11].x + p[12].x) / 2, y: (p[11].y + p[12].y) / 2 }; follow(drift, mid.x, mid.y);
     brushes = BONES.filter(function (b) { return next[b[0]] && next[b[1]]; }).map(function (b) { return [next[b[0]], next[b[1]]]; });
     var up = [15, 16].some(function (i) { return p[i].visibility > .5 && p[i].y < p[0].y - .06; });
     if (up && !armUp && performance.now() - turned > 2600) { turned = performance.now(); nextSky(); }   // let each hour settle
@@ -105,7 +115,7 @@
     // Where the face is, and how big: it gets the smallest dabs.
     var wide = s.w / s.h, r = Math.max(Math.hypot((p[7].x - p[8].x) * wide, p[7].y - p[8].y) * .72, Math.hypot(((p[2].x + p[5].x - p[9].x - p[10].x) / 2) * wide, (p[2].y + p[5].y - p[9].y - p[10].y) / 2) * 1.9);
     var fx = 1 - (p[7].x + p[8].x + p[0].x) / 3, fy = (p[2].y + p[5].y + p[9].y + p[10].y) / 4 - r * .06;
-    face.x += (fx - face.x) * .6; face.y += (fy - face.y) * .6; face.r += (r - face.r) * .5;
+    follow(face, fx, fy); if (Math.abs(r - face.r) > face.r * .12) face.r = r;
   }
 
   // ── A pointer moves the leaves too ──
@@ -184,31 +194,30 @@
       "void main(){vec2 u=p;if(trees>.5){float k=1.-smoothstep(.3,.72,p.y);u.x+=sin(time*.8+p.y*7.+p.x*5.)*.0022*k;u.y+=sin(time*1.1+p.x*11.)*.0012*k;" +
       "vec3 c=texture(full,u).rgb;vec3 h=texture(back,u).rgb;vec2 m=texture(masks,u).rg;float a=m.r*mix(1.,smoothstep(.05+skyAmount*.07,.14+skyAmount*.14,length(c-h)),m.g);float blue=smoothstep(.0,.16,c.b-c.r+.04)*(1.-smoothstep(.45,.6,p.y));o=vec4(dusk(c,blue,p.y),1.)*a;}" +
       "else{o=vec4(dusk(texture(back,u).rgb,texture(masks,u).g,p.y),1.);}}"],
-    // The visitor, base coat: soft shapes in Sisley's colors, so no gap shows between the dabs.
-    person: ["in vec2 q;uniform vec4 view,box;out vec2 u;void main(){vec2 a=box.xy+q*box.zw;u=vec2(1.-q.x,q.y);vec2 c=(a-view.xy)/view.zw;gl_Position=vec4(c.x*2.-1.,1.-c.y*2.,0,1);}",
-      "in vec2 u;uniform sampler2D cam,mask,palette;uniform float show,gain;uniform vec3 lamp;out vec4 o;" + LIGHT + SISLEY +
-      "void main(){float a=smoothstep(.42,.64,texture(mask,u).r);if(a<.01)discard;o=vec4(lit(sisley(see(cam,u,3.))),1.)*a*show;}"],
-    // Then short dabs, big to small. Each one takes a single color from the camera and lies along the form it covers.
-    dab: ["in vec2 q;uniform vec4 view,box;uniform vec2 grid,drift;uniform float size,lod,fine,show,gain;uniform vec3 lamp,face;uniform vec4 area;uniform sampler2D cam,mask,palette;out vec2 u;out vec3 color;flat out float seed;" + SISLEY +
-      "float h(float n){return fract(sin(n*12.9898)*43758.5453);}" +
-      "float g(vec2 p,float l){vec3 c=textureLod(cam,p,l).rgb;return dot(c,vec3(.3,.59,.11));}" +
-      "void main(){float n=float(gl_InstanceID);vec2 cell=vec2(mod(n,grid.x),floor(n/grid.x));float r1=h(n+1.3),r2=h(n+7.1),r3=h(n+13.7),r4=h(n+23.9);" +
-      "vec2 p=area.xy+fract((cell+.5+(vec2(r1,r2)-.5)*1.1)/grid+drift)*area.zw;float in_=length((p-face.xy)*vec2(box.z/box.w,1.))/max(face.z,.001),calm=1.-smoothstep(.75,1.15,in_);vec2 s=vec2(1.-p.x,p.y);float m=textureLod(mask,s,0.).r;" +
-      "vec2 e=vec2(1.5,1.5*box.z/box.w)/90.*(fine>.5?.6:1.);float l=lod+1.;vec2 d=vec2(g(s-vec2(e.x,0),l)-g(s+vec2(e.x,0),l),g(s+vec2(0,e.y),l)-g(s-vec2(0,e.y),l));d+=vec2(textureLod(mask,s-vec2(e.x,0),0.).r-textureLod(mask,s+vec2(e.x,0),0.).r,textureLod(mask,s+vec2(0,e.y),0.).r-textureLod(mask,s-vec2(0,e.y),0.).r)*.4;float edge=length(d);" +
-      "gl_Position=vec4(2,2,2,1);u=vec2(0);color=vec3(0);seed=r3;if(m<.5||r4>show*1.02||(fine>.5&&fine<1.5&&edge<.045+r3*.05)||(fine>1.5&&in_>1.05+r3*.1))return;" +
-      // Along the edge where there is one; elsewhere a loose slant, the way he drags a coat or a sleeve.
-      "float loose=1.15+(r3-.5)*1.3+sin(p.x*9.+p.y*5.)*.45;vec2 way=normalize(mix(vec2(cos(loose),sin(loose)),edge>.001?vec2(-d.y,d.x)/edge*sign(-d.y*cos(loose)+d.x*sin(loose)+.0001):vec2(0),smoothstep(.02,.12,edge))+1e-4);" +
-      "vec3 c=sisley(see(cam,s,lod));float y=dot(c,vec3(.3,.59,.11));" +
-      // Broken color: neighbors never quite agree. Violet and blue slip into the shade, cream and pale blue into the light.
-      "float k=r1*r2;c*=1.+(r3-.5)*.24*(1.-calm*.7);if(h(n+57.3)>calm*.8){float t=h(n+41.7);if(t>.82)c=mix(c,y<.45?vec3(.31,.31,.49):vec3(.64,.74,.80),.42);else if(t<.20)c=mix(c,y<.45?vec3(.20,.35,.33):vec3(.90,.72,.56),.42);else if(t<.27)c=mix(c,vec3(.62,.60,.34),.3);}" +
-      "color=c;u=q;vec2 b=(q-.5)*vec2(size*(1.75+r1*1.05),size*(.74+r2*.42));b.y+=sin(q.x*3.14)*size*.16*(r3-.5);vec2 a=box.xy+p*box.zw+vec2(b.x*way.x-b.y*way.y,b.x*way.y+b.y*way.x);" +
-      "vec2 v=(a-view.xy)/view.zw;gl_Position=vec4(v.x*2.-1.,1.-v.y*2.,0,1);}",
-      "in vec2 u;in vec3 color;flat in float seed;out vec4 o;" + LIGHT +
-      "float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}" +
-      // Bristle lines, a full start, a dry ragged end, and a ridge of paint that catches the light.
-      "void main(){float hair=n2(vec2(u.x*2.5+seed*40.,u.y*5.5+seed*70.)),dry=n2(vec2(u.x*7.+seed*90.,u.y*13.));float y=abs(u.y-.5)*2.;" +
-      "float a=smoothstep(0.,.10,u.x-hair*.07)*(1.-smoothstep(.62,1.,u.x+hair*.34-.12))*(1.-smoothstep(.62,1.,y+dry*.25-.05));a*=smoothstep(.16,.42,dry+.55-u.x*.42);if(a<.02)discard;" +
-      "float ridge=n2(vec2(u.x*2.5+seed*40.,(u.y+.1)*5.5+seed*70.))-hair;vec3 c=color*(1.+ridge*.17+(u.y<.3?.035:-.02));o=vec4(lit(c),1.)*a*.94;}"],
+    // The visitor is painted off screen first. Base coat: the camera picture, mirrored, in Sisley's colors.
+    coat: ["in vec2 q;void main(){gl_Position=vec4(q*2.-1.,0,1);}",
+      "uniform vec4 part;uniform vec2 whole;uniform sampler2D cam,palette;uniform float gain;uniform vec3 lamp;layout(location=0)out vec4 o;layout(location=1)out vec4 o2;" + SISLEY +
+      "void main(){vec2 p=(gl_FragCoord.xy+part.xy)/whole;o=o2=vec4(sisley(see(cam,vec2(1.-p.x,p.y),1.2)),1);}"],
+    // Then real pieces of the painting. Each one is picked by color, turned along the form it covers, and lends its brushwork, not its color.
+    piece: ["in vec2 q;uniform vec4 part,area,like;uniform vec2 whole,grid,drift,size;uniform float gain,fine;uniform vec3 lamp,face;uniform sampler2D cam,mask,palette,pieces;out vec2 k,from,at;out vec3 tone;" + SISLEY +
+      "float h(float n){return fract(sin(n*12.9898)*43758.5453);}float g(vec2 p){return dot(textureLod(cam,p,2.5).rgb,vec3(.3,.59,.11))+textureLod(mask,p,0.).r*.3;}" +
+      "void main(){int all=int(grid.x*grid.y),i=(gl_InstanceID*7919)%all;float n=float(i);vec2 cell=vec2(i%int(grid.x),i/int(grid.x));float r1=h(n+1.3),r2=h(n+7.1),r3=h(n+13.7),r4=h(n+23.9);" +
+      "vec2 p=area.xy+fract((cell+.5+(vec2(r1,r2)-.5)*1.1)/grid+drift)*area.zw,c=p*whole,s=vec2(1.-p.x,p.y);gl_Position=vec4(2,2,2,1);k=from=at=vec2(0);tone=vec3(0);" +
+      "if(textureLod(mask,s,0.).r<.3||any(lessThan(c,part.xy-40.))||any(greaterThan(c,part.xy+part.zw+40.))||(fine>.5&&length((p-face.xy)*vec2(whole.x/whole.y,1.))>face.z*(1.05+r3*.12)))return;" +
+      // Which way does the form run here? Measured over a small neighborhood, so the strokes agree with each other.
+      "float a=0.,b=0.,d=0.;vec2 e=6./whole;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 m=s+vec2(x,y)*e*1.4;float gx=g(m-vec2(e.x,0))-g(m+vec2(e.x,0)),gy=g(m+vec2(0,e.y))-g(m-vec2(0,e.y));a+=gx*gx;b+=gy*gy;d+=gx*gy;}" +
+      // Where nothing runs anywhere, a loose slant of its own takes over, little by little.
+      "float own=-.6+(r3-.5)*.9-1.5708;a+=.0016*cos(own)*cos(own);b+=.0016*sin(own)*sin(own);d+=.0016*sin(own)*cos(own);float turn=.5*atan(2.*d,a-b)+1.5708;" +
+      "tone=sisley(see(cam,s,1.2));ivec3 t=ivec3(sisley(see(cam,s,4.))*15.+.25+r2*.5);vec3 f=texelFetch(pieces,ivec2(t.r+16*t.g,t.b*8+int(r4*7.99)),0).rgb;float w=f.b*3.14159;" +
+      "k=q*2.-1.;vec2 v=k*size*(.85+r1*.3);from=f.rg*vec2(1638.,1136.)+vec2(v.x*cos(w)-v.y*sin(w),v.x*sin(w)+v.y*cos(w));at=c+vec2(v.x*cos(turn)-v.y*sin(turn),v.x*sin(turn)+v.y*cos(turn))-part.xy;gl_Position=vec4(at/part.zw*2.-1.,0,1);}",
+      "in vec2 k,from,at;in vec3 tone;uniform vec4 like;uniform vec2 sheet;uniform sampler2D full,coat;out vec4 o;void main(){vec2 u=from/vec2(1638.,1136.);vec3 d=texture(full,u).rgb-textureLod(full,u,3.6).rgb;" +
+      "float a=clamp((1.-dot(k,k)-dot(d,vec3(1.)))*2.2,0.,1.);if(a<.01)discard;o=vec4(mix(texture(coat,at/sheet).rgb,tone,like.y)+d*like.x,1.)*a;}"],
+    // Last, onto the road: cut out with a slightly ragged edge, as if the brush went around them.
+    person: ["in vec2 q;uniform vec4 view,box;out vec2 u;void main(){vec2 a=box.xy+q*box.zw;u=q;vec2 c=(a-view.xy)/view.zw;gl_Position=vec4(c.x*2.-1.,1.-c.y*2.,0,1);}",
+      "in vec2 u;uniform sampler2D paint,mask;uniform vec4 part;uniform vec2 whole,sheet,slide;uniform float show;out vec4 o;" + LIGHT +
+      "float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f*=f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}" +
+      "void main(){vec2 p=u*whole,g=p-slide;vec2 e=(vec2(n(g/9.),n(g/9.+31.))-.5)*9.+(vec2(n(g/3.),n(g/3.+17.))-.5)*4.,m=(p+e)/whole;float a=smoothstep(.46,.60,texture(mask,vec2(1.-m.x,m.y)).r);if(a<.01)discard;" +
+      "o=vec4(lit(texture(paint,clamp(p-part.xy,vec2(.5),part.zw-.5)/sheet).rgb),1.)*a*show;}"],
     leaf: ["in vec2 q;in vec4 a;in vec4 b;uniform vec4 view;out vec2 u;out float shade;void main(){vec2 c=(q-.5)*a.w*2.;c.y*=b.x;float s=sin(a.z),k=cos(a.z);c=vec2(c.x*k-c.y*s,c.x*s+c.y*k);vec2 v=(a.xy+c-view.xy)/view.zw;" +
       "u=(q+vec2(mod(b.y,4.),floor(b.y/4.)))/4.;shade=b.z;gl_Position=vec4(v.x*2.-1.,1.-v.y*2.,0,1);}",
       "in vec2 u;in float shade;uniform sampler2D atlas;out vec4 o;" + LIGHT + "void main(){vec4 c=texture(atlas,u);if(c.a<.02)discard;o=vec4(lit(c.rgb/c.a*shade),1.)*c.a;}"]
@@ -240,7 +249,7 @@
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     var leafSheet = texture(cutLeaves(pics[0]), true);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    art = { full: texture(pics[0], true), back: texture(pics[1]), masks: texture(pics[2]), atlas: leafSheet, palette: texture(pics[3]), cam: texture(), mask: texture() };
+    art = { full: texture(pics[0], true), back: texture(pics[1]), masks: texture(pics[2]), atlas: leafSheet, palette: texture(pics[3]), pieces: texture(pics[4]), cam: texture(), mask: texture() };
     gl.bindTexture(gl.TEXTURE_2D, art.cam); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     art.upload = function (t, d, w, h) { gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, w, h, 0, gl.RED, gl.UNSIGNED_BYTE, d); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); };
     var quad = gl.createBuffer(); art.buffer = gl.createBuffer(); art.quad = gl.createVertexArray(); art.many = gl.createVertexArray();
@@ -295,27 +304,44 @@
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, to - from);
   }
   function drawPerson(show) {
-    if (show < .01) return;
-    var s = stand(), k = view.h / 1000, u = use("person");
-    bind(u, { cam: art.cam, mask: art.mask, palette: art.palette });
-    gl.uniform4f(u.box, s.x, s.y, s.w, s.h); gl.uniform1f(u.show, Math.max(0, show * 1.6 - .6)); gl.uniform1f(u.gain, gain); gl.uniform3fv(u.lamp, cast);
+    if (show < .01 || !painted) return;
+    var s = stand(), u = use("person"); bind(u, { paint: painted.texture, mask: art.mask });
+    gl.uniform4f(u.box, s.x, s.y, s.w, s.h); gl.uniform1f(u.show, show); gl.uniform4fv(u.part, painted.part); gl.uniform2fv(u.whole, painted.whole); gl.uniform2fv(u.slide, painted.slide); gl.uniform2f(u.sheet, painted.width, painted.height);
     gl.bindVertexArray(art.quad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    u = use("dab"); bind(u, { cam: art.cam, mask: art.mask, palette: art.palette });
-    gl.uniform4f(u.box, s.x, s.y, s.w, s.h); gl.uniform1f(u.show, show); gl.uniform1f(u.gain, gain);
-    gl.uniform2f(u.drift, drift.x, drift.y); gl.uniform3fv(u.lamp, cast); gl.uniform3f(u.face, face.x, face.y, face.r);
-    // [length of a dab, spacing, how blurred a view it takes its color from, where: 0 everywhere, 1 on edges, 2 on the face]
-    var head = face.r * s.h / k, all = [0, 0, 1, 1], around = [face.x - face.r * s.h / s.w * 1.1, face.y - face.r * 1.1, face.r * s.h / s.w * 2.2, face.r * 2.2];
-    [[27, 17, 3, 0], [18, 12.5, 2, 0], [10, 6.5, 1, 1], [Math.max(5, head * .085), Math.max(3.4, head * .05), head > 70 ? 1 : 0, 2]].forEach(function (d) {
-      var a = d[3] === 2 ? around : all, gx = Math.round(s.w * a[2] / d[1] / k), gy = Math.round(s.h * a[3] / d[1] / k);
-      if (gx < 1 || gy < 1) return;
-      gl.uniform4f(u.area, a[0], a[1], a[2], a[3]); gl.uniform2f(u.grid, gx, gy); gl.uniform1f(u.size, d[0] * k); gl.uniform1f(u.lod, d[2]); gl.uniform1f(u.fine, d[3]);
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, gx * gy);
-    });
   }
   function repaint() {
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, art.cam); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, shot); gl.generateMipmap(gl.TEXTURE_2D);
+    // Paint only where the visitor is and the screen shows it, one pixel for one pixel of the painting.
+    var s = stand(), whole = [Math.round(s.w), Math.round(s.h)], edge = 30;
+    var x0 = Math.floor(Math.max((1 - around[2]) * s.w - edge, view.x - s.x, 0)), x1 = Math.ceil(Math.min((1 - around[0]) * s.w + edge, view.x + view.w - s.x, whole[0]));
+    var y0 = Math.floor(Math.max(around[1] * s.h - edge, 0)), y1 = Math.ceil(Math.min(around[3] * s.h + edge, whole[1])), part = [x0, y0, x1 - x0, y1 - y0];
+    if (part[2] < 16 || part[3] < 16) return;
+    if (!easel || easel.w < part[2] || easel.h < part[3]) setEasel(Math.max(part[2], easel ? easel.w : 0), Math.max(part[3], easel ? easel.h : 0));
+    gl.viewport(0, 0, part[2], part[3]); gl.disable(gl.BLEND); gl.bindVertexArray(art.quad);
+    function set(u) { gl.uniform4fv(u.part, part); gl.uniform2fv(u.whole, whole); gl.uniform1f(u.gain, gain); gl.uniform3fv(u.lamp, cast); }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, easel.both); var u = use("coat"); bind(u, { cam: art.cam, palette: art.palette }); set(u); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, easel.one); gl.enable(gl.BLEND); u = use("piece"); set(u);
+    bind(u, { cam: art.cam, mask: art.mask, palette: art.palette, pieces: art.pieces, full: art.full, coat: easel.coat });
+    gl.uniform2f(u.sheet, easel.w, easel.h); gl.uniform3f(u.face, face.x, face.y, face.r);
+    // [half length and width of a piece, spacing, how much of its relief, how much of one single color, face only]
+    var wide = face.r * s.h / s.w;
+    [[21, 10, 12.5, .8, .5, 0], [15, 7.5, 9, .5, .45, 1]].forEach(function (d) {
+      var a = d[5] ? [face.x - wide * 1.2, face.y - face.r * 1.2, wide * 2.4, face.r * 2.4] : [0, 0, 1, 1], gx = Math.round(whole[0] * a[2] / d[2]), gy = Math.round(whole[1] * a[3] / d[2]);
+      if (gx < 2 || gy < 2) return;
+      gl.uniform4fv(u.area, a); gl.uniform2f(u.grid, gx, gy); gl.uniform2f(u.size, d[0], d[1]); gl.uniform4f(u.like, d[3], d[4], 0, 0); gl.uniform1f(u.fine, d[5]); gl.uniform2f(u.drift, d[5] ? 0 : drift.x, d[5] ? 0 : drift.y);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, gx * gy);
+    });
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    painted = { texture: easel.paint, width: easel.w, height: easel.h, part: part, whole: whole, slide: [drift.x * whole[0], drift.y * whole[1]] };
+  }
+  function setEasel(w, h) {
+    if (easel) { [easel.coat, easel.paint].forEach(function (t) { gl.deleteTexture(t); }); [easel.both, easel.one].forEach(function (f) { gl.deleteFramebuffer(f); }); }
+    function sheet() { var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; }
+    function frameOf(list) { var f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); list.forEach(function (t, i) { gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, t, 0); }); gl.drawBuffers(list.map(function (t, i) { return gl.COLOR_ATTACHMENT0 + i; })); return f; }
+    var coat = sheet(), paint = sheet(); easel = { w: w, h: h, coat: coat, paint: paint, both: frameOf([paint, coat]), one: frameOf([paint]) };
   }
   // Dark rooms and bright windows: bring the visitor to about the brightness of the painting.
+  var easel = null, painted = null, around = [0, 0, 1, 1];   // around: the box the visitor fills in the camera picture
   var gain = 1, cast = [1, 1, 1], face = { x: .5, y: .3, r: 0 }, drift = { x: 0, y: 0 }, tick = 0;
   function expose() {
     if (tick++ % 12) return;
@@ -351,7 +377,7 @@
   // ── Opening, camera, photo ──
   function tell(text) { say.textContent = text; say.hidden = !text; }
   function prepare() {
-    return ready = ready || Promise.all([load(img + "beyondframe-sisley-original.webp"), load(img + "beyondframe-sisley-filled.webp"), load(base + "masks.webp"), load(base + "palette.webp")]).then(makeArt);
+    return ready = ready || Promise.all([load(img + "beyondframe-sisley-original.webp"), load(img + "beyondframe-sisley-filled.webp"), load(base + "masks.webp"), load(base + "palette.webp"), load(base + "pieces.webp")]).then(makeArt);
   }
   function start(withCamera) {
     dialog.showModal(); open = true; print.hidden = true; tell(""); dialog.classList.remove("in");
@@ -372,7 +398,7 @@
       if (!open) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
       stream = s; video.srcObject = s; tell("Stepping through the frame…");
       return Promise.all([video.play(), tracker || makeTracker()]).then(function () {
-        shot.width = 720; shot.height = Math.round(720 * video.videoHeight / video.videoWidth);
+        shot.width = 1280; shot.height = Math.round(1280 * video.videoHeight / video.videoWidth);
         small.width = 384; small.height = Math.round(384 * video.videoHeight / video.videoWidth);
         if (open) hint("Wave at the leaves. Reach for the sky.");
       });
