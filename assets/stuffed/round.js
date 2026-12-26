@@ -1,11 +1,14 @@
 // OVERSTUFFED, one round. Four dumplings hop around the board, as in the game on the Jam-O-Drum.
 // You only move: to the stuffing, away from knives and bigger dumplings and, when the pot opens, onto the red jump pad.
+// All four race into the pot, then the biggest comes up as King Dumpling and you can put your score on the board.
 import * as THREE from "./three.module.min.js";
 import { R, POT_H, makeDumpling, makeFood, makeTable, makePot, makeChopsticks, makeKnife, makePad, makeCrown, makeRoomLight } from "./things.js";
+import { scoreBoard } from "./scores.js";
 
 const TAU = Math.PI * 2, FRONT = Math.PI / 2, ROUND = 30, HOME = 3.5, HUB = 1.36;
+const BITE = 100, FIRST = [500, 300, 200, 100], KING = 1000; // Points: for every bite, for the order into the pot, for the crown.
 // Models and colours after the game itself.
-const CAST = [["soup", "#fff6e8"], ["moon", "#d9793f"], ["gyoza", "#9fb56a"], ["ravioli", "#dcc53e"]]; // You are the soup dumpling.
+const CAST = [["soup", "#fff6e8", "You are"], ["moon", "#d9793f", "The half-moon is"], ["gyoza", "#9fb56a", "The gyoza is"], ["ravioli", "#dcc53e", "The ravioli is"]]; // You are the soup dumpling.
 const rand = (a, b) => a + Math.random() * (b - a);
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const touch = matchMedia("(pointer: coarse)").matches;
@@ -14,6 +17,8 @@ const near = (from, to, speed, dt) => from + (to - from) * (1 - Math.exp(-speed 
 
 export async function setUp(dialog, base) {
   const canvas = dialog.querySelector("canvas"), say = dialog.querySelector(".stuffed-say"), end = dialog.querySelector(".stuffed-end"), soundButton = dialog.querySelector(".stuffed-sound");
+  const points = dialog.querySelector(".stuffed-points"), form = dialog.querySelector(".stuffed-name"), again = dialog.querySelector(".stuffed-again");
+  const scores = scoreBoard(form, dialog.querySelector(".stuffed-board"), () => { again.focus({ preventScroll: true }); [523, 659, 784].forEach((f, i) => tone(f, f * 1.002, .2, .14, "triangle", i * .09)); });
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -35,9 +40,9 @@ export async function setUp(dialog, base) {
   clock.rotation.x = -Math.PI / 2; clock.position.y = .015; scene.add(clock);
 
   // ── Dumplings ──
-  const eaters = CAST.map(([kind, hex], k) => {
+  const eaters = CAST.map(([kind, hex, title], k) => {
     const d = makeDumpling(kind, hex); scene.add(d.root);
-    return Object.assign(d, { me: k === 0, seat: FRONT - k * Math.PI / 2 });
+    return Object.assign(d, { me: k === 0, title, seat: FRONT - k * Math.PI / 2 });
   });
   const me = eaters[0];
   function sizeOf(d) { return .55 * (1 + .95 * (1 - Math.exp(-d.count / 15))); }
@@ -104,11 +109,13 @@ export async function setUp(dialog, base) {
   // ── State of the round ──
   let phase = "ready", time = 0, left = ROUND, held = null, spawnIn = 0, stickIn = 0, shake = 0, moved = 0, still = 0, open = false, frame = 0, last = 0, close = 0;
   const crownAt = new THREE.Vector3(), aim = new THREE.Vector3(), look = new THREE.Vector3(), eye = new THREE.Vector3();
-  let king = null, zoom = 0;
+  let king = null, zoom = 0, inPot = 0, asked = false;
+  const score = () => Math.min(16500, me.count * BITE + (me.place ? FIRST[me.place - 1] : 0) + (phase === "end" && king === me ? KING : 0)); // firestore.rules knows this limit.
+  function count() { const t = score().toLocaleString("en"); if (points.textContent !== t) points.textContent = t; points.hidden = phase !== "eat"; }
   function tell(text) { say.textContent = text || ""; say.hidden = !text; }
   function reset() {
-    phase = "ready"; time = 0; left = ROUND; held = null; spawnIn = 0; stickIn = 7; shake = 0; moved = 0; still = 0; close = 0; king = null;
-    eaters.forEach((d) => { Object.assign(d, { count: 0, size: .55, x: Math.cos(d.seat) * HOME, z: Math.sin(d.seat) * HOME, vx: 0, vz: 0, face: 0, bump: 0, goal: null, think: 0, hop: rand(0, 1), squash: 0, wait: 0, hurt: 0, open: 0, fly: -1, y: 0 }); d.root.visible = true; d.root.rotation.set(0, 0, 0); });
+    phase = "ready"; time = 0; left = ROUND; held = null; spawnIn = 0; stickIn = 7; shake = 0; moved = 0; still = 0; close = 0; king = null; inPot = 0; asked = false; scores.cancel();
+    eaters.forEach((d) => { Object.assign(d, { count: 0, size: .55, x: Math.cos(d.seat) * HOME, z: Math.sin(d.seat) * HOME, vx: 0, vz: 0, face: 0, bump: 0, goal: null, think: 0, hop: rand(0, 1), squash: 0, wait: 0, hurt: 0, open: 0, fly: -1, y: 0, place: 0, late: rand(.1, .8) }); d.root.scale.setScalar(1); d.root.visible = true; d.root.rotation.set(0, 0, 0); });
     pieces.forEach((p) => { p.on = false; p.m.visible = false; }); sticks.forEach((s) => { s.on = false; s.m.visible = false; s.mark.material.opacity = 0; });
     pad.root.visible = false; crown.visible = false; pot.lid.position.set(0, POT_H + .05, 0); pot.lid.rotation.set(0, 0, 0); pot.lid.visible = true; end.hidden = true; mine.visible = true;
     for (let i = 0; i < 13; i++) { drop(...anywhere()); Object.assign(pieces[i], { y: pieces[i].rest, vy: 0, age: 1 }); }
@@ -137,7 +144,7 @@ export async function setUp(dialog, base) {
   const letGo = (e) => { if (held && held.id === e.pointerId) held = null; };
   canvas.addEventListener("pointerup", letGo); canvas.addEventListener("pointercancel", letGo); canvas.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") mouse = null; });
   const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, -1], KeyS: [0, 1] };
-  dialog.addEventListener("keydown", (e) => { if (ARROWS[e.code] && !e.metaKey && !e.ctrlKey) { keys[e.code] = true; mouse = null; e.preventDefault(); } });
+  dialog.addEventListener("keydown", (e) => { if (ARROWS[e.code] && e.target.tagName !== "INPUT" && !e.metaKey && !e.ctrlKey) { keys[e.code] = true; mouse = null; e.preventDefault(); } });
   dialog.addEventListener("keyup", (e) => { delete keys[e.code]; });
   // Which way, and how hard, you want to go.
   function wish() {
@@ -184,10 +191,13 @@ export async function setUp(dialog, base) {
       if (left <= 0) openPot();
     }
     if (phase === "pot") {
-      still += dt;
-      if (pad.fall > 0) pad.fall = Math.max(0, pad.fall - dt * 12);
-      else if (Math.hypot(me.x - pad.root.position.x, me.z - pad.root.position.z) < .62) jump();
-      pad.root.position.y = pad.fall; pad.top.position.y = .26 + Math.sin(time * 6) * .03;
+      still += dt; pad.busy -= dt; pad.fall = Math.max(0, pad.fall - dt * 12); pad.root.position.y = pad.fall; if (pad.fall) pad.busy = 0;
+      if (!pad.fall && pad.busy <= 0) { // One at a time: whoever is closest to the middle goes.
+        const d = eaters.filter((q) => q.fly < 0).map((q) => [Math.hypot(q.x - pad.root.position.x, q.z - pad.root.position.z), q]).sort((a, b) => a[0] - b[0])[0];
+        if (d && d[0] < .7 - Math.min(0, pad.busy) * .4) jump(d[1]); // The longer nobody fits, the wider it counts: two pushing from both sides can't jam it.
+      }
+      const k = PRESS + pad.gap - pad.busy;
+      pad.top.position.y = .26 + (pad.busy < 0 ? Math.sin(time * 6) * .03 : k < PRESS ? -Math.sin(k / PRESS * Math.PI / 2) * .12 : Math.exp(-(k - PRESS) * 5) * Math.sin((k - PRESS) * 34) * .2);
     }
     clock.geometry.setDrawRange(0, Math.round(160 * clamp(left / ROUND, 0, 1)) * 6);
     clock.material.color.set(left < 8 ? "#ff5a36" : "#fff1dc");
@@ -196,7 +206,7 @@ export async function setUp(dialog, base) {
     for (const p of pieces) if (p.on) roll(p, dt);
     for (const d of eaters) live(d, dt);
     clash(dt);
-    boil(dt); crownMove(dt); bitsMove(dt); watch(dt);
+    boil(dt); crownMove(dt); bitsMove(dt); watch(dt); count();
   }
 
   function roll(p, dt) {
@@ -237,14 +247,15 @@ export async function setUp(dialog, base) {
       d.open = near(d.open, ease(d.count, 3, 16), 4, dt); d.wrap.morphTargetInfluences[0] = d.open;
       d.filling.visible = d.open > .06; d.filling.scale.set(1.36, .95, 1.36).multiplyScalar(.45 + .55 * d.open); d.filling.position.y = .72 + .32 * d.open;
     }
-    if (d.fly >= 0) return soar(d, dt);
+    if (phase === "end") return cheer(d, dt);
+    if (d.fly >= 0) return d.place ? undefined : soar(d, dt);
     let [x, z] = [0, 0];
-    if (playing()) [x, z] = d.me ? (phase === "pot" && still > 9 && !held && !mouse ? towards(d, pad.root.position, .1) : wish()) : mind(d, dt);
+    if (playing()) [x, z] = d.me ? (phase === "pot" && (still > 12 || still > 8 && !held && !mouse) ? towards(d, pad.root.position, .1) : wish()) : mind(d, dt);
     if (d.me && phase === "ready") { moved += Math.hypot(x, z) * dt; if (moved > .25) { phase = "eat"; tell(""); } }
     const top = (d.me ? 5 : 3.5) * (1.12 - d.size * .22), grip = d.hurt > .6 ? 2.5 : 9;
     d.vx = near(d.vx, x * top, grip, dt); d.vz = near(d.vz, z * top, grip, dt); d.x += d.vx * dt; d.z += d.vz * dt;
     const n = Math.hypot(d.x, d.z) || 1, r = clamp(n, HUB + d.size * .9, R - d.size * .9); d.x *= r / n; d.z *= r / n;
-    const go = Math.min(1, Math.hypot(d.vx, d.vz) / 3), busy = Math.max(go, phase === "end" ? 1 : .25);
+    const go = Math.min(1, Math.hypot(d.vx, d.vz) / 3), busy = Math.max(go, .25);
     d.hop = (d.hop + dt * (1.6 + busy * 1.7)) % 1;
     const up = Math.sin(d.hop * Math.PI), jumpY = up * .42 * busy * (1 - d.open * .3), land = (1 - up) * .1 * busy, s = d.size, q = 1 + d.squash * .17 + land - jumpY * .16;
     d.y = jumpY; if (go > .15) d.face += wrap(Math.atan2(d.vx, d.vz) - d.face) * (1 - Math.exp(-8 * dt));
@@ -254,12 +265,13 @@ export async function setUp(dialog, base) {
   }
   // What the other three want: the nearest stuffing, and no knives.
   function mind(d, dt) {
+    if (phase === "pot") return still < d.late ? [0, 0] : towards(d, pad.root.position, .05);
     d.think -= dt;
     if (!d.goal || !d.goal.on || d.goal.taken || d.think < 0) {
       let best = 99; d.goal = null; d.think = rand(.5, 1.1);
       for (const p of pieces) if (p.on && !p.taken && p.y < 2) { const far = Math.hypot(p.x - d.x, p.z - d.z) * rand(.8, 1.25); if (far < best) { best = far; d.goal = p; } }
     }
-    let [x, z] = d.goal && phase !== "pot" ? towards(d, d.goal, .05) : [0, 0];
+    let [x, z] = d.goal ? towards(d, d.goal, .05) : [0, 0];
     for (const s of sticks) if (s.on && s.t > .5 && s.t < 5.7) { const dx = d.x - s.x, dz = d.z - s.z, far = Math.hypot(dx, dz) || 1; if (far < d.size + .8) { x += dx / far * .8 - dz / far * .5; z += dz / far * .8 + dx / far * .5; } }
     const n = Math.hypot(x, z); return n > 1 ? [x / n, z / n] : [x, z];
   }
@@ -277,33 +289,46 @@ export async function setUp(dialog, base) {
     eaters.forEach((d) => { d.bump -= dt; });
   }
 
-  // ── The pot ──
+  // ── The pot: everybody wants in ──
+  const PRESS = .22;
   function openPot() {
-    phase = "pot"; left = 0; still = 0; pad.fall = 9; pot.t = 0;
-    let a = Math.atan2(me.z, me.x) + (Math.random() < .5 ? -1 : 1) * rand(1.2, 2.2), x = Math.cos(a) * HOME, z = Math.sin(a) * HOME;
+    phase = "pot"; left = 0; still = 0; pad.fall = 9; pad.busy = 0; pad.gap = .3; pot.t = 0;
+    let x = 0, z = 0, room = -1; // The pad lands far from everyone, so the race is fair.
+    for (let i = 0; i < 24; i++) { const a = rand(0, TAU), px = Math.cos(a) * HOME, pz = Math.sin(a) * HOME, near = Math.min(...eaters.map((d) => Math.hypot(d.x - px, d.z - pz))); if (near > room) { room = near; x = px; z = pz; } }
     pad.root.position.set(x, 9, z); pad.root.visible = true;
     pieces.forEach((p) => { if (p.on && !p.taken && Math.hypot(p.x - x, p.z - z) < 1.2) { p.on = false; p.m.visible = false; } });
     sticks.forEach((s) => { if (s.on && s.t < 5.6) { if (s.t < 1.15) { s.on = false; s.m.visible = false; s.mark.material.opacity = 0; } else s.t = 5.6; } });
-    tell("Jump on the red pad"); tone(180, 420, .5, .14, "triangle"); hiss(.8, .25, 600, 3000);
+    tell("Everyone into the pot!"); tone(180, 420, .5, .14, "triangle"); hiss(.8, .25, 600, 3000);
   }
-  function jump() { phase = "jump"; me.fly = 0; me.x = pad.root.position.x; me.z = pad.root.position.z; mine.visible = false; held = null; tell(""); tone(140, 760, .34, .24, "triangle"); tone(760, 300, .5, .1, "sine", .34); }
+  function jump(d) {
+    d.fly = 0; d.fx = d.x; d.fz = d.z; pad.busy = PRESS + pad.gap; tone(d.me ? 140 : 110, d.me ? 760 : 480, .34, d.me ? .24 : .1, "triangle");
+    if (d.me) { mine.visible = false; held = null; tell(""); }
+  }
   function soar(d, dt) {
-    d.fly += dt; const press = .22, t = clamp((d.fly - press) / .95, 0, 1), s = d.size;
-    if (d.fly < press) { const k = Math.sin(d.fly / press * Math.PI / 2) * .3; pad.top.position.y = .26 - k * .4; d.root.position.set(near(d.root.position.x, d.x, 20, dt), near(d.root.position.y, .2, 30, dt), near(d.root.position.z, d.z, 20, dt)); d.body.scale.set(s * (1 + k), s * (1 - k), s * (1 + k)); return; }
-    pad.top.position.y = .26 + Math.exp(-(d.fly - press) * 5) * Math.sin((d.fly - press) * 34) * .2;
-    const y = .3 + 4 * 4.1 * t * (1 - t) + (POT_H - .3) * t, fit = 1 - .25 * ease(t, .75, 1);
-    if (phase === "jump") {
-      d.root.position.set(d.x * (1 - t), y, d.z * (1 - t)); d.root.rotation.set(-t * TAU, 0, 0); d.y = y;
-      const k = .16 * Math.cos(t * Math.PI) ** 2; d.body.scale.set(s * (1 - k) * fit, s * (1 + k) * fit, s * (1 - k) * fit);
-      if (t === 1) splash(d);
-    }
+    d.fly += dt; const t = clamp((d.fly - PRESS) / .95, 0, 1), s = d.size, px = pad.root.position.x, pz = pad.root.position.z;
+    if (d.fly < PRESS) { const k = Math.sin(d.fly / PRESS * Math.PI / 2), q = k * .3; d.root.position.set(d.fx + (px - d.fx) * k, near(d.root.position.y, .2, 30, dt), d.fz + (pz - d.fz) * k); d.body.scale.set(s * (1 + q), s * (1 - q), s * (1 + q)); return; }
+    const y = .3 + 4 * 4.1 * t * (1 - t) + (POT_H - .3) * t, fit = 1 - .25 * ease(t, .75, 1), k = .16 * Math.cos(t * Math.PI) ** 2;
+    d.root.position.set(px * (1 - t), y, pz * (1 - t)); d.root.rotation.set(-t * TAU, 0, 0); d.y = y;
+    d.body.scale.set(s * (1 - k) * fit, s * (1 + k) * fit, s * (1 - k) * fit);
+    if (t === 1) splash(d);
   }
   function splash(d) {
-    phase = "splash"; close = 0; d.root.visible = false; d.root.rotation.set(0, 0, 0); shake = calm ? 0 : .8; king = leader();
-    burst(0, POT_H, 0, 46, ["#3bb4dd", "#9fe6f8", "#ffffff"], 5.2); hiss(.7, .6, 1800, 300); tone(200, 50, .4, .3);
+    d.place = ++inPot; d.root.visible = false; d.root.rotation.set(0, 0, 0); shake = calm ? 0 : d.me ? .8 : .3; crownAt.y += .5;
+    burst(0, POT_H, 0, d.me ? 34 : 20, ["#3bb4dd", "#9fe6f8", "#ffffff"], d.me ? 5.2 : 3.8); hiss(.7, d.me ? .6 : .3, 1800, 300); tone(200, 50, .4, d.me ? .3 : .16);
+    if (inPot === 4) { phase = "splash"; close = 0; king = leader(); pad.root.visible = false; tell("King Dumpling is…"); for (let i = 0; i < 9; i++) tone(150 + i * 12, 170 + i * 12, .09, .12, "triangle", .3 + i * .14); }
+  }
+  // Up comes the king, cooked. The other three hop out around the pot.
+  function cheer(d, dt) {
+    if (d === king) {
+      const t = ease(close, 0, .9), s = 1.2 + (d.size - .55) * .55, wob = Math.exp(-close * 3) * Math.sin(close * 16) * .14;
+      d.root.position.set(0, POT_H - 1.5 + t * 1.42 + (calm ? 0 : Math.sin(time * 2) * .04), 0); d.body.scale.set(s * (1 - wob), s * (1 + wob), s * (1 - wob)); d.body.rotation.y += dt * (calm ? 0 : .5); return;
+    }
+    const t = clamp((close - .35 - d.seatOut * .16) / .8, 0, 1), a = FRONT + [1.05, -1.05, -2][d.seatOut], x = Math.cos(a) * 2.55, z = Math.sin(a) * 2.55, s = d.size;
+    d.root.visible = t > 0; const hop = t < 1 || calm ? 0 : Math.abs(Math.sin((close - d.seatOut * .16) * 4.2)) * .3;
+    d.root.position.set(x * t, POT_H * (1 - t) + 9 * t * (1 - t) + hop, z * t); d.root.rotation.set(t < 1 ? t * TAU : 0, 0, 0); d.body.rotation.y = 0; d.body.scale.set(s, s * (1 + hop * .2), s);
   }
   function boil(dt) {
-    const cooking = phase === "pot" || phase === "jump" ? 1 : phase === "splash" || phase === "end" ? 1.4 : .25 + .4 * ease(left, 8, 0);
+    const cooking = phase === "pot" ? 1 : phase === "splash" || phase === "end" ? 1.4 : .25 + .4 * ease(left, 8, 0);
     fire.intensity = near(fire.intensity, cooking > .9 ? (phase === "end" ? 3 : 7) + Math.sin(time * 17) * 1.2 + Math.sin(time * 29) * .8 : 0, 6, dt);
     pot.flames.forEach((f, i) => { const k = cooking > .9 ? 1 + .22 * Math.sin(time * 15 + i * 2.4) + .1 * Math.sin(time * 31 + i) : .001; f.scale.setScalar(near(f.scale.x, k, 14, dt)); });
     pot.broth.position.y = POT_H - .22 + Math.sin(time * 5) * .012 * cooking;
@@ -315,28 +340,26 @@ export async function setUp(dialog, base) {
       p.s.position.set(p.x * (1 + p.t * .7), POT_H + p.t * 3.4, p.z * (1 + p.t * .7)); p.s.scale.setScalar(p.w * (.7 + p.t * 1.5)); p.s.material.opacity = Math.sin(p.t * Math.PI) * .3 * cooking * (phase === "end" ? .55 : 1);
     }
     if (phase === "splash") { close += dt; if (close > 1.05) finish(); }
-    if (phase === "end") { // Up out of the pot, cooked.
-      close += dt; const t = ease(close, 0, .9), s = 1.16 + (me.size - .55) * .6, wob = Math.exp(-close * 3) * Math.sin(close * 16) * .14;
-      me.root.position.set(0, POT_H - 1.5 + t * 1.42 + (calm ? 0 : Math.sin(time * 2) * .04), 0); me.root.scale.setScalar(1); me.body.scale.set(s * (1 - wob), s * (1 + wob), s * (1 - wob)); me.body.rotation.y += dt * (calm ? 0 : .5); me.y = me.root.position.y;
-    }
+    if (phase === "end") { close += dt; if (!asked && close > 2) { asked = true; if (!touch && !form.hidden) form.querySelector("input").focus({ preventScroll: true }); } }
   }
   function finish() {
-    phase = "end"; close = 0; me.root.visible = true; me.fly = 99; pad.root.visible = false;
-    const place = eaters.filter((d) => d.count > me.count).length, won = king === me;
-    end.querySelector("h3").textContent = won ? "King Dumpling" : ["Almost king", "Almost king", "Third biggest", "Smallest in the pot"][place];
-    end.querySelector("p").textContent = me.count === 1 ? "1 bite" : me.count + " bites";
-    end.hidden = false; end.querySelector("button").focus({ preventScroll: true });
-    (won ? [523, 659, 784, 1046] : [392, 349, 330]).forEach((f, i) => tone(f, f * 1.002, .32, .15, "triangle", .15 + i * .13));
+    phase = "end"; close = 0; tell(""); let n = 0; pieces.forEach((p) => { p.on = false; p.m.visible = false; });
+    eaters.filter((d) => d !== king).sort((a, b) => (b.me ? 1 : 0) - (a.me ? 1 : 0)).forEach((d) => { d.seatOut = n++; }); king.root.visible = true; king.body.rotation.y = 0; crownAt.set(0, 7, 0);
+    const won = king === me, rows = [[me.count + (me.count === 1 ? " bite" : " bites"), me.count * BITE], [["1st", "2nd", "3rd", "4th"][me.place - 1] + " into the pot", FIRST[me.place - 1]]]; if (won) rows.push(["King Dumpling", KING]);
+    end.querySelector(".stuffed-king span").textContent = king.title; end.querySelector(".stuffed-total").textContent = score().toLocaleString("en");
+    end.querySelector("dl").replaceChildren(...rows.map(([what, n]) => { const row = document.createElement("div"), dt = document.createElement("dt"), dd = document.createElement("dd"); dt.textContent = what; dd.textContent = n.toLocaleString("en"); row.append(dt, dd); return row; }));
+    end.hidden = false; end.scrollTop = 0; scores.open(score()); burst(0, POT_H, 0, 40, ["#3bb4dd", "#9fe6f8", "#ffd84a"], 5);
+    (won ? [523, 659, 784, 1046] : [392, 440, 523]).forEach((f, i) => tone(f, f * 1.002, .32, .15, "triangle", .15 + i * .13));
   }
+  // The biggest wears the crown while eating. Once the pot opens it hangs above the pot, until the king comes up under it.
   function crownMove(dt) {
-    if (phase === "eat" || phase === "pot") { const k = leader(); if (k.count >= 3 && k !== king) { if (!crown.visible) crownAt.set(k.x, 6, k.z); king = k; crown.visible = true; if (k === me) tone(880, 1320, .2, .1); } if (king && king.count < 1) { king = null; crown.visible = false; } }
-    if (!king) return;
-    const own = king === me, hidden = own && phase === "splash", s = own && phase === "end" ? king.body.scale.x : king.size;
-    crown.visible = !hidden && !(own && phase === "end" && close < .5);
-    aim.set(king.root.position.x, king.root.position.y + king.body.scale.y * king.top + .1, king.root.position.z);
-    if (own && phase === "end" && close < .55) crownAt.copy(aim).setY(7);
-    crownAt.lerp(aim, 1 - Math.exp(-dt * (own && phase === "end" ? 6 : king.fly >= 0 ? 40 : 14))); crownAt.y = Math.max(crownAt.y, aim.y);
-    crown.position.copy(crownAt); crown.scale.setScalar(s * 1.12); crown.rotation.set(-.55 * (1 - zoom), crown.rotation.y + dt * .6, 0);
+    if (phase === "eat") { const k = leader(); if (k.count >= 3 && k !== king) { if (!crown.visible) crownAt.set(k.x, 6, k.z); king = k; crown.visible = true; if (k === me) tone(880, 1320, .2, .1); } if (king && king.count < 1) { king = null; crown.visible = false; } }
+    if (phase === "ready" || phase === "eat" && !king) return;
+    const hang = phase === "pot" || phase === "splash" || phase === "end" && close < .5, s = hang ? 1.15 : phase === "end" ? king.body.scale.x : king.size;
+    if (hang) aim.set(0, POT_H + 2.1 + (calm ? 0 : Math.sin(time * 3) * .12), 0); else aim.set(king.root.position.x, king.root.position.y + king.body.scale.y * king.top + .1, king.root.position.z);
+    if (!crown.visible) { crownAt.copy(aim).setY(8); crown.visible = true; }
+    crownAt.lerp(aim, 1 - Math.exp(-dt * (hang ? 4 : phase === "end" ? 7 : 14))); if (!hang) crownAt.y = Math.max(crownAt.y, aim.y);
+    crown.position.copy(crownAt); crown.scale.setScalar(near(crown.scale.x, s * 1.12, 10, dt)); crown.rotation.set(-.55 * (1 - zoom), crown.rotation.y + dt * (hang ? 2.4 : .6), 0);
   }
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3();
   function bitsMove(dt) {
@@ -348,19 +371,21 @@ export async function setUp(dialog, base) {
   }
 
   // ── Camera: the whole board always fits; at the end it leans in ──
-    function watch(dt) {
-    zoom = calm ? (phase === "end" ? 1 : 0) : near(zoom, phase === "end" ? 1 : 0, 2.6, dt); shake = near(shake, 0, 6, dt);
+  function watch(dt) {
+    const to = phase === "end" ? 1 : phase === "splash" ? .35 : 0; zoom = calm ? Math.floor(to) : near(zoom, to, 2.6, dt); shake = near(shake, 0, 6, dt);
     const tall = camera.aspect < .9, half = Math.tan(camera.fov * Math.PI / 360), d = Math.max(6.9 / half * (tall ? .8 : .97), 7 / (half * camera.aspect));
     const steep = tall ? 1.08 : .98; eye.set(0, Math.sin(steep) * d, Math.cos(steep) * d); look.set(0, 0, tall ? .5 : .62);
-    const n = 9 / (half * Math.min(1.35, camera.aspect * 1.7)) * .52; aim.set(0, n * .5, n * .87); eye.lerp(aim, zoom); look.lerp(aim.set(0, tall ? 1.3 : 1.45, 0), zoom);
+    const n = 9 / (half * Math.min(1.35, camera.aspect * 1.7)) * (tall ? .74 : .52); aim.set(0, n * .5, n * .87); eye.lerp(aim, zoom); look.lerp(aim.set(0, tall ? 1.3 : 1.45, 0), zoom);
     camera.position.copy(eye); camera.position.x += Math.sin(time * 60) * .13 * shake; camera.position.y += Math.sin(time * 47) * .1 * shake; camera.lookAt(look);
+    // Room for the score: beside the pot on a wide screen, below it on a tall one.
+    const w = canvas.clientWidth, h = canvas.clientHeight, k = phase === "end" ? ease(zoom, .3, 1) : 0, wide = w >= 900 || w > h; camera.setViewOffset(w, h, wide ? w * .2 * k : 0, wide ? 0 : h * .29 * k, w, h);
   }
   function fit() { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
   function draw() { renderer.render(scene, camera); }
   function loop(now) { if (!open) return; frame = requestAnimationFrame(loop); const dt = Math.min(.04, (now - last) / 1000 || 0); last = now; step(dt); draw(); }
   addEventListener("resize", () => { if (open) { fit(); draw(); } });
-  dialog.addEventListener("close", () => { open = false; cancelAnimationFrame(frame); dialog.classList.remove("in"); Object.keys(keys).forEach((k) => delete keys[k]); if (ears) ears.suspend(); });
-  end.querySelector("button").addEventListener("click", () => { reset(); canvas.focus({ preventScroll: true }); });
+  dialog.addEventListener("close", () => { open = false; scores.cancel(); cancelAnimationFrame(frame); dialog.classList.remove("in"); Object.keys(keys).forEach((k) => delete keys[k]); if (ears) ears.suspend(); });
+  again.addEventListener("click", () => { reset(); canvas.focus({ preventScroll: true }); });
   function start() { open = true; fit(); reset(); zoom = 0; last = performance.now(); if (loud) ears.resume(); step(.001); draw(); dialog.classList.add("in"); canvas.focus({ preventScroll: true }); cancelAnimationFrame(frame); frame = requestAnimationFrame(loop); }
-  return { start, step, draw, pause() { open = false; cancelAnimationFrame(frame); }, get state() { return { phase, left, pad: pad.root.position, me, eaters, pieces, sticks }; }, go(to) { mouse = to; } };
+  return { start, step, draw, pause() { open = false; cancelAnimationFrame(frame); }, get state() { return { phase, king, score: score(), left, pad: pad.root.position, me, eaters, pieces, sticks }; }, go(to) { mouse = to; } };
 }
