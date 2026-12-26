@@ -50,3 +50,23 @@
     r.addEventListener("input", set); set();
   });
 })();
+
+// From home into a work and back: the picture you picked becomes the picture at the top of the page.
+// Browsers without page transitions just open the page.
+(function () {
+  var home = document.querySelector("[data-tour]");
+  if (!home || !("PageRevealEvent" in window)) return;
+  function slug(url) { return ((url || "").match(/\/([a-z-]+)\/(?:index\.html)?(?:[#?].*)?$/) || [])[1]; }
+  function picture(s) {            // the picture of that work that is in sight right now
+    return [].slice.call(home.querySelectorAll('a[href$="' + s + '/"]')).map(function (a) { return a.matches(".t-frame") ? a : a.querySelector("i"); }).filter(function (m) {
+      var r = m && m.getBoundingClientRect(); if (!r || !r.width || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) return false;
+      return m.contains(document.elementFromPoint(Math.max(1, Math.min(innerWidth - 1, r.left + r.width / 2)), Math.max(1, Math.min(innerHeight - 1, r.top + r.height / 2))));
+    })[0];
+  }
+  function name(url, transition) {
+    var s = slug(url), m = s && picture(s); if (!m) return;
+    m.style.viewTransitionName = "work"; transition.finished.finally(function () { m.style.viewTransitionName = ""; });
+  }
+  addEventListener("pageswap", function (e) { if (e.viewTransition && e.activation) name(e.activation.entry.url, e.viewTransition); });
+  addEventListener("pagereveal", function (e) { var a = window.navigation && navigation.activation; if (e.viewTransition && a && a.from) name(a.from.url, e.viewTransition); });
+})();
