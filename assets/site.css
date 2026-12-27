@@ -1552,7 +1552,7 @@ body.dark.work-page { --soft: color-mix(in srgb, var(--on) 86%, var(--wall)); --
 .work-page .project > .reel { margin: 0 0 var(--part); }
 .reel-stage { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1.5rem; align-items: start; padding: 0 var(--side, var(--edge)); }
 .reel-stage img { display: block; width: 100%; height: auto; } .reel .r-row, .reel .r-slot { display: none; }
-.cine .reel { height: 900vh; }
+.cine .reel { height: 430vh; }
 .cine .reel-stage { position: sticky; top: 0; display: block; height: 100vh; height: 100lvh; padding: 0; overflow: hidden; perspective: 1500px; --bar: calc(100lvh - 100svh); }
 .cine .reel .cine-say.ink { color: #141414; } .cine .reel .cine-say.day { color: #fff; text-shadow: 0 0 1.2rem rgba(0, 0, 0, .7); }
 .w-mini-mac { --wall: #d62c27; --on: #fff; }
@@ -1563,9 +1563,6 @@ body.dark.work-page { --soft: color-mix(in srgb, var(--on) 86%, var(--wall)); --
 .cine .r-screen { position: absolute; inset: 0; overflow: hidden; border: solid #141414; border-radius: 13% / 6.6%; background: #fff; box-shadow: 0 0 0 1px #4a4a4a, 0 3rem 5rem rgba(10, 60, 50, .35); }
 .cine .r-screen { border-width: calc(var(--rim, 1) * .5rem); } .cine .r-app { will-change: transform; }
 .cine .reel .r-row { display: block; position: absolute; left: 3.5%; width: 93%; border-radius: .3rem; overflow: hidden; } .cine .r-row img { width: 100%; height: 100%; }
-.cine .r-kiosk { position: absolute; left: 50%; top: 50%; background: #5fc1b0; }
-.cine .r-box, .cine .r-street { position: absolute; inset: 0; background: #b9b9b9; } .cine .r-box img, .cine .r-street img { width: 100%; height: 100%; object-fit: cover; } .cine .r-street { background: #000; }
-.cine .r-street img { position: absolute; left: 50%; top: -7%; width: auto; height: 122%; max-width: none; margin-left: -58svh; transform-origin: 48% 42%; mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); }
 .w-mini-mac .things { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1.5rem; } .w-mini-mac .things .shot { grid-column: span 2; margin: 0; } .w-mini-mac .things .wide { grid-column: span 3; }
 .w-mini-mac .things img { display: block; width: 100%; height: auto; aspect-ratio: 5 / 4; object-fit: cover; }
 .w-mini-mac .burger { position: relative; width: 100%; height: min(44rem, 80svh); background: #d52b25; } .w-mini-mac .burger canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; } .w-mini-mac .burger p { position: absolute; left: 0; right: 0; bottom: 1.25rem; margin: 0; text-align: center; pointer-events: none; }
@@ -1579,8 +1576,7 @@ body.dark.work-page { --soft: color-mix(in srgb, var(--on) 86%, var(--wall)); --
 .cine .r-visit .cine-say { top: calc(50% + min(38rem, 46vw) * .275); width: min(38rem, 46vw); left: var(--side, var(--edge)); transform: none; margin-top: 1.2rem; }
 .work-page.w-follow-receipt .fold .cine-say { color: #141414; }
 @media (max-width: 760px) {
-  .cine .r-street img { left: 0; top: 0; margin: 0; width: 100%; height: 100%; object-position: 46% 50%; mask-image: none; }
-  .cine .reel { height: 760vh; } .cine .r-visit { height: 460vh; }
+  .cine .reel { height: 380vh; } .cine .r-visit { height: 460vh; }
   .cine .r-photos { top: 6.5rem; width: calc(100% - 2 * var(--side)); transform: none; } .cine .r-print { left: 50%; right: auto; top: calc(6.5rem + 62vw + 2.6rem); width: min(54vw, 25svh); margin-left: calc(min(54vw, 25svh) * -.5); } .cine .reel .r-slot { left: 50%; right: auto; top: calc(6.5rem + 62vw + .85rem); width: calc(min(54vw, 25svh) + 3rem); margin-left: calc(min(54vw, 25svh) * -.5 - 1.5rem); }
   .cine .r-visit .cine-say { top: 1.2rem; bottom: auto; width: auto; min-height: 0; margin: 0; }
   .w-mini-mac .things { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; } .w-mini-mac .things .shot, .w-mini-mac .things .wide { grid-column: span 1; }
@@ -1590,3 +1586,5 @@ body.dark.work-page { --soft: color-mix(in srgb, var(--on) 86%, var(--wall)); --
 .cine .w-floating-between-realities .fold { height: 1000vh; } .cine .w-floating-between-realities .lid .project-title { max-width: 5em; } .cine .w-floating-between-realities .cine-say { color: #fff; }
 html:not(.cine) .work-page .project > .reel { margin-top: var(--group); } .work-page .project .burger p { max-width: none; }
 .cine .w-floating-between-realities .cine-say { text-shadow: 0 0 1rem rgba(40, 10, 90, .55); }
+html:not(.cine) .r-mac .r-phone { width: min(100%, 22rem); }
+.w-mini-mac .things img[src*="sticker"] { object-fit: contain; background: linear-gradient(90deg, #eeeeee, #f3f3f3 50%, #f8f8f8); }
