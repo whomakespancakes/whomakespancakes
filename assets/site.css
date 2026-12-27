@@ -882,14 +882,13 @@ html:has(.jump) { scroll-behavior: smooth; scroll-padding-top: 7rem; }
 .w-paradox-of-change { --wall: #4326b8; --on: #fff; }
 .w-floating-between-realities { --wall: #ff9a2e; --on: #141414; }
 .w-urban-reflections { --wall: #1c1540; --on: #fff; }
-.w-be-the-creator { --wall: #7c2450; --on: #fff; }
 .older .site-header { color: var(--on); }
 .older .lid .project-title { max-width: 9em; text-wrap: balance; }
 .thing { flex: none; width: auto; height: 10rem; }
 .thing[src*="receipt"] { rotate: 4deg; box-shadow: 0 .3rem .8rem rgba(0, 0, 0, .2); }
 .next .thing { grid-area: 1 / 2 / 3 / 3; }
 .older .goals li, .older .steps li { border-top-color: #fff; }
-.w-paradox-of-change .steps li { border-top-color: #ff4a26; } .w-floating-between-realities .steps li { border-top-color: #ff9a2e; } .w-be-the-creator .steps li { border-top-color: #e05c9c; }
+.w-paradox-of-change .steps li { border-top-color: #ff4a26; } .w-floating-between-realities .steps li { border-top-color: #ff9a2e; }
 
 .older .case > * + * { margin-top: 1.4rem; }
 .older .case > h2 + * { margin-top: 0; }
@@ -1041,7 +1040,7 @@ html:has(.jump) { scroll-behavior: smooth; scroll-padding-top: 7rem; }
 
 /* works by year: one picture for each work, equal cells, the year's plate on the corner of its first work */
 .years-page main { padding: 12.2rem var(--edge) 0; }
-.year-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 3.6rem 1.5rem; --cols: 4; --cell: 16 / 9; } .year-grid + .year-grid { margin-top: 4.6rem; } .sides-grid { --cols: 5; --cell: 3 / 2; }
+.year-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 3.6rem 1.5rem; --cols: 4; --cell: 16 / 9; } .year-grid + .year-grid { margin-top: 4.6rem; } .sides-grid { --cell: 3 / 2; }
 .year-grid a, .year-grid button { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .year-pic { display: block; aspect-ratio: var(--cell); } .year-pic > * { display: block; width: 100%; height: 100%; object-fit: contain; object-position: 0 100%; }
 .year { position: absolute; z-index: 2; left: -1.5rem; top: -3.1rem; width: 8.2rem; rotate: -6deg; pointer-events: none; } .year img { display: block; width: 100%; height: auto; } .year i { position: absolute; inset: 0 0 .25rem; display: grid; place-items: center; font: 400 2.2rem/1 var(--display); color: #fff; }
@@ -1467,7 +1466,6 @@ body.dark.work-page { --soft: color-mix(in srgb, var(--on) 86%, var(--wall)); --
 .work-page:has(.next.w-paradox-of-change) .site-footer { background: #4326b8; color: #fff; }
 .work-page:has(.next.w-floating-between-realities) .site-footer { background: #ff9a2e; color: #141414; }
 .work-page:has(.next.w-urban-reflections) .site-footer { background: #1c1540; color: #fff; }
-.work-page:has(.next.w-be-the-creator) .site-footer { background: #7c2450; color: #fff; }
 /* this slider's own orange would vanish on the orange page */
 .w-floating-between-realities .near.dial input { --accent: #141414; }
 

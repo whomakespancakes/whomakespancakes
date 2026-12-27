@@ -23,7 +23,8 @@
   // does: the one thing that opens it (the kinds are in my-pancake.js), "open" if looking at the work is enough, ask: how that is said to visitors
   // closed and open: [picture, size, x, y, shadow [x, y, size]], a list because some come in pairs
   var FOOD = {
-    "be-the-creator": { work: "Be The Creator", name: "Egg", does: "video", ask: "Play the video", color: "#ffb52e",
+    // gone: its work is no longer on the site. The entry stays, because pancakes on the shared table may still carry it.
+    "be-the-creator": { gone: true, work: "Be The Creator", name: "Egg", does: "video", ask: "Play the video", color: "#ffb52e",
       closed: [["side-egg-0", 1.45, 0, -0.02, [0.04, -0.06, 0.78]]],
       open: [["side-egg-1", 1.24, 0, -0.02, [0.04, -0.06, 1.02]]] },
     "follow-receipt": { work: "Follow Receipt", name: "Bacon", does: "print", ask: "Print a receipt", color: "#c4523a",
@@ -46,7 +47,7 @@
       open: [["side-cookie-1", 1.36, 0, 0, [0.03, 0.14, 0.92]]] }
   };
   var PLATES = [
-    { name: "Breakfast", style: ["#cfe3ef", "#8db8d3", "ring"], food: { "be-the-creator": [-0.54, 0.06, 0.78], "follow-receipt": [0.68, -0.22, 0.72] } },
+    { name: "Breakfast", style: ["#cfe3ef", "#8db8d3", "ring"], food: { "follow-receipt": [0, 0, 0.9] } },
     { name: "Fruit", style: ["#fbe6a6", "#dcb85a", "ring"], food: { "floating-between-realities": [-0.6, 0.1, 0.74], "paradox-of-change": [0.74, -0.3, 0.6] } },
     { name: "Snacks", style: ["#f7d3dc", "#dd9aae", "ring"], food: { "urban-reflections": [-0.76, 0.34, 0.6], "mini-mac": [0.8, 0.36, 0.56], "tarot-card": [0, -0.66, 0.6] } }
   ];
@@ -63,7 +64,7 @@
   function level(slug, done) { var d = done[slug]; return !d || !d.open ? 0 : d[FOOD[slug].does] ? 2 : 1; }
   function levels(done) {
     var out = {};
-    Object.keys(FOOD).forEach(function (k) { var l = level(k, done); if (l) out[k] = l; });
+    Object.keys(FOOD).forEach(function (k) { if (FOOD[k].gone) return; var l = level(k, done); if (l) out[k] = l; });
     return out;
   }
 
