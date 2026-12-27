@@ -355,7 +355,7 @@ var o_ = { lens: cam.L, rot: spin([rnd(i) - .5, 1, rnd(i + 8) - .5], t * (.10 + 
 
   // ───────── Mini Mac: what if it were really for sale? ─────────
   // For people with no time: a pop-up truck, the app that finds it and reserves a pickup, and the posters on the way there.
-  // Everything here was redrawn with AI in 2026, after the campaign and the app of 2023 (sources: side-scenes/mini-mac-app).
+  // Everything here was redrawn in 2026, after the campaign and the app of 2023 (sources: side-scenes/mini-mac-app).
   function outline(w, h, R, e) {   // a rectangle with soft, continuous corners: points and the directions that point outward
     var L = [], M = 14; e = e || 2.5; for (var c = 0; c < 4; c++) for (var j = 0; j <= M; j++) { var a = (c + j / M) * Math.PI / 2, x = Math.cos(a), y = Math.sin(a), sx = c === 0 || c === 3 ? 1 : -1, sy = c < 2 ? 1 : -1, X = Math.pow(Math.abs(x), 2 / e), Y = Math.pow(Math.abs(y), 2 / e), nx = Math.pow(Math.abs(x), 2 - 2 / e), ny = Math.pow(Math.abs(y), 2 - 2 / e), l = Math.hypot(nx, ny); L.push([sx * (w / 2 - R + X * R), sy * (h / 2 - R + Y * R), sx * nx / l, sy * ny / l]); }
     L.push(L[0]); return L;
