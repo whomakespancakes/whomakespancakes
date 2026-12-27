@@ -256,7 +256,7 @@
       var p = paper ? clamp((P - paper.at) / (.86 - paper.at)) : P, seen = 1;   // P is the scroll, p the flight
       var night = step(.34, .60, p), loose = 1 - step(.5, .82, p);
       back(cam, wall, (paper ? step(.10, .50, p) : step(.30, .64, p)) * 1.1, 1 + .35 * (1 - step(.2, .8, p)));
-      if (paper) { night = step(.14, .50, p); paper.set(P, p, t, cam); paper.draw(P, p, t, cam, night); seen = paper.seen(); if (seen <= 0) return; }
+      if (paper) { night = step(.14, .50, p); paper.pipe = pipe; paper.set(P, p, t, cam); paper.draw(P, p, t, cam, night); seen = paper.seen(); if (seen <= 0) return; }
       gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       function fly(end, start, i) {   // each leaves in its own time, swings past the camera and lands
         var a = paper ? .20 * rnd(i + 40) : -.02 + .14 * rnd(i + 40), e = step(a, a + .66, p), q = mix3(start, end, e), s = Math.sin(Math.PI * e) * (paper ? .35 : 1), w = 6.28 * rnd(i + 9), loose = paper ? Math.min(1, e * 4) * (1 - e) : 1 - step(.5, .82, p);
@@ -275,7 +275,7 @@
       });
       // the tube is a loose loop first, and uncoils into its place
       var e = step(.02, .74, p), z = tall ? 2.6 : 2.0;
-      pipe(tube, TUBE, paper ? mix(.0185, .083, e) : .083, function (v) {
+      pipe(tube, TUBE, paper ? mix(paper.wide(), .083, e) : .083, function (v) {
         var a = along(PATH, v), end = cam.dot(a[0], a[1], a[2] * M), w = v * 11 + .6 + t * .12 * loose, s = paper ? paper.tube(v) : tall ? cam.at(.1 + .62 * Math.cos(w * .55), -.42 + .34 * Math.sin(w) , z + .5 * Math.sin(w * .8)) : cam.at(.56 + .38 * Math.cos(w * .55), -.34 + .42 * Math.sin(w), z + .5 * Math.sin(w * .8));
         var k = step(0, 1, clamp(e * 1.5 - (1 - v) * .5)), m = mix3(s, end, k); m[2] += Math.sin(Math.PI * k) * (paper ? .12 : .35); return m;
       });

@@ -3,7 +3,7 @@
 (function () {
   "use strict";
   var box = document.querySelector("[data-burger]"); if (!box) return;
-  var canvas = box.querySelector("canvas"), dialog = box.closest("dialog"), gl = null, u = {}, calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var canvas = box.querySelector("canvas"), dialog = box.closest("dialog"), near = false, gl = null, u = {}, calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var MOST = 4, yaw = 0, tip = -.2, vyaw = 0, bites = new Float32Array(MOST * 4), n = 0, size = 1, want = 1, chew = 0, running = false, was = 0, grab = null, idle = 0;
   var FS = "precision highp float; uniform vec2 r; uniform vec2 a; uniform vec4 b[4]; uniform float s, j;" +
     "mat3 M; float sm(float x, float y, float k){ float h = clamp(.5 + .5*(y - x)/k, 0., 1.); return mix(y, x, h) - k*h*(1. - h); }" +
@@ -39,10 +39,11 @@
     gl.useProgram(p); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); var at = gl.getAttribLocation(p, "v"); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
     ["r", "a", "s", "j"].forEach(function (k) { u[k] = gl.getUniformLocation(p, k); }); u.b = gl.getUniformLocation(p, "b[0]"); return true;
   }
-  function wake() { if (!running && dialog.open) { running = true; was = performance.now(); requestAnimationFrame(frame); } }
+  function shown() { return dialog ? dialog.open : near; }   // on its own page it is awake while it can be seen
+  function wake() { if (!running && shown()) { running = true; was = performance.now(); requestAnimationFrame(frame); } }
   var grow = [0, 0, 0, 0];
   function frame(t) {
-    running = false; if (!dialog.open || !gl) return; var dt = Math.min(.05, (t - was) / 1000 || .016); was = t; var busy = false, i;
+    running = false; if (!shown() || !gl) return; var dt = Math.min(.05, (t - was) / 1000 || .016); was = t; var busy = false, i;
     if (!grab) { yaw += vyaw * dt; vyaw *= Math.exp(-dt * 2.4); if (Math.abs(vyaw) > .02) busy = true; }
     if (!calm && idle > 0) { idle -= dt; yaw += dt * .55 * Math.min(1, idle); busy = true; }          // one slow turn when it arrives
     for (i = 0; i < MOST; i++) if (grow[i] > bites[i * 4 + 3] + .002) { bites[i * 4 + 3] += (grow[i] - bites[i * 4 + 3]) * Math.min(1, dt * 16); busy = true; }
@@ -79,6 +80,8 @@
     if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); vyaw = e.key === "ArrowLeft" ? -2.4 : 2.4; wake(); }
     else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); var r = canvas.getBoundingClientRect(); take(where(r.left + r.width * (.25 + Math.random() * .5), r.top + r.height * .5)); }
   });
-  new MutationObserver(function () { if (!dialog.open) return; if (!gl && !start()) return; idle = 3; wake(); }).observe(dialog, { attributes: true, attributeFilter: ["open"] });
+  function open() { if (!shown()) return; if (!gl && !start()) return; idle = 3; wake(); }
+  if (dialog) new MutationObserver(open).observe(dialog, { attributes: true, attributeFilter: ["open"] });
+  else new IntersectionObserver(function (e) { near = e[e.length - 1].isIntersecting; open(); }).observe(box);
   addEventListener("resize", wake);
 })();

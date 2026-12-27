@@ -179,32 +179,75 @@ window.SideScenes = function (SCENES, k) {
     var REAL = [[393, 284, 36], [1083, 527, 69], [362, 625, 45], [446, 953, 52], [1050, 1042, 55]], taken = REAL.map(function (r) { return r.join(" "); });
     var RINGS = "931 807 21,994 845 29,1032 918 23,947 1003 29,1032 1107 31,1121 1024 21,1145 964 20,1117 832 32,1088 848 32,1064 865 32,1046 890 32,140 812 40,145 855 42,143 900 42,146 945 42,150 990 42,152 1034 42".split(",").map(function (b) { return b.split(" ").map(Number); });
     var LINE = [[945, 910], [1000, 899], [1050, 905], [1070, 945], [1040, 990], [985, 1015], [950, 1055], [960, 1105], [1010, 1130], [1075, 1118], [1112, 1075], [1108, 1030]];
-    var Q, T, up, w = 1;
+    var Q, T, up, w = 1, D, deep, turnY, turnX, now_ = 0, last = 0, hand = { on: 0, x: 0, y: 0, tx: 0, ty: 0, to: 0, burst: 0 }, LOOSE = [], cam_;
     function on(x, y, h) { return add(T, turn(Q, [x / 1186 - .5, (.5 - y / 1171) * R, h])); }
+    // The dream: a deep space around the visitor. Everything turns slowly in it, the pointer turns it further, and what the hand comes near drifts off.
+    var stage = k.el.firstElementChild, PIVOT = -3.6;
+    function where(e) { var r = stage.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2]; }
+    stage.addEventListener("pointermove", function (e) { var a = where(e); hand.tx = a[0]; hand.ty = a[1]; hand.to = 1; }, { passive: true });
+    stage.addEventListener("pointerleave", function () { hand.to = 0; });
+    stage.addEventListener("pointerdown", function (e) { var a = where(e); hand.x = hand.tx = a[0]; hand.y = hand.ty = a[1]; hand.hit = 1; if (e.pointerType !== "mouse") { hand.to = 1; setTimeout(function () { hand.to = 0; }, 900); } }, { passive: true });
+    function spun(p) { return add(turn(qmul(spin([1, 0, 0], turnX), spin([0, 1, 0], turnY)), [p[0], p[1], p[2] - PIVOT]), [0, 0, PIVOT]); }
+    // where thing n floats: a place in the space, and a small orbit of its own. t may be a moment ago, for the trails.
+    function float_(n, t) {
+      var a = rnd(n + 11) * 6.28, far = 1.6 + 3.4 * Math.sqrt(rnd(n + 57)), high = (rnd(n + 91) - .5) * 3.6, v = .10 + .10 * rnd(n + 23), m = t * v + rnd(n + 7) * 6.28;
+      return [Math.cos(a + t * .035) * far + Math.sin(m) * .28, high + Math.sin(m * 1.7 + 1) * .26, PIVOT + Math.sin(a + t * .035) * far * .72 + Math.cos(m * .8) * .28];
+    }
+    // the drift that a hand leaves behind, one for each thing
+    function push(n, p, cam, dt) {
+      var o = LOOSE[n] || (LOOSE[n] = [0, 0, 0, 0, 0, 0]), z = -(p[2] + o[2]); if (z > .2) {
+        var x = (cam.L[0] * (p[0] + o[0]) - cam.L[2] * z) / z, y = (cam.L[1] * (p[1] + o[1]) - cam.L[3] * z) / z, ax = (x - hand.x) / cam.L[0], ay = (y - hand.y) / cam.L[1], d = Math.hypot(ax, ay) + .001, f = Math.max(0, 1 - d / .30) * hand.on * 5 + (hand.burst === 1 ? Math.max(0, 1 - d / .62) * 90 : 0);
+        o[3] += ax / d * f * z * .5 * dt; o[4] += ay / d * f * z * .5 * dt; o[5] -= f * .35 * dt;
+      }
+      for (var i = 0; i < 3; i++) { o[i + 3] += -o[i] * 1.1 * dt; o[i + 3] *= Math.exp(-1.1 * dt); o[i] += o[i + 3] * dt; }
+      return add(p, [o[0] * deep, o[1] * deep, o[2] * deep]);
+    }
+    var sky = k.prog(FULL, "in vec2 S;uniform vec2 r,look;uniform float t,a;out vec4 o;float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}" +
+      "void main(){vec2 q=(S-.5)*vec2(r.x/r.y,1.)+look;float n=ns(q*1.5+vec2(t*.04,1.))*.62+ns(q*3.1-vec2(t*.05,3.))*.38;float m=S.y+.55*(n-.5);vec3 c=mix(vec3(.13,.05,.44),vec3(.45,.17,.72),smoothstep(-.1,.45,m));c=mix(c,vec3(.98,.45,.50),smoothstep(.35,.85,m));c=mix(c,vec3(1.,.70,.42),smoothstep(.72,1.15,m));o=vec4(c+(h(S*r)-.5)*.012,a);}");
+    var FOG = hex("#8a3fb0"), haze = function (c, z) { return mix3(c, FOG, clamp((-z - 3) / 5.5) * .72 * deep); };
+    var worms = [k.sheet(10, 120, null, true), k.sheet(10, 120, null, true)], hoop = k.sheet(48, 8, function (v, u) { var a = v * 6.2832, b = u * 6.2832, r = 1 + .034 * Math.cos(b); return [r * Math.cos(a), r * Math.sin(a), .034 * Math.sin(b)]; });
+    function worm(n, v, t) {   // a tube that swims through the whole space
+      var a = v * 5.2 + t * (.09 + n * .03) + n * 2.3, far = 2.1 + .9 * Math.sin(v * 7 + n + t * .13);
+      return spun([Math.cos(a) * far * 1.15, Math.sin(v * 8.5 + n * 1.9 + t * .22) * 1.0 + (n - 1) * .8, PIVOT - .5 + Math.sin(a) * far * .62]);
+    }
+    function ringAt(i, t) { var p = spun(float_(i + 200, t)), a = rnd(i + 31) * 6.28 + t * (.25 + .3 * rnd(i + 44)); return { p: p, q: qmul(spin([Math.cos(a), Math.sin(a * .7), .3], a), Q) }; }
     SCENES.floating({
-      at: .36,   // from here on the parts leave the paper
-      set: function (p, q, t, cam) {   // the paper: it lies back while the parts rise, then sinks into the floor of the room
-        var s = k.size(), tilt = step(.08, .40, p), fly = step(.04, .46, p), z0 = cam.s * F / (Math.min(s.w * (s.tall ? .90 : .52), s.h * .84)), sink = step(.02, .42, q); up = step(.12, .36, p);
-        Q = qmul(spin([1, 0, 0], mix(-.92 * tilt, -1.45, sink)), spin([0, 0, 1], -.38 * tilt + Math.sin(t * .25) * .03 * up * (1 - q)));
-        T = add(cam.at(0, mix(0, -.06, tilt), mix(z0, z0 * (s.tall ? .60 : .56), fly)), [0, -.55 * sink, -.9 * sink]);
+      at: .64,   // from here on the parts leave the dream for the room
+      set: function (p, q, t, cam) {
+        cam_ = cam; var s = k.size(), dt = Math.min(.05, Math.max(.001, t - last)); last = t; now_ = dt;
+        up = step(.05, .20, p); deep = step(.17, .36, p); var tilt = step(.03, .20, p), z0 = cam.s * F / (Math.min(s.w * (s.tall ? .90 : .52), s.h * .84)), fly = step(.02, .24, p);
+        hand.x += (hand.tx - hand.x) * .12; hand.y += (hand.ty - hand.y) * .12; hand.on += (hand.to - hand.on) * .08; hand.burst = 0; if (hand.hit) { hand.burst = 1; hand.hit = 0; }
+        turnY = -.5 + p * 2.6 + hand.x * hand.on * .34; turnX = Math.sin(t * .11) * .06 - hand.y * hand.on * .20;
+        // the paper falls away under the visitor and dissolves
+        Q = qmul(spin([1, 0, 0], mix(-.92 * tilt, -1.35, deep)), spin([0, 0, 1], -.38 * tilt - deep * .5)); T = add(cam.at(s.tall ? 0 : .30 * (1 - tilt), mix(s.tall ? -.30 : 0, -.06, tilt), mix(z0 * (s.tall ? 1 : 1.1), z0 * (s.tall ? .60 : .56), fly)), [0, -1.5 * deep, -.7 * deep]);
       },
       draw: function (p, q, t, cam, night) {
-        var here_ = 1 - step(.10, .40, q); if (here_ <= 0) return; gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-        var v = { lens: cam.L, rot: Q, move: T, big: [w, w * R], map: art, night: night }, H = .17 * up, B = Math.sin(t * .9) * .006 * up, i;
-        function layer(n, lift, h) { v.h = h || 0; v.part = n; v.lift = lift; v.a = here_; P(v); card.draw(); }
-        gl.depthMask(false); layer(0, 0); v.a = .30 * up * here_; shade(v); card.draw();
-        for (i = 0; i < 6; i++) layer(1, H * .30 + i * .0022 * up + B); for (i = 0; i < 16; i++) layer(2, H * .62 + Math.sin(i / 15 * 1.57) * .020 * up - B, i / 15); if (up < .3) layer(3, 0);
-        gl.depthMask(true);
+        var s = k.size(), gone = step(.04, .40, q), air = deep * (1 - step(.12, .42, q)), here_ = 1 - step(.25, .8, deep), i; blend();
+        if (air > 0) { gl.disable(gl.DEPTH_TEST); sky({ r: [s.W, s.H], look: [turnY * .5, turnX], t: t, a: air }); k.full.draw(); gl.enable(gl.DEPTH_TEST); }
+        if (here_ > 0) {
+          var v = { lens: cam.L, rot: Q, move: T, big: [w, w * R], map: art, night: 0 }, H = .17 * up, B = Math.sin(t * .9) * .006 * up, layer = function (n, lift, h) { v.h = h || 0; v.part = n; v.lift = lift; v.a = here_; P(v); card.draw(); };
+          gl.depthMask(false); layer(0, 0); v.a = .30 * up * here_; shade(v); card.draw();
+          for (i = 0; i < 6; i++) layer(1, H * .30 + i * .0022 * up + B); for (i = 0; i < 16; i++) layer(2, H * .62 + Math.sin(i / 15 * 1.57) * .020 * up - B, i / 15); if (up < .3) layer(3, 0); gl.depthMask(true);
+        }
         if (up > 0) BALL.forEach(function (b, i) {
-          if (taken.indexOf(b[0] + " " + b[1] + " " + b[2]) >= 0) return; var d = INK[b[3]], small = 1 - step(.04, .34, q); if (small <= 0) return;
-          ink({ lens: cam.L, rot: [0, 0, 0, 1], move: on(b[0], b[1], H * (.95 + .9 * rnd(i + 3)) + Math.sin(t * .8 + i * 1.7) * .008 * up), big: b[2] / 1186 * small, hi: mix3(d[0], hex("#ffab38"), night * .75), lo: mix3(d[1], hex("#d8420e"), night * .7), ring: [0, 0, 0], sun: turn(Q, [-.25, .35, .9]), rings: 0, rim: .06, alpha: step(0, .3, up), glow: 0 }); orb.draw();
+          if (taken.indexOf(b[0] + " " + b[1] + " " + b[2]) >= 0) return; var d = INK[b[3]], small = 1 - gone; if (small <= 0) return;
+          var a = on(b[0], b[1], .17 * up * (.95 + .9 * rnd(i + 3))), go = step(rnd(i + 63) * .4, .6 + rnd(i + 63) * .4, deep), m = push(i, mix3(a, spun(float_(i, t)), go), cam, now_); if (m[2] > -.35) return;
+          ink({ lens: cam.L, rot: [0, 0, 0, 1], move: m, big: b[2] / 1186 * mix(1, 5.6, go) * small, hi: haze(d[0], m[2]), lo: haze(d[1], m[2]), ring: [0, 0, 0], sun: [-.25, .75, .6], rings: 0, rim: .10, alpha: step(0, .3, up), glow: 0 }); orb.draw();
         });
+        var self = this; if (air > 0) worms.forEach(function (m, n) {
+          self.pipe(m, 120, .066 * deep, function (v) { return worm(n * 2, v, t); });
+          ink({ lens: cam.L, big: 1, rot: [0, 0, 0, 1], move: [0, 0, 0], hi: hex(n ? "#8fa8ff" : "#d9a2ff"), lo: hex(n ? "#2a3fc0" : "#7a35b8"), ring: hex(n ? "#d5deff" : "#f2dcff"), sun: [-.25, .75, .6], rings: 90, rim: .1, alpha: air, glow: 0 }); m.draw();
+        });
+        // time shows too: every hoop drags the moments it has just been through
+        if (air > 0) { gl.depthMask(false); RINGS.forEach(function (b, i) { for (var g = 1; g < 5; g++) { var o = LOOSE[100 + i] || [0, 0, 0], a = ringAt(i, t - g * .55); ink({ lens: cam.L, big: self.size(i), rot: a.q, move: add(a.p, [o[0] * deep, o[1] * deep, o[2] * deep]), hi: hex("#e4ff9a"), lo: hex("#7fd63a"), ring: [0, 0, 0], sun: [0, 1, .4], rings: 0, rim: 0, alpha: air * deep * .34 / g, glow: 0 }); hoop.draw(); } }); gl.depthMask(true); }
       },
+      size: function (i) { return mix(RINGS[i][2] / 1186, .22 + .22 * rnd(i + 5), deep); },
+      wide: function () { return mix(.0185, .078, deep); },
       seen: function () { return step(0, .3, up); },
-      ball: function (i) { var b = REAL[i]; return { p: on(b[0], b[1], .17 * up * (1.1 + .12 * i)), r: b[2] / 1186 }; },
-      hoop: function (i) { var b = RINGS[i]; return { p: on(b[0], b[1], .17 * up * (.30 + .02 * i)), r: b[2] / 1186, q: Q }; },
+      ball: function (i) { var b = REAL[i], n = 80 + i, go = step(.05, .9, deep); return { p: push(n, mix3(on(b[0], b[1], .17 * up * (1.1 + .12 * i)), spun(float_(n, last)), go), cam_, now_), r: b[2] / 1186 * mix(1, 5.8, go) }; },
+      hoop: function (i) { var b = RINGS[i], a = ringAt(i, last), go = step(0, .9, deep); return { p: push(100 + i, mix3(on(b[0], b[1], .17 * up * (.30 + .02 * i)), a.p, go), cam_, now_), r: this.size(i), q: k.qmix(Q, a.q, go) }; },
       tube: function (v) { var a = v * (LINE.length - 1), i = Math.min(LINE.length - 2, Math.floor(a)), f = a - i, A = LINE[Math.max(0, i - 1)], b = LINE[i], c = LINE[i + 1], d = LINE[Math.min(LINE.length - 1, i + 2)];
-        var m = [0, 1].map(function (j) { return .5 * (2 * b[j] + (c[j] - A[j]) * f + (2 * A[j] - 5 * b[j] + 4 * c[j] - d[j]) * f * f + (3 * b[j] - A[j] - 3 * c[j] + d[j]) * f * f * f); }); return on(m[0], m[1], .17 * up * .68); }
+        var m = [0, 1].map(function (j) { return .5 * (2 * b[j] + (c[j] - A[j]) * f + (2 * A[j] - 5 * b[j] + 4 * c[j] - d[j]) * f * f + (3 * b[j] - A[j] - 3 * c[j] + d[j]) * f * f * f); }); return mix3(on(m[0], m[1], .17 * up * .68), worm(1, v, last), step(0, .95, deep)); }
     });
   };
 
