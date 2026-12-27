@@ -410,9 +410,10 @@ var o_ = { lens: cam.L, rot: spin([rnd(i) - .5, 1, rnd(i + 8) - .5], t * (.10 + 
   SCENES.app = function () {
     var WIDE = .719, HIGH = 1.5, THICK = .0875, EDGE = .020, ROUND = .125, HW = WIDE / 2 - .034, HH = HIGH / 2 - .034, PX = 2 * HW / 900;
     var shot = {}; ["order-1", "order-3", "order-5", "track", "ticket", "van", "burger-0", "burger-1", "burger-2"].forEach(function (n) { shot[n] = k.picture(img + "mac-" + n + ".webp"); });
-    var tall = innerWidth < innerHeight, truck = film("mac-film/" + (tall ? "tall" : "wide"), 74), FILM = tall ? [720, 1280] : [1440, 900], wall = k.picture(img + "mac-wall" + (tall ? "-tall" : "") + ".webp"), WALL = tall ? [1188, 2574] : [3200, 1800];
+    var tall = innerWidth < innerHeight, truck = film("mac-film/" + (tall ? "tall" : "wide"), 74), FILM = tall ? [720, 1280] : [1440, 900], wall = k.picture(img + "mac-wall" + (tall ? "-tall" : "") + ".webp", gl.MIRRORED_REPEAT), WALL = tall ? [1188, 2574] : [3200, 1800];
     var plate = k.prog(FULL, "in vec2 S;uniform sampler2D map;uniform vec2 share,at;out vec4 o;void main(){o=vec4(texture(map,at+(S-.5)*share).rgb,1);}");
-    function show(map, size, at, zoom) { var c = covers(size[0], size[1]), v = [c[0] / zoom, c[1] / zoom]; gl.disable(gl.DEPTH_TEST); plate({ map: map, share: v, at: at.map(function (x, i) { return Math.max(v[i] / 2, Math.min(1 - v[i] / 2, x)); }) }); k.full.draw(); }
+    function show(map, size, at, zoom, past) {   // past: may show more wall below the picture, mirrored
+       var c = covers(size[0], size[1]), v = [c[0] / zoom, c[1] / zoom]; gl.disable(gl.DEPTH_TEST); plate({ map: map, share: v, at: at.map(function (x, i) { return Math.max(v[i] / 2, Math.min(1 - v[i] / 2 + (past && i ? .2 : 0), x)); }) }); k.full.draw(); }
     var body = shell(WIDE, HIGH, THICK, ROUND, EDGE), glass = cap(WIDE, HIGH, ROUND, EDGE, THICK / 2);
     var keys = [[1, .150, .200], [1, -.235, .150], [-1, .390, .070], [-1, .265, .125], [-1, .110, .125]].map(function (b) { var put = function (p) { return [b[0] * (WIDE / 2 + p[2] + .001), p[1] + b[1], p[0]]; }; return [shell(.036, b[2], .012, .018, .004, put), cap(.036, b[2], .018, .004, .006, put), b[0]]; });
     var STUDIO = "uniform vec3 wall;uniform float sweep;float box(vec3 d,vec3 L,vec3 R,vec2 e,float s){float c=dot(d,L);if(c<=.02)return 0.;R=normalize(R-L*dot(R,L));vec3 U=cross(L,R);vec2 q=abs(vec2(dot(d,R),dot(d,U))/c)-e;return 1.-smoothstep(-s,s,max(q.x,q.y));}" +
@@ -453,15 +454,16 @@ var o_ = { lens: cam.L, rot: spin([rnd(i) - .5, 1, rnd(i + 8) - .5], t * (.10 + 
       if (leave > 0) {
         var b1 = tall ? step(.915, .93, p) : step(.885, .905, p), b2 = step(tall ? .94 : .92, tall ? .955 : .94, p), out = step(tall ? .962 : .945, .985, p);
         var spots = tall ? [[.5, .345], [.279, .673], [.721, .669]] : [[.300, .5], [.625, .5], [.80, .5]];
-        var on = mix3(mix3(spots[0].concat(0), spots[1].concat(0), b1), spots[2].concat(0), b2); on = mix3(on, [tall ? .5 : .535, tall ? .6 : .5, 0], out);
-var zoom = tall ? mix(1.09, 1.85, step(.88, .905, p) * (1 - out)) : mix(mix(1.70, 1.56, leave), 1, out);
-        if (tall) on = mix3([.5, .6, 0], on, step(.88, .905, p) * (1 - out));
-        show(wall, WALL, on.slice(0, 2), zoom);
+        var on = mix3(mix3(spots[0].concat(0), spots[1].concat(0), b1), spots[2].concat(0), b2); var part = covers(WALL[0], WALL[1])[1], all = tall ? [.5, .255 + part * (.5 - 24 / s.h), 0] : [.535, .5, 0];   // on a phone the three hang 24 pixels from the top, clear of the words
+        on = mix3(on, all, out);
+var zoom = tall ? mix(1, 1.85, step(.88, .905, p) * (1 - out)) : mix(mix(1.70, 1.56, leave), 1, out);
+        if (tall) on = mix3(all, on, step(.88, .905, p) * (1 - out));
+        show(wall, WALL, on.slice(0, 2), zoom, tall);
       }
 
       // ── the app: find the truck, reserve, pick up ──
       if (come > 0 && leave < 1) {
-        var share = s.tall ? .70 : .86, z = .75 * lens[1] / share, X = s.tall ? 0 : .22, Y = (s.tall ? .20 : 0) - (1 - come) * 2.4 - leave * 2.5 + Math.sin(t * .8) * .006, order = step(.52, .57, p), done = step(.665, .715, p);
+        var share = s.tall ? .64 : .86, z = .75 * lens[1] / share, X = s.tall ? 0 : .22, Y = (s.tall ? 1 - 48 / s.h - share * 1.02 : 0) - (1 - come) * 2.4 - leave * 2.5 + Math.sin(t * .8) * .006, order = step(.52, .57, p), done = step(.665, .715, p);
         var rot = qmul(spin([0, 0, 1], mix(.10, .015, come)), qmul(spin([1, 0, 0], mix(-.5, .05, come) + now[1] * .10), spin([0, 1, 0], mix(.5, -.28, come) + .22 * step(.46, .70, p) + now[0] * .20 + Math.sin(t * .6) * .02))), move = [X * z / lens[0], Y * z / lens[1], -z];
         gl.disable(gl.DEPTH_TEST);
         if (come >= 1 && leave <= 0) { ground({ wall: TEAL, r: [s.W, s.H], at: [X, Y], size: [share * .47, share * .96], a: -.015, dark: .26 }); k.full.draw(); }
