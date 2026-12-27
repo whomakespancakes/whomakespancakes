@@ -1,5 +1,4 @@
 // Scenes made of the work's own pictures, moved by scrolling (no canvas). Without the motion they stand as a plain row of pictures.
-//   mac    Mini Mac: the app on a phone
 //   visit  Follow Receipt: scan, choose, and the receipt comes out
 (function () {
   "use strict";
@@ -8,22 +7,6 @@
   function step(a, b, v) { v = clamp((v - a) / (b - a)); return v * v * (3 - 2 * v); }
   function mix(a, b, t) { return a + (b - a) * t; }
   var SCENES = {
-    mac: function (q) {
-      var phone = q(".r-phone"), app = q(".r-app"), row = q(".r-row"), hand = [0, 0], now = [0, 0];
-      var ROW = 1208 / 900, RH = 316 / 900;   // where the Mini Mac row stands on the app screen, in screen widths
-      q("").addEventListener("pointermove", function (e) { if (e.pointerType === "mouse") hand = [e.clientX / innerWidth - .5, e.clientY / innerHeight - .5]; }, { passive: true });
-      return function (p, w, h, t) {
-        p *= .40;
-        now[0] += (hand[0] - now[0]) * .07; now[1] += (hand[1] - now[1]) * .07;
-        var tall = w < h, pw = tall ? Math.min(w * .58, h * .29) : Math.min(h * .40, w * .30), sw = pw * .93, sh = sw * 2.02, max = sw * 1949 / 900 - sh, want = sw * ROW - sh * .42;
-        // the phone comes up, its page scrolls down to the Mini Mac, and that row steps out of the screen
-        var come = step(-.04, .09, p), roll = step(.10, .24, p), lift = step(.25, .33, p), y = Math.min(max, want) * roll;
-        phone.style.width = pw + "px"; phone.style.height = sh + pw * .07 + "px";
-        phone.style.transform = "translate(-50%,-50%) translate3d(" + (tall ? 0 : w * .10) + "px," + (tall ? -h * .09 : 0) + "px,0) translateY(" + ((1 - come) * h * .75) + "px) rotateX(" + (mix(38, 6, come) - now[1] * 14) + "deg) rotateY(" + (mix(-34, -20, step(0, .24, p)) + lift * 6 + Math.sin(t * .7) * 1.5 + now[0] * 22) + "deg) rotateZ(" + mix(8, 2, come) + "deg)";
-        app.style.transform = "translateY(" + -y + "px)";
-        row.style.top = pw * .035 + sw * ROW - y + "px"; row.style.transform = "translateZ(" + lift * pw * .42 + "px) scale(" + (1 + lift * .10) + ")"; row.style.opacity = step(.22, .235, p) ; row.style.boxShadow = "0 " + lift * 40 + "px " + lift * 60 + "px rgba(10,60,50," + lift * .35 + ")"; row.style.height = sw * RH + "px";
-      };
-    },
     visit: function (q) {
       var pics = [].slice.call(q("").querySelectorAll(".r-photo")), paper = q(".r-paper"), slot = q(".r-slot");
       return function (p, w, h) {

@@ -1558,11 +1558,6 @@ body.dark.work-page { --soft: color-mix(in srgb, var(--on) 86%, var(--wall)); --
 .w-mini-mac { --wall: #d62c27; --on: #fff; }
 .cine .w-mini-mac .fold { height: 820vh; } .cine .w-mini-mac .fold-stage .poster { inset: auto; object-fit: fill; }
 .work-page.w-mini-mac .project > .fold { margin-bottom: 0; }
-.cine .r-mac .reel-stage { background: #5fc1b0; }
-.cine .r-phone { position: absolute; z-index: 1; left: 50%; top: 50%; transform-style: preserve-3d; }
-.cine .r-screen { position: absolute; inset: 0; overflow: hidden; border: solid #141414; border-radius: 13% / 6.6%; background: #fff; box-shadow: 0 0 0 1px #4a4a4a, 0 3rem 5rem rgba(10, 60, 50, .35); }
-.cine .r-screen { border-width: calc(var(--rim, 1) * .5rem); } .cine .r-app { will-change: transform; }
-.cine .reel .r-row { display: block; position: absolute; left: 3.5%; width: 93%; border-radius: .3rem; overflow: hidden; } .cine .r-row img { width: 100%; height: 100%; }
 .w-mini-mac .things { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1.5rem; } .w-mini-mac .things .shot { grid-column: span 2; margin: 0; } .w-mini-mac .things .wide { grid-column: span 3; }
 .w-mini-mac .things img { display: block; width: 100%; height: auto; aspect-ratio: 5 / 4; object-fit: cover; }
 .w-mini-mac .burger { position: relative; width: 100%; height: min(44rem, 80svh); background: #d52b25; } .w-mini-mac .burger canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; } .w-mini-mac .burger p { position: absolute; left: 0; right: 0; bottom: 1.25rem; margin: 0; text-align: center; pointer-events: none; }
@@ -1586,10 +1581,11 @@ body.dark.work-page { --soft: color-mix(in srgb, var(--on) 86%, var(--wall)); --
 .cine .w-floating-between-realities .fold { height: 1000vh; } .cine .w-floating-between-realities .lid .project-title { max-width: 5em; } .cine .w-floating-between-realities .cine-say { color: #fff; }
 html:not(.cine) .work-page .project > .reel { margin-top: var(--group); } .work-page .project .burger p { max-width: none; }
 .cine .w-floating-between-realities .cine-say { text-shadow: 0 0 1rem rgba(40, 10, 90, .55); }
-html:not(.cine) .r-mac .r-phone { width: min(100%, 22rem); }
 .w-mini-mac .things img[src*="sticker"] { object-fit: contain; background: linear-gradient(90deg, #eeeeee, #f3f3f3 50%, #f8f8f8); }
 .cine .plain-only { display: none; }
 .cine .w-follow-receipt .fold[data-scene="follow"] { height: 720vh; } .cine .w-follow-receipt .cine-say.ask { width: min(32rem, 42vw); } .cine-say.ask b { font-size: clamp(2.8rem, 6vw, 5.6rem); margin-bottom: 1.2rem; }
 .ask-tap { display: block; min-height: 3.2rem; margin-top: 1.6rem; padding: 0 1.8rem; border: 0; background: #1d8a3a; color: #fff; font: inherit; font-size: 1.15rem; cursor: pointer; pointer-events: auto; transform: scale(calc(1 - .12 * var(--tap, 0))); box-shadow: 0 0 0 calc(var(--tap, 0) * 1.1rem) rgba(29, 138, 58, .22); } .ask-tap.on { background: #141414; }
 @media (max-width: 760px) { .cine .w-follow-receipt .fold[data-scene="follow"] { height: 600vh; } .cine .w-follow-receipt .cine-say.ask { width: auto; bottom: calc(var(--bar) + 6rem); } .cine-say.ask b { font-size: 2.9rem; margin-bottom: .8rem; } }
 @media (max-width: 760px) { .cine .w-follow-receipt .cine-say.ask.top { top: 5.5rem; bottom: auto; min-height: 0; } }
+.cine .w-mini-mac .fold[data-scene="phone"] { height: 860vh; background: #120507; } .work-page.w-mini-mac .project > .fold[data-scene="phone"] { margin-bottom: var(--part); } .cine .w-mini-mac [data-scene="phone"] .cine-say { color: #141414; } .cine .w-mini-mac [data-scene="phone"] .cine-tag { display: none; }
+html:not(.cine) .w-mini-mac .fold[data-scene="phone"] img { width: min(100% - 2 * var(--edge), 22rem); height: auto; margin: var(--group) auto; }
