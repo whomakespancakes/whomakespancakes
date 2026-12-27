@@ -62,8 +62,9 @@
       if (!s.name) return;
       if (!s.frame && s.el !== scenes[0]) { s.letters.forEach(function (l) { l.wide = l.offsetWidth; }); return; }
       s.name.style.fontSize = "100px";
-      var r = Math.min(W * .93 / s.name.offsetWidth, (F.y - (tall ? 20 : H * .05)) / (s.name.offsetHeight * .80));
-      s.name.style.fontSize = 100 * r + "px"; s.name.style.left = (W - s.name.offsetWidth) / 2 + "px"; s.name.style.top = F.y - s.name.offsetHeight * (tall ? .98 : /[gjpqy]/.test(s.name.textContent) ? 1.09 : .90) + "px";
+      var gap = tall ? 12 : H * .032, foot = .07;   // every name stands the same small step above its picture; foot: what its box has below the letters, in ems
+      var r = Math.min(W * .93 / s.name.offsetWidth, (F.y - gap - (tall ? 20 : H * .035)) / (s.name.offsetHeight - foot * 100));
+      s.name.style.fontSize = 100 * r + "px"; s.name.style.left = (W - s.name.offsetWidth) / 2 + "px"; s.name.style.top = F.y - gap - s.name.offsetHeight + foot * 100 * r + "px";
       s.letters.forEach(function (l) { l.wide = l.offsetWidth; });
     });
     cards = [].slice.call(track.children); R = cards[0].offsetWidth * (tall ? 2.6 : 2); step = 2 * Math.atan(cards[0].offsetWidth * 1.035 / 2 / R);
