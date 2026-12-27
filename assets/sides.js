@@ -38,7 +38,7 @@
     "urban-reflections": { work: "Urban Reflections", name: "Triangle kimbap", does: "day", ask: "Move through the day", color: "#2f7d55",
       closed: [["side-kimbap-0", 1.15, 0, -0.1, [0.04, 0.06, 0.62]]],
       open: [["side-kimbap-1", 1.15, 0, -0.06, [0.04, 0.06, 0.8]]] },
-    "mini-mac": { work: "Mini Mac", name: "Mini burger", does: "open", ask: "", color: "#e58a2e",
+    "mini-mac": { work: "Mini Mac", name: "Mini burger", inPlace: true, does: "open", ask: "", color: "#e58a2e",
       closed: [["side-burger-0", 1.32, 0, -0.05, [0.05, -0.05, 0.78]]],
       open: [["side-burger-1", 1.32, 0, -0.05, [0.05, -0.05, 0.78]]] },
     "tarot-card": { work: "Tarot Card", name: "Fortune cookie", does: "video", ask: "Pick a card", color: "#e0a94a",
