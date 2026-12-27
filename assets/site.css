@@ -1610,3 +1610,30 @@ html:not(.cine) .w-mini-mac .ads-plain { margin-top: var(--group); }
 @media (max-width: 760px) {
   .w-mini-mac .things { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; } .w-mini-mac .things .shot, .w-mini-mac .things .wide { grid-column: span 1; }
 }
+
+/* ───────── ABOUT: photo in batter, and a stack that grows as you scroll (assets/about.js) ───────── */
+.about-pic { grid-column: 2; grid-row: 1; position: relative; width: min(21.5rem, 100% - 2rem); }
+.about-page .about-pic .about-photo { width: 100%; }
+.about-pic canvas { display: none; position: absolute; width: 150%; height: 128%; left: -25%; top: -14%; }
+.in-batter canvas { display: block; } .in-batter .about-photo { visibility: hidden; }
+.mk { background: #f4c04e; color: #8a3a10; }
+.mk-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); align-items: center; gap: 2rem; padding: 5rem var(--edge); overflow: hidden; }
+.mk-card h2 { margin: 0 0 1.8rem; font: 400 clamp(2.8rem, 5vw, 5rem)/.95 var(--display); }
+.mk-steps { list-style: none; margin: 0; padding: 0; max-width: 30rem; } .mk-steps h3 { margin: 0; font: 400 1.9rem/1.1 var(--display); }
+.mk-steps button { padding: .3rem 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.mk-body p { margin: 0; padding: .1rem 0 .9rem; font-size: var(--read); line-height: 1.5; letter-spacing: .01em; } .mk-body .why-link { margin: 0 0 1rem; background: #8a3a10; }
+.mk-flavors { list-style: none; margin: 0; padding: .1rem 0 .7rem; } .mk-flavors a { display: grid; grid-template-columns: 2.6rem max-content 1fr; align-items: center; gap: .7rem; padding: .15rem 0; color: inherit; font-size: var(--read); } .mk-flavors img { width: 2.6rem; height: 2.6rem; } .mk-flavors b { font-weight: 500; text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: 1px; } .mk-flavors span { opacity: .85; }
+.mk-dish img { display: block; width: min(100%, 30rem); height: auto; margin: auto; border-radius: 1.5rem; } .mk-dish canvas { display: none; }
+.cook { height: 520vh; } .cook .mk-stage { position: sticky; top: 0; height: 100vh; height: 100svh; grid-template-rows: minmax(0, 1fr); padding-block: 0; } @media (min-width: 761px) { .cook .mk-card { align-self: start; margin-top: max(5vh, calc(50vh - 17.5rem)); } .about-page.shop .about { padding-top: 14.5rem; } }
+.cook .mk-dish { position: relative; height: 100%; } .cook .mk-dish img { display: none; } .cook .mk-dish canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; touch-action: pan-y; }
+.cook .mk-steps button { cursor: pointer; } .cook .mk-steps > li { opacity: .42; transition: opacity 300ms; } .cook .mk-steps > .on, .cook .mk-steps > .done, .cook .mk-steps > li:hover { opacity: 1; }
+.cook .mk-body { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows 420ms cubic-bezier(.3,.8,.3,1), visibility 0s 420ms; } .cook .mk-body > div { overflow: hidden; min-height: 0; } .cook .on .mk-body { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows 420ms cubic-bezier(.3,.8,.3,1), visibility 0s; }
+.cook .mk-flavors a { opacity: .3; transition: opacity 260ms; } .cook .mk-flavors .in { opacity: 1; }
+@media (max-width: 760px) {
+  .about-pic { grid-column: 1; grid-row: auto; width: min(17rem, 70vw); margin: .8rem 0 1.2rem; } .about-pic canvas { width: 122%; left: -9%; height: 114%; top: -7%; }
+  .mk-stage { grid-template-columns: minmax(0, 1fr); padding: 3rem 1rem; }
+  .cook .mk-stage { grid-template-rows: auto minmax(0, 1fr); gap: 0; padding: 1.4rem 1rem 0; } .cook .mk-card { min-height: 21rem; } .mk-card h2 { margin-bottom: .9rem; font-size: 2.8rem; }
+  .cook .mk-steps { position: relative; } .cook .mk-steps > li { position: absolute; inset: 0 0 auto; opacity: 0; visibility: hidden; } .cook .mk-steps > .done { opacity: 0; } .cook .mk-steps > .on { opacity: 1; visibility: visible; } .cook .mk-body { transition: none; } .cook .mk-dish { margin-inline: -1rem; }
+}
+.mk-steps > li:last-child { margin-top: 1.1rem; } .cook .mk-steps > li:last-child:not(.on) { opacity: 0; visibility: hidden; }   /* a question back to the visitor, not one of the layers */
+@media (max-width: 760px) { .cook .mk-steps > li:last-child { margin-top: 0; } }
