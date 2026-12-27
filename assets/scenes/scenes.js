@@ -268,7 +268,7 @@
       BALLS.forEach(function (b, i) {
         var from = paper && paper.ball(i), end = cam.dot(b[0], b[1], b[3] * M), r = b[2] * b[3] * M / F, f = fly(end, from ? from.p : cam.at(b[tall ? 6 : 4], b[tall ? 7 : 5], b[8] * M * (tall ? 1.7 : 1.25)), i);
         if (from) r = mix(from.r, r, f.e);
-        paint({ lens: cam.L, big: r, rot: spin([.3, 1, .2], t * .1), move: f.p, hi: mix3(hex(from ? "#ffb3c4" : "#ff8fa0"), hex("#ff8a14"), night), lo: mix3(hex("#f0264a"), hex(i > 2 ? "#c23a4e" : "#a03a12"), night), ring: [0, 0, 0], sun: sun, rings: 0, rim: mix(.10, .02, night), alpha: seen, glow: 0, seed: i * 2.3 }); ball.draw();
+        paint({ lens: cam.L, big: r, rot: spin([.3, 1, .2], t * .1), move: f.p, hi: mix3(hex(from ? "#ffc84a" : "#ff8fa0"), hex("#ff8a14"), night), lo: mix3(hex(from ? "#ff7a10" : "#f0264a"), hex(i > 2 ? "#c23a4e" : "#a03a12"), night), ring: [0, 0, 0], sun: sun, rings: 0, rim: mix(.10, .02, night), alpha: seen, glow: 0, seed: i * 2.3 }); ball.draw();
       });
       HOOPS.forEach(function (h, i) {
         var d = ends[i], a = rnd(i + 70), b = rnd(i + 90), sx = tall ? a * 2.2 - 1.1 : mix(-.05, 1.15, a), sy = tall ? mix(-.95, .12, b) : mix(-1, .62, b); if (!tall && sx < .4 && sy > -.1) sy -= .7;
@@ -333,6 +333,13 @@
       });
     }, cam, 9, 10, .24, .5);
 
+    // The hand is a draft: the slips it passes lift from the wall.
+    var GUST = HANG.map(function () { return 0; }), hand = [9, 9], was = [9, 9], wind = 0, then = 0;
+    stage.addEventListener("pointermove", function (e) { var r = stage.getBoundingClientRect(); hand = [(e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2]; }, { passive: true });
+    function draft(i, m, dt) {
+      var z = -m[2], x = (cam.L[0] * m[0] / z - cam.L[2] - hand[0]) * cw / ch, y = cam.L[1] * m[1] / z - cam.L[3] - hand[1], g = Math.max(0, 1 - Math.hypot(x, y) / .42);
+      GUST[i] += (Math.sqrt(g) * wind - GUST[i]) * (1 - Math.exp(-dt * (Math.sqrt(g) * wind > GUST[i] ? 14 : 2.2))); return GUST[i];
+    }
     // First the question, while the printer waits. The tap on FOLLOW starts it.
     var ASKED = .36, tap = el.querySelector("[data-tap]");
     if (tap) tap.onclick = function () { scrollTo({ top: el.getBoundingClientRect().top + scrollY + .53 * (el.offsetHeight - stage.offsetHeight), behavior: "smooth" }); };
@@ -343,7 +350,7 @@
       // the camera stands close to the wall, then steps back to where the photograph was taken
       var near = sf * (tall ? .62 : .95) / cw, mid = [-.0, -(HIGH / 2 - .62 * HIGH), 0], T0 = [-mid[0] + cam.at(0, 0, near)[0], mid[1] * -1 - .0 + cam.at(0, 0, near)[1], -near];
       var z = -Math.exp(mix(Math.log(near), Math.log(-END.t[2]), pull)), at = clamp((-z - near) / (-END.t[2] - near)), T = mix3(T0, END.t, at), Q = qmix([0, 0, 0, 1], END.q, step(.1, 1, pull)); T[2] = z;
-      var paperTone = mix3([1, 1, 1], [.86, .865, .89], step(.3, 1, pull));
+      var paperTone = mix3([1, 1, 1], [.86, .865, .89], step(.3, 1, pull)), moved = Math.min(1, Math.hypot(hand[0] - was[0], hand[1] - was[1]) * 9); dt_ = Math.min(.05, Math.max(.001, t - then)); then = t; was = hand; wind = Math.max(wind * Math.exp(-3 * dt_), moved);
       back(cam, wall, step(.62, .84, p) * 1.1, 1 + .3 * (1 - pull));
       gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       gl.depthMask(false); plate({ lens: cam.L, rot: Q, move: T, big: [1, HIGH], map: words, wall: wall, tint: [.775, .785, .825], k: words.ready ? step(.50, .72, p) : 0, slot: 0, ratio: 1 }); card.draw(); gl.depthMask(true);
@@ -356,6 +363,7 @@
         if (my) { s = [slot[0], slot[1] + LONG * (1 - out), slot[2]]; q0 = spin([1, 0, 0], .0); bend = mix(.55 + .08 * Math.sin(t * 1.2), .3, e); cut = e > 0 ? 99 : slot[1]; }
         else { s = cam.at((rnd(i + 20) * 2 - 1) * 1.1, 1.5 + rnd(i + 30) * .7, near * (.28 + .3 * rnd(i + 50))); q0 = qmul(spin([rnd(i) - .5, rnd(i + 1) - .5, rnd(i + 2) - .5], 2.2 + rnd(i + 3) * 3), [0, 0, 0, 1]); }
         var m = mix3(s, end.p, e), q = qmix(q0, end.q, my ? step(.0, .9, e) : e); if (my) { m[0] += Math.sin(Math.PI * e) * -.01; q = qmul(q, spin([1, 0, 0], Math.sin(Math.PI * e) * .5)); } else m[2] += Math.sin(Math.PI * e) * near * .12;
+        var lift_ = draft(i, m, dt_); if (lift_ > .002) { bend += lift_ * (1.5 + .35 * Math.sin(t * 13 + i * 2)); q = qmul(q, qmul(spin([0, 0, 1], lift_ * Math.sin(t * 8 + i) * .16), spin([1, 0, 0], -lift_ * .35))); }
         var v = { lens: cam.L, rot: q, move: m, big: [WIDE, LONG], bend: bend, lift: 0, map: maps[h[3]], cut: cut, shade: 0, tint: paperTone };
         if (e > .55) { v.shade = .34 * step(.55, 1, e); v.move = add(m, turn(Q, [.004, -.004, -.0008])); gl.depthMask(false); paper(v); slip.draw(); gl.depthMask(true); v.shade = 0; v.move = m; }
         paper(v); slip.draw();
