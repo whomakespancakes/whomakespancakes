@@ -21,8 +21,8 @@
     "float map(vec3 p){ return max(whole(p), -bite(p)); }" +
     "vec3 skin(vec3 p){ float t = top(p), k = patty(p), l = low(p), c = cheese(p), e = leaf(p), o = seeds(p), m = min(min(min(t, k), min(l, c)), min(e, o)); float in_ = smoothstep(.012, .05, -m);" +
     " float g = fract(sin(dot(floor(p*46.), vec3(12.9, 78.2, 37.7)))*43758.5);" +
-    " if (m == o) return vec3(1., .8, .5); if (m == c) return vec3(.97, .72, .1); if (m == e) { float u = sin(p.x*19. + sin(p.z*23.))*sin(p.z*17. + 2.)*sin(p.y*15. + p.x*7.); return u > .82 ? vec3(.72, .16, .08) : mix(vec3(.36, .60, .13), vec3(.62, .80, .27), smoothstep(-.5, .5, u)); }" +
-    " if (m == k) return mix(vec3(.33, .045, .085), vec3(.5, .2, .16) + g*.09, in_); return mix(vec3(.93, .42, .11), vec3(1., .86, .62) - g*.07, in_); }" +
+    " if (m == o) return vec3(.92, .72, .44); if (m == c) return vec3(.84, .53, .12); if (m == e) { float u = sin(p.x*19. + sin(p.z*23.))*sin(p.z*17. + 2.)*sin(p.y*15. + p.x*7.); return u > .82 ? vec3(.72, .16, .08) : mix(vec3(.28, .46, .10), vec3(.48, .64, .20), smoothstep(-.5, .5, u)); }" +
+    " if (m == k) return mix(vec3(.25, .115, .065), vec3(.5, .2, .16) + g*.09, in_); return mix(m == t ? mix(vec3(.66, .38, .18), vec3(.50, .245, .10), smoothstep(.2, .62, p.y)) : vec3(.60, .335, .155), vec3(1., .86, .62) - g*.07, in_); }" +
     "void main(){ vec2 q = (gl_FragCoord.xy*2. - r)/min(r.x, r.y); q.y += .03; float ca = cos(a.x), sa = sin(a.x), cb = cos(a.y), sb = sin(a.y); M = mat3(ca, 0., -sa, 0., 1., 0., sa, 0., ca)*mat3(1., 0., 0., 0., cb, sb, 0., -sb, cb);" +
     " float z = 1./s; vec3 o = M*vec3(0., 0., 6.5), d = M*normalize(vec3(q*z, -4.75)); o.y -= j; vec3 col = vec3(.835, .17, .145) - .1*dot(q, q)*.5;" +
     " float B = dot(o, d), C = dot(o, o) - 2.1, D = B*B - C, t = 0.; bool hit = false; vec3 p;" +

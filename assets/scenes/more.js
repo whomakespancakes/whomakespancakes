@@ -1,14 +1,8 @@
 // More scenes told by scrolling, for the side works. The tools come from scenes.js, which must be loaded after this file.
 //   endless  Follow Receipt: every question of the unfollow screens, on one receipt that never stops
-//   walk     The Paradox of Change: into the room, past the nets, up to the cocoon
-//   shapes   The Paradox of Change: the eight drawn shapes turn into each other, and into the real one
-//   shatter  Floating Between Realities: closer to the screen, until the dream breaks
 //   rise     Floating Between Realities: the drawings stand up from the paper
 //   burger   Mini Mac: the burger comes apart in the air and becomes the poster
 //   app      Mini Mac: the burger, the app that sells it, and the launch ads
-//   cards    Tarot Card: the deck opens, one card turns, and its picture gains depth
-//   eye      Be The Creator: the eye follows, then closes
-//   chain    one thing turns into the next work's thing
 window.SideScenes = function (SCENES, k) {
   "use strict";
   var gl = k.gl, step = k.step, mix = k.mix, mix3 = k.mix3, hex = k.hex, rnd = k.rnd, spin = k.spin, qmul = k.qmul, turn = k.turn, add = k.add, clamp = k.clamp, VIEW = k.VIEW, FULL = k.FULL;
@@ -150,97 +144,6 @@ window.SideScenes = function (SCENES, k) {
       var v = { lens: cam.L, rot: Q, move: T, map: tape, out_: out / LONG, start: more / LONG, dark: 0 }; paper(v); strip.draw();
       gl.disable(gl.DEPTH_TEST); plate({ lens: cam.L, rot: Q, move: add(T, turn(Q, [0, -.04, .02])), big: [1.5, .3], a: 1 }); box.draw();
     }, cam, 9, 10, .5, .5);
-  };
-
-  // ───────── The Paradox of Change: walk in ─────────
-  SCENES.walk = function () {
-    // picture, size, the cocoon's place in it and its height
-    var SHOT = [["paradox-wide", 1800, 1200, .605, .53, .40], ["paradox-through", 1800, 1200, .485, .50, .56], ["paradox-close", 1007, 1076, .49, .49, .79]];
-    var maps = SHOT.map(function (s) { return k.picture(img + s[0] + ".webp"); });
-    var P = k.prog(FULL, "in vec2 S;uniform sampler2D a,b;uniform vec4 fa,fb;uniform vec2 ea,eb,sway;uniform vec2 pa,pb;uniform float za,zb,m,net;out vec4 o;" +
-      // the blue nets are near, the room is far: near things grow faster as you walk
-      "float close(sampler2D t,vec2 u){vec3 c=textureLod(t,u,5.5).rgb;return smoothstep(.30,.95,c.g*1.4+c.b*.35);}" +
-      "vec3 view(sampler2D t,vec4 f,vec2 e,vec2 at,float z){vec2 u=e+(S-at)*f.xy;vec2 q=e+(u-e)/z;for(int i=0;i<4;i++){float d=close(t,q);q=e+(u-e)/(z*(1.+d*(z-1.)*.40))+sway*(.25+d)*.02;}return texture(t,q).rgb;}" +
-      "float mesh(vec2 p,float w){vec2 g=vec2(p.x+p.y,p.x-p.y);vec2 f=fwidth(g);vec2 l=1.-smoothstep(vec2(w),vec2(w)+f*1.3,abs(fract(g)-.5)*2.*.5);return max(l.x,l.y);}" +
-      "void main(){vec3 A=view(a,fa,ea,pa,za),B=view(b,fb,eb,pb,zb);vec3 c=mix(A,B,m);" +
-      // a net you walk through while one place turns into the next
-      "if(net>0.&&net<1.){float g=exp(net*3.2);vec2 p=(S-.5)*vec2(1.6,1.)/g;p.y+=.12*sin(p.x*7.+net*2.)+.05*sin(p.x*17.);float hang=smoothstep(.30,.16,abs(p.y+.02+.5*p.x*p.x));float l=mesh(p*vec2(44.,56.),.022)*hang*sin(3.1416*net);c=mix(c,vec3(.55,.52,1.),l*.6);}" +
-      "o=vec4(c,1);}");
-    function fit(i) { var s = SHOT[i], c = covers(s[1], s[2]), e = [s[3], s[4]]; return [c[0], c[1], clampTo(s[3], c[0]), clampTo(s[4], c[1])]; }
-    function clampTo(c, share) { return Math.max(share / 2, Math.min(1 - share / 2, c)); }
-    k.play(function (p, t) {
-      var n = SHOT.length - 1, x = clamp((p - .02) / .90) * n, i = Math.min(n - 1, Math.floor(x)), f = x - i, m = step(.45, .85, f), A = SHOT[i], B = SHOT[i + 1], fa = fit(i), fb = fit(i + 1);
-      // walk until the cocoon is as large, and stands where it does, in the next place
-      var spot = function (s, f) { return [(s[3] - f[2]) / f[0] + .5, (s[4] - f[3]) / f[1] + .5]; }, sa = spot(A, fa), sb = spot(B, fb), same = Math.max(1.2, (B[5] / fb[1]) / (A[5] / fa[1])), za = Math.exp(Math.log(same) * Math.pow(Math.min(1, f / .85), 1.4)), go = step(0, .85, f), at = [mix(sa[0], sb[0], go), mix(sa[1], sb[1], go)];
-      gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
-      P({ a: maps[i], b: maps[i + 1], fa: fa, fb: fb, ea: A.slice(3, 5), eb: B.slice(3, 5), pa: at, pb: sb, za: za, zb: 1 + .10 * step(.92, 1, p), m: m, net: f, sway: [Math.sin(t * .5), Math.cos(t * .37) * .6] }); k.full.draw();
-    }, null, 9, 10, .5, .5);
-  };
-
-  // ───────── The Paradox of Change: eight shapes ─────────
-  SCENES.shapes = function () {
-    var cam = k.camera(1000, 503, 538, 1007, 1076, .5), wall = hex("#4326b8");
-    // ten points of each drawing: tip, right side down, bottom, left side up, and two inside
-    var D = [[136,28,180,150,231,210,230,388,140,365,36,308,116,180,111,124,132,108,188,273], [452,28,472,170,521,268,501,388,430,345,358,304,405,200,395,118,434,104,515,268], [732,28,815,198,837,265,830,388,735,350,656,302,669,200,667,105,715,140,830,266], [1034,28,1052,104,1140,237,1133,388,1040,352,965,306,978,200,979,104,1050,135,998,314], [116,414,165,535,194,551,197,745,140,773,62,720,41,645,104,457,175,558,182,645], [419,414,432,493,508,659,503,770,420,765,335,716,335,596,400,490,428,560,505,710], [721,414,732,490,840,652,827,767,720,765,619,724,610,580,675,491,723,478,769,714], [1019,414,1070,500,1136,574,1141,765,1060,765,918,700,967,620,961,496,1012,484,1113,673]].map(function (d) {
-      var x0 = 0, y0 = d[1], lo = 9e9, hi = -9e9, i; for (i = 0; i < 20; i += 2) { lo = Math.min(lo, d[i]); hi = Math.max(hi, d[i]); } x0 = (lo + hi) / 2;
-      var out = []; for (i = 0; i < 20; i += 2) out.push([(d[i] - x0) / 360, (d[i + 1] - y0) / 360]); return out;
-    });
-    var REAL = [496, 230, 560, 365, 668, 632, 660, 838, 520, 780, 374, 692, 388, 520, 389, 350, 467, 412, 655, 640], real = []; for (var i = 0; i < 20; i += 2) real.push([REAL[i], REAL[i + 1]]);
-    var EDGE = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 0], [7, 8], [8, 0], [8, 5], [8, 9], [9, 5], [9, 2]];
-    var FACE = [[0, 1, 8], [0, 8, 7], [1, 2, 8], [8, 2, 9], [8, 9, 5], [7, 8, 5], [7, 5, 6], [9, 2, 3], [9, 3, 4], [9, 4, 5]], TONE = [.93, .84, 1, .97, 1.03, .88, .82, .92, .86, .9], N = 14;
-    var lineF = [], j; for (j = 0; j < EDGE.length; j++) for (i = 0; i < N; i++) { var a = (j * (N + 1) + i) * 2; lineF.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); }
-    var lines = k.mesh(lineF, true), LP = new Float32Array(EDGE.length * (N + 1) * 6), LU = new Float32Array(EDGE.length * (N + 1) * 4), LN = new Float32Array(LP.length);
-    var faces = k.mesh(Array.from({ length: FACE.length * 3 }, function (x, i) { return i; }), true), FP = new Float32Array(FACE.length * 9), FU = new Float32Array(FACE.length * 6), FN = new Float32Array(FACE.length * 9);
-    var ink = k.prog("in vec3 pos;in vec2 uv;out vec2 U;uniform vec2 r;void main(){U=uv;gl_Position=vec4(pos.x/r.x*2.-1.,1.-pos.y/r.y*2.,0,1);}", "in vec2 U;uniform vec3 col;uniform float a,draw,flat_;out vec4 o;void main(){if(flat_<.5&&U.x>draw)discard;o=vec4(col*(flat_>.5?U.x:1.),a);}");
-    k.play(function (p, t, cam) {
-      var s = k.size(), n = D.length, x = clamp((p - .06) / .62) * (n - 1), i = Math.min(n - 2, Math.floor(x)), f = step(.18, .82, x - i), land = step(.70, .84, p), fill = step(.62, .82, p);
-      var big = Math.min(s.h * .74, s.w * (s.tall ? 1.02 : .6)), cx = s.w * .5, top = (s.h - big) / 2, fitX = -cam.fit[2] / cam.fit[0] * s.w, fitY = -cam.fit[3] / cam.fit[1] * s.h, sc = s.w / (cam.fit[0] * 1007);
-      var pts = D[i].map(function (q, j) {
-        var a = [cx + mix(q[0], D[i + 1][j][0], f) * big, top + mix(q[1], D[i + 1][j][1], f) * big], pull = 1 - land; a[0] += Math.sin(t * .8 + j * 1.9) * 3.5 * pull; a[1] += Math.cos(t * .7 + j * 2.3) * 3 * pull;
-        return [mix(a[0], fitX + real[j][0] * sc, land), mix(a[1], fitY + real[j][1] * sc, land)];
-      });
-      var mid = [0, 0]; pts.forEach(function (q) { mid[0] += q[0] / 10; mid[1] += q[1] / 10; });
-      var wide = (s.tall ? 1.5 : 1.9) * mix(1, .5, fill), sag = .13 * mix(1, .35, land);
-      EDGE.forEach(function (e, j) {   // every line hangs a little inward, like pulled cloth
-        var A = pts[e[0]], B = pts[e[1]], mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2, len = Math.hypot(B[0] - A[0], B[1] - A[1]), dx = mid[0] - mx, dy = mid[1] - my, dl = Math.hypot(dx, dy) || 1, c = [mx + dx / dl * len * sag * (j < 8 ? 1 : .5), my + dy / dl * len * sag * (j < 8 ? 1 : .5)];
-        for (var q = 0; q <= N; q++) { var u = q / N, v = 1 - u, X = v * v * A[0] + 2 * u * v * c[0] + u * u * B[0], Y = v * v * A[1] + 2 * u * v * c[1] + u * u * B[1], tx = v * (c[0] - A[0]) + u * (B[0] - c[0]), ty = v * (c[1] - A[1]) + u * (B[1] - c[1]), l = Math.hypot(tx, ty) || 1, o = (j * (N + 1) + q);
-          LP.set([X - ty / l * wide, Y + tx / l * wide, 0, X + ty / l * wide, Y - tx / l * wide, 0], o * 6); LU.set([u, 0, u, 1], o * 4); }
-      });
-      lines.set(LP, LN, LU);
-      FACE.forEach(function (F, j) { F.forEach(function (q, h) { FP.set([pts[q][0], pts[q][1], 0], j * 9 + h * 3); FU.set([mix(TONE[j], 1, land), 0], j * 6 + h * 2); }); }); faces.set(FP, FN, FU);
-      clear(mix3(wall, hex("#3d1186"), land)); gl.disable(gl.DEPTH_TEST); blend();
-      ink({ r: [s.w, s.h], col: hex("#ff4a1f"), a: fill * .97 + .03, draw: 1, flat_: 1 }); faces.draw();
-      ink({ r: [s.w, s.h], col: mix3(hex("#ff7a55"), hex("#d5300f"), fill), a: 1 - land * .8, draw: step(0, .08, p + .035), flat_: 0 }); lines.draw();
-    }, cam, .82, .93, .52, .47);
-  };
-
-  // ───────── Floating Between Realities: the dream breaks ─────────
-  SCENES.shatter = function () {
-    var room = k.picture(img + "floating-hero.webp"), dream = [2, 3, 4, 5, 6].map(function (n) { return k.picture(img + "floating-step-" + n + ".webp"); }), far = k.el.querySelector("[data-far]");
-    var P = k.prog(FULL, "in vec2 S;uniform sampler2D room,a,b;uniform vec4 box,scr;uniform float m,near_,glitch,crack,fall,t,asp;uniform vec3 wall;out vec4 o;" +
-      "float h(float n){return fract(sin(n*91.7)*4375.5);}vec2 h2(vec2 p){return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5);}" +
-      // what the iPad shows, with its signal coming apart
-      "vec3 show(vec2 u){float g=glitch;float row=floor(u.y*26.),beat=floor(t*7.);float k=step(1.-g*.55,h(row+beat*3.1));u.x+=(h(row*2.3+beat)-.5)*.28*g*k;vec2 bl=floor(u*vec2(14.,8.));if(h(bl.x*7.+bl.y*31.+beat)<g*.16)u=(bl+.5+(u*vec2(14.,8.)-bl-.5)*.25)/vec2(14.,8.);" +
-      "float s=.018*g;vec3 c;c.r=mix(texture(a,u+vec2(s,0)).r,texture(b,u+vec2(s,0)).r,m);c.g=mix(texture(a,u).g,texture(b,u).g,m);c.b=mix(texture(a,u-vec2(s,0)).b,texture(b,u-vec2(s,0)).b,m);return c*(1.-.10*g*step(.5,fract(u.y*150.)))*1.12;}" +
-      "vec3 world(vec2 v){vec2 u=box.xy+(v-.5)*box.zw;vec2 i=(u-scr.xy)/scr.zw+.5;float r=min(min(i.x,1.-i.x),min(i.y,1.-i.y));vec3 c=texture(room,u).rgb;if(r>-.06){float e=fwidth(r)+.004;c=mix(c,vec3(.03,.02,.05),smoothstep(-.06,-.06+e,r)*near_);vec2 q=(i-.5)*vec2(1.,1.)+.5;c=mix(c,show(clamp(q,0.,1.)),smoothstep(0.,e,r)*near_);}return c;}" +
-      "void main(){if(crack<=0.){o=vec4(world(S),1);return;}" +
-      // shards: small near the hit, large at the edges
-      "vec2 c=(S-.5)*vec2(asp,1.);float l=length(c);vec2 best=vec2(9.);vec2 id=vec2(0);float d1=9.,d2=9.;vec3 col=wall;float cover=0.;" +
-      "for(int pass=0;pass<1;pass++){vec2 g=c*3.4;vec2 n=floor(g);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 q=n+vec2(x,y);vec2 w=q+.15+.7*h2(q);float d=distance(g,w);if(d<d1){d2=d1;d1=d;id=q;best=w;}else if(d<d2)d2=d;}}" +
-      "float r=length(best/3.4),e=h(id.x*3.7+id.y*17.1+2.);float go=clamp(fall*1.9-r*.45-e*.35,0.,1.);float line=(1.-smoothstep(.0,.035,d2-d1))*step(l,crack*1.7)*crack;" +
-      // a shard that has let go turns, shrinks and drops; behind it is the page
-      "vec2 mid=best/3.4;vec2 v=c-mid;float grow=1.+go*go*2.4;float an=go*(e-.5)*2.4;v=mat2(cos(an),-sin(an),sin(an),cos(an))*v*grow;float inside=step(go,.001);" +
-      "vec2 at=(mid+v+vec2((e-.5)*.02*crack))/vec2(asp,1.)+.5;vec3 pic=world(clamp(at+ (h2(id)-.5)*.03*crack,0.,1.));pic*=1.+(e-.5)*.30*crack;float edge=d2-d1;float keep=1.-smoothstep(edge-.02,edge+.02,go*1.25);" +
-      "col=mix(wall,pic,keep);col=mix(col,vec3(.93,.86,1.),line*keep*.8);o=vec4(col,1);}");
-    k.play(function (p, t) {
-      var s = k.size(), W = 1800, H = 1173, c = covers(W, H), x = s.tall ? .42 : .5, start = [c[0] / 2 + (1 - c[0]) * x, .5], goal = [761 / W, 447 / H], sw = 66 / W, sh = 44 / H, asp = s.w / s.h;
-      var go = Math.pow(step(.02, .62, p), 1), fillX = Math.min(sw / c[0], sh / c[1]) * .985, zoom = Math.exp(Math.log(fillX) * go), at = step(0, .8, go);
-      var end = [goal[0], goal[1]], here = [mix(start[0], end[0], (1 - zoom) / (1 - fillX)), mix(start[1], end[1], (1 - zoom) / (1 - fillX))];
-      var n = clamp((p - .10) / .62) * (dream.length - 1), i = Math.min(dream.length - 2, Math.floor(n));
-      gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
-      P({ room: room, a: dream[i], b: dream[i + 1], m: step(.3, .7, n - i), box: [here[0], here[1], c[0] * zoom, c[1] * zoom], scr: [goal[0], goal[1], sw, sh], near_: step(.06, .3, p), glitch: step(.34, .72, p), crack: step(.68, .75, p), fall: step(.74, .98, p), t: t, asp: asp, wall: hex("#ff9a2e") }); k.full.draw();
-      if (far) { far.textContent = Math.round(100 * (1 - go)) + " cm"; far.style.opacity = 1 - step(.70, .76, p); }
-    }, null, 9, 10, .5, .5);
   };
 
   // ───────── Floating Between Realities: the drawings stand up ─────────
@@ -406,8 +309,8 @@ var o_ = { lens: cam.L, rot: spin([rnd(i) - .5, 1, rnd(i + 8) - .5], t * (.10 + 
       "float leaf(vec3 p){p=up(p,-.62,.7);float t=atan(p.z,p.x),l=length(p.xz),w=.5+.5*sin(t*5.+.6+.9*sin(t*2.));float R=.93+.17*w+.03*sin(t*11.+2.),y=p.y+.19+max(l-.86,0.)*(.35+.75*w);y+=.022*sin(p.x*13.+1.)*sin(p.z*11.)+.012*sin(p.x*27.)*sin(p.z*31.+2.);vec2 d=vec2(l-R+.075,abs(y)-.012);return(min(max(d.x,d.y),0.)+length(max(d,0.))-.075)*.6;}" +
       "float seeds(vec3 p){p=up(p,1.45,.9);float d=9.;if(p.y<.5)return 9.;for(int i=0;i<11;i++){float f=float(i),t=f*2.4,k=.16+.056*f;vec3 c=vec3(cos(t)*k,0.,sin(t)*k);c.y=.17+.92*sqrt(max(0.,1.-k*k));vec3 q=p-c;float g=f*1.7,cs=cos(g),sn=sin(g);q.xz=mat2(cs,-sn,sn,cs)*q.xz;d=min(d,ell(q,vec3(.055,.022,.028)));}return d*.8;}" +
       "float map(vec3 p){return min(min(min(top(p),patty(p)),min(low(p),cheese(p))),min(leaf(p),seeds(p)));}" +
-      "vec3 skin(vec3 p){float t=top(p),k=patty(p),l=low(p),c=cheese(p),e=leaf(p),o=seeds(p),m=min(min(min(t,k),min(l,c)),min(e,o));if(m==o)return vec3(1.,.8,.5);if(m==c)return vec3(.97,.72,.1);if(m==e){vec3 g=up(p,-.62,.7);float s=sin(g.x*19.+sin(g.z*23.))*sin(g.z*17.+2.)*sin(g.y*15.+g.x*7.);vec3 c_=mix(vec3(.36,.60,.13),vec3(.62,.80,.27),smoothstep(-.5,.5,s));return s>.82?vec3(.72,.16,.08):s<-.86?vec3(.16,.36,.08):c_;}if(m==k)return vec3(.36,.12,.07);" +
-      "if(m==t&&up(p,1.45,.9).y<.23)return vec3(1.,.86,.62);if(m==l&&up(p,-1.25,-.6).y>-.26)return vec3(1.,.86,.62);return vec3(.93,.42,.11);}" +
+      "vec3 skin(vec3 p){float t=top(p),k=patty(p),l=low(p),c=cheese(p),e=leaf(p),o=seeds(p),m=min(min(min(t,k),min(l,c)),min(e,o));if(m==o)return vec3(.92,.72,.44);if(m==c)return vec3(.84,.53,.12);if(m==e){vec3 g=up(p,-.62,.7);float s=sin(g.x*19.+sin(g.z*23.))*sin(g.z*17.+2.)*sin(g.y*15.+g.x*7.);vec3 c_=mix(vec3(.28,.46,.10),vec3(.48,.64,.20),smoothstep(-.5,.5,s));return s>.82?vec3(.72,.16,.08):s<-.86?vec3(.16,.36,.08):c_;}if(m==k)return vec3(.25,.115,.065);" +
+      "if(m==t&&up(p,1.45,.9).y<.23)return vec3(1.,.86,.62);if(m==l&&up(p,-1.25,-.6).y>-.26)return vec3(1.,.86,.62);if(m==t)return mix(vec3(.66,.38,.18),vec3(.50,.245,.10),smoothstep(.2,.62,up(p,1.45,.9).y));return vec3(.60,.335,.155);}" +
       "void main(){vec2 q=(gl_FragCoord.xy*2.-r)/min(r.x,r.y)-at;float ca=cos(a.x),sa=sin(a.x),cb=cos(a.y),sb=sin(a.y);M=mat3(ca,0.,-sa,0.,1.,0.,sa,0.,ca)*mat3(1.,0.,0.,0.,cb,sb,0.,-sb,cb);" +
       "vec3 o=M*vec3(0.,0.,8.),d=M*normalize(vec3(q/s,-5.8));vec3 col=wall;float seen=0.;if(floor_>0.&&d.y<0.){vec3 w=o+d*((-.72-o.y)/d.y);col*=1.-.5*floor_*exp(-pow(max(length(w.xz+vec2(.12,.1))-.55,0.)*2.6,2.));}" +
       // a tall round box around the layers keeps the march short
@@ -562,97 +465,5 @@ var zoom = tall ? mix(1.09, 1.85, step(.88, .905, p) * (1 - out)) : mix(mix(1.70
         gl.disable(gl.BLEND);
       }
     }, null, 9, 10, .5, .5);
-  };
-
-  // ───────── Tarot Card ─────────
-  SCENES.cards = function () {
-    var cam = k.camera(1300, 800, 500, 1600, 1000, .5), deck = k.here + "../tarot/", back = k.picture(deck + "back.webp"), R = 1043 / 800, card = k.sheet(16, 1, function (u, v) { return [u - .5, .5 - v, 0]; });
-    var LAYERS = ["0sky", "1moon", "2cloud", "3disc", "4birds", "4far", "7hero", "7near", "8title"].map(function (n, i) { return [k.picture(deck + "star2-" + n + ".webp"), [0, .04, .08, .13, .19, .12, .28, .24, .36][i]]; }), face = k.picture(deck + "star2.webp");
-    var P = k.prog("in vec3 pos;in vec2 uv;out vec2 U;out vec3 N;" + VIEW + "uniform float ratio,bow,lift,grow;void main(){U=uv;vec3 p=vec3(pos.x,pos.y*ratio,0.)*grow;p.z=lift-bow*pos.x*pos.x;N=rt(normalize(vec3(2.*bow*pos.x,0.,1.)));gl_Position=look(rt(p)+move);}",
-      "in vec2 U;in vec3 N;uniform sampler2D map;uniform float ratio,flip,shade,a,soft;out vec4 o;void main(){vec2 u=U;if(flip>.5)u.x=1.-u.x;vec2 q=(U-.5)*vec2(1.,ratio);float d=length(max(abs(q)-vec2(.5-.05,ratio*.5-.05),0.))-.05;float w=max(fwidth(d),.002);float m=1.-smoothstep(-w,w*.5,d);" +
-      "if(shade>0.){float s=1.-smoothstep(-.09,.03,d);o=vec4(.18,.02,.10,s*shade);return;}vec4 c=texture(map,u);float l=.80+.24*abs(normalize(N).z)+.05*N.x;o=vec4(c.rgb*l,c.a*a*mix(m,1.,soft));}");
-    k.play(function (p, t, cam) {
-      var s = k.size(), n = s.tall ? 11 : 15, mid = (n - 1) / 2, fan = step(.03, .34, p), rise = step(.34, .54, p), flip = step(.46, .64, p), deep = step(.64, .86, p), leave = step(.42, .66, p);
-      var unit = s.tall ? s.w * .40 : Math.min(s.h * .36, s.w * .2), z = cam.s * 1300 / unit;
-      clear(mix3(hex("#f07fa8"), hex("#f7c6b4"), deep)); gl.disable(gl.DEPTH_TEST); blend();
-      var pivot = s.tall ? 3.0 : 3.1, spread = s.tall ? .125 : .135, base = cam.at(0, s.tall ? -.06 : -.04, z), order = [], i; for (i = 0; i < n; i++) if (i !== mid) order.push(i); order.push(mid);
-      function put(v, shade) { v.lens = cam.L; v.ratio = R; v.shade = 0; if (shade) { var m = v.move; v.move = add(m, [.03, -.05, -.01]); v.shade = shade; P(v); card.draw(); v.move = m; v.shade = 0; } P(v); card.draw(); }
-      for (i = 0; i < n; i++) order[i] = i;   // each lies over the one before it
-      order.forEach(function (i) {
-        if (i === mid && rise > 0) return;
-        var a = (i - mid) * -spread * fan, c = [Math.sin(-a) * pivot, (Math.cos(a) - 1) * pivot - leave * 4.2, 0], q = spin([0, 0, 1], a + (1 - fan) * Math.sin(i * 7) * .015);
-        put({ rot: q, move: add(base, add(c, [(1 - fan) * i * .004, (1 - fan) * i * .006 + Math.sin(t * .8 + i * .5) * .015 * fan, 0])), map: back, flip: 0, bow: .05, lift: 0, grow: 1, a: 1, soft: 0 }, .16);
-      });
-      if (rise > 0) {
-        var ang = Math.PI * (1 - flip) , q = qmul(spin([0, 1, 0], ang + (1 - Math.cos(t * .6)) * 0 + Math.sin(t * .55) * .16 * deep + (p - .9) * -.5 * deep), spin([1, 0, 0], Math.sin(t * .45) * .05 * deep)), front = Math.cos(ang) > 0, g = mix(1, s.tall ? 1.9 : 1.72, rise), m = add(base, [0, .35 * Math.sin(Math.PI * rise) + mix(0, s.tall ? .1 : .08, rise), .0]);
-        if (!front) put({ rot: qmul(q, spin([0, 1, 0], Math.PI)), move: m, map: back, flip: 0, bow: 0, lift: 0, grow: g, a: 1, soft: 0 }, .22);
-        else { put({ rot: q, move: m, map: face, flip: 0, bow: 0, lift: 0, grow: g, a: 1, soft: 0 }, .22);
-          if (deep > 0) LAYERS.forEach(function (L, i) { put({ rot: q, move: m, map: L[0], flip: 0, bow: 0, lift: L[1] * deep * g * .9, grow: g, a: step(0, .12, deep), soft: i ? 1 : 0 }); }); }
-      }
-    }, cam, 9, 10, .5, .5);
-  };
-
-  // ───────── Be The Creator: the eye ─────────
-  SCENES.eye = function () {
-    var at = [0, 0], was = 0, want = null, seen = 0, wall = hex("#7c2450");
-    addEventListener("pointermove", function (e) { if (e.pointerType !== "mouse") return; var r = k.el.firstElementChild.getBoundingClientRect(); want = [(e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2]; seen = performance.now(); }, { passive: true });
-    var P = k.prog(FULL, "in vec2 S;uniform vec2 r,gaze,mark;uniform float R,lid,t,wide,show;uniform vec3 wall;out vec4 o;float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}" +
-      "float ns(vec2 p,float n){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float a=mod(i.x,n),b=mod(i.x+1.,n);return mix(mix(h(vec2(a,i.y)),h(vec2(b,i.y)),f.x),mix(h(vec2(a,i.y+1.)),h(vec2(b,i.y+1.)),f.x),f.y);}" +
-      "void main(){vec2 q=(S-.5)*vec2(r.x/r.y,-1.)*2.;vec2 e=(q-gaze*R*.16)/R;" +
-      // the ball turns: the iris slides over a sphere
-      "float z=sqrt(max(0.,1.-dot(e,e)));vec3 n=vec3(e,z);float gx=gaze.x*1.0,gy=-gaze.y*.85;float c=cos(gx),s=sin(gx);n=vec3(c*n.x-s*n.z,n.y,s*n.x+c*n.z);c=cos(gy);s=sin(gy);n=vec3(n.x,c*n.y+s*n.z,-s*n.y+c*n.z);" +
-      "float l=acos(clamp(n.z,-1.,1.)),a=atan(n.y,n.x)/6.2832;float pu=mix(.20,.34,wide),ir=1.18;float k=(l-pu)/(ir-pu);" +
-      "float sw=a*1.+k*.16+.02*sin(t*.3);float f=ns(vec2(sw*64.+64.,k*2.2-t*.10),64.)*.6+ns(vec2(sw*150.+150.,k*3.-t*.14),150.)*.55;f=pow(smoothstep(.30,.95,f),1.3);" +
-      "vec3 warm=mix(vec3(.86,.34,.22),vec3(1.,.74,.52),f),cool=mix(vec3(.16,.10,.42),vec3(.60,.50,1.),f);vec3 iris=mix(warm,cool,smoothstep(.42,.86,k+.22*sin(a*6.2832+1.)))*(.16+1.15*f);iris*=smoothstep(0.,.10,k)*(1.-smoothstep(.80,1.05,k+.12*ns(vec2(a*20.+20.,2.),20.)));" +
-      "vec3 col=vec3(.008,.004,.014);if(dot(e,e)<1.&&n.z>0.){col+=iris;float g=smoothstep(.055,.0,length(n.xy))*.9;col+=vec3(.8,.08,.10)*g;}col+=vec3(.95,.9,1.)*smoothstep(.11,.0,length(e-vec2(-.30,.34)))*.35*step(dot(e,e),1.);col+=vec3(.10,.03,.10)*exp(-3.*max(length(e)-1.,0.))*.8;" +
-      // the little camera mark that the eye watches
-      "vec2 m=abs(q-mark*vec2(r.x/r.y,1.))*r.y*.5;float b=max(m.x,m.y),un=r.y/800.;float sq=step(b,13.*un)*step(10.5*un,b);float dash=step(.35,fract((m.x+m.y)/(9.*un)));col=mix(col,vec3(1.,.18,.2),sq*dash*show);" +
-      // two lids in the page's color
-      "float x=q.x/(R*1.5);float curve=sqrt(max(0.,1.-x*x*.55));float up=mix(-.06,1.55,lid)*curve*R,dn=mix(-.06,1.35,lid)*curve*R;float w=.006;float y=q.y+.02*R;float cut=max(smoothstep(up-w,up+w,y),smoothstep(dn-w,dn+w,-y));vec3 skin=wall*(1.-.16*smoothstep(.30*R,0.,min(abs(y-up),abs(y+dn)))*(1.-lid));" +
-      "cut=lid>.995?0.:cut;float open=smoothstep(.985,.80,lid);col=mix(col,skin,cut);float crease=(1.-smoothstep(.0,.012,abs(y+.0*x)))*(1.-smoothstep(.015,.08,lid))*(1.-smoothstep(.75,1.15,abs(x)));col=mix(col,vec3(.10,.02,.07),crease);o=vec4(col,1);}");
-    k.play(function (p, t) {
-      var s = k.size(), live = want && performance.now() - seen < 2500, w = p * 9 + t * .15, path = [Math.sin(w) * .74, Math.sin(w * 1.63 + .6) * .56], goal = live ? want : path, ease = 1 - Math.exp(-Math.min(.2, t - was) * 6); was = t; at = [at[0] + (goal[0] - at[0]) * ease, at[1] + (goal[1] - at[1]) * ease];
-      var blink = Math.max(bump(p, .33), bump(p, .60)), shut = step(.82, .96, p), wake = step(.02, .16, p), lid = Math.min(wake, 1 - shut) * (1 - blink * .96);
-      function bump(p, c) { return Math.max(0, 1 - Math.abs(p - c) / .022); }
-      gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
-      P({ r: [s.W, s.H], gaze: [at[0] * (s.tall ? .8 : 1), at[1]], mark: goal, R: (s.tall ? s.w / s.h * .90 : .74) * mix(.92, 1.12, step(.1, .8, p)), lid: lid, t: t, wide: step(.55, .8, p) + .12 * Math.sin(t * .8), show: step(.14, .2, p) * (1 - step(.78, .84, p)), wall: wall }); k.full.draw();
-    }, null, 9, 10, .5, .5);
-  };
-
-  // ───────── From one work to the next ─────────
-  SCENES.chain = function () {
-    k.sharp(1.75);
-    var cam = k.camera(1300, 800, 500, 1600, 1000, .5), slip = k.picture(img + "follow-receipt.webp"), body = k.sheet(72, 96, null, true), names = k.el.querySelectorAll("[data-name]");
-    var WALL = ["#e3e3e0", "#4326b8", "#ff9a2e", "#1c1540", "#7c2450", "#e3e3e0"].map(hex);
-    // the next work's color spreads from the thing itself, round and uneven like poured batter
-    var ground = k.prog(FULL, "in vec2 S;uniform vec2 r,mid;uniform vec3 a,b;uniform float m,t;out vec4 o;void main(){vec2 q=(S-mid)*vec2(r.x/r.y,1.);float an=atan(q.y,q.x),l=length(q);float R=m*(max(r.x/r.y,1.)*.5+.75);R*=1.+.05*sin(an*3.+1.+t*.3)+.035*sin(an*5.+2.4-t*.2)+.02*sin(an*8.);float w=1.5/r.y;float in_=1.-smoothstep(R-w,R+w,l);float rim=smoothstep(R-.05,R,l)*in_;o=vec4(mix(a,b*(1.-.07*rim*(1.-m)),step(.0001,m)*in_),1);}");
-    var P = k.prog("in vec3 pos,nor;in vec2 uv;out vec2 U;out vec3 N,V;" + VIEW + "void main(){U=uv;V=rt(pos)+move;N=rt(nor);gl_Position=look(V);}",
-      "in vec2 U;in vec3 N,V;uniform sampler2D map;uniform vec4 w;uniform vec2 w2;uniform float t;out vec4 o;float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}" +
-      "void main(){vec3 v=normalize(-V),n=normalize(N);if(dot(n,v)<0.)n=-n;vec3 fl=normalize(cross(dFdx(V),dFdy(V)));if(dot(fl,v)<0.)fl=-fl;n=normalize(mix(n,fl,w.w));vec3 L=normalize(vec3(-.4,.65,.65));float d=dot(n,L)*.5+.5;" +
-      "vec3 paper=texture(map,U).rgb*(.72+.32*d);vec3 cloth=mix(vec3(.74,.12,.04),vec3(1.,.36,.13),smoothstep(.1,.95,d));vec3 ball=mix(vec3(.62,.20,.10),vec3(1.,.56,.10),smoothstep(.1,.9,d))+vec3(.12,.02,.10)*ns(U*vec2(9.,6.));" +
-      "vec3 r=reflect(-v,n);float a=ns(r.xy*2.2+vec2(t*.10,2.)),b=ns(r.yx*2.+7.);vec3 c=mix(vec3(.16,.09,.98),vec3(.99,.08,.72),smoothstep(.22,.78,a));c=mix(c,vec3(.50,.95,.30),smoothstep(.55,.9,b));vec3 mirror=c*(.25+.9*d*d)+pow(max(dot(r,L),0.),14.)*.9;" +
-      "vec2 q=(U-.5)*2.;float m=log(max(max(abs(q.x),abs(q.y)),.003))*3.4-t*.25;float fw=fwidth(m);float s=smoothstep(-fw,fw,abs(fract(m)-.5)-.25);vec3 tile=mix(vec3(.02),vec3(.98),mix(s,.5,smoothstep(.6,1.6,fw)))*(.78+.26*d);" +
-      "o=vec4(paper*w.x+cloth*w.y+ball*w.z+mirror*w.w+tile*w2.x,1);}");
-    var LAST = [[.446, .012, .004], [.29, -.003, .039], [.133, -.031, .089], [-.018, -.049, .182], [-.193, .002, .233], [-.325, .0, .232], [-.482, .0, .217]];
-    function outline(v) { var q = v * 6, i = Math.min(5, Math.floor(q)), f = q - i; return LAST[i].map(function (x, j) { return mix(x, LAST[i + 1][j], f); }); }
-    var THING = [
-      function (u, v, t) { var x = u - .5, y = .5 - v, b = Math.max(0, v - .35); return [x * .98, y * 1.76 + b * b * .1, .10 * Math.sin(v * 3 + t) * v + b * b * .7]; },
-      function (u, v, t) { var o = outline(v), th = u * 6.2832 + Math.PI, f = 1 + .06 * Math.sin(th * 5 + v * 5) * v + .04 * Math.sin(th * 9 - v * 7 + t) * v; return [(o[1] - Math.cos(th - Math.PI / 2 - Math.PI / 2) * -o[2] * f) * 1.9, o[0] * 1.9, Math.sin(th - Math.PI) * -o[2] * 1.2 * f]; },
-      function (u, v) { var a = u * 6.2832 - Math.PI, b = v * Math.PI; return [Math.sin(a) * Math.sin(b) * .74, Math.cos(b) * .74, Math.cos(a) * Math.sin(b) * .74]; },
-      function (u, v, t) { var nx = 8, ny = 6, X = u * nx, Y = v * ny, fold = .86 + .05 * Math.sin(t * .7), i = Math.floor(X), f = X - i, zig = Math.abs(((Y + 1) % 2) - 1), wave = i % 2 ? 1 - f : f; return [(u - .5) * 2.1 * fold + (zig - .5) * .10, (.5 - v) * 1.5 + (wave - .5) * .16, (wave - .5) * .30 + (zig - .5) * .20]; },
-      function (u, v) { return [(u - .5) * 1.5, (.5 - v) * 1.5, 0]; }];
-    THING.push(THING[0]);
-    k.play(function (p, t, cam) {
-      var s = k.size(), n = THING.length - 1, x = clamp((p - .03) / .92) * n, i = Math.min(n - 1, Math.floor(x)), f = x - i, m = step(.34, .92, f), unit = s.tall ? s.w * .50 : Math.min(s.h * .38, s.w * .3), z = cam.s * 1300 / unit, y = s.tall ? .12 : .14;
-      gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); ground({ r: [s.W, s.H], mid: [.5, .5 - y / 2], a: WALL[i], b: WALL[i + 1], m: step(.42, .98, f), t: t }); k.full.draw(); gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT);
-      var A = THING[i], B = THING[i + 1], sw = Math.sin(Math.PI * m);
-      body.shape(function (u, v) {
-        var a = A(u, v, t), b = B(u, v, t), e = step(0, 1, clamp(m * 1.45 - .45 * v)), q = mix3(a, b, e), tw = Math.sin(Math.PI * e) * (.9 * (v - .5)), c = Math.cos(tw), d = Math.sin(tw), g = 1 - .22 * Math.sin(Math.PI * e);
-        return [(q[0] * c - q[2] * d) * g, q[1] * (1 + .10 * Math.sin(Math.PI * e)), (q[0] * d + q[2] * c) * g];
-      });
-      var w = [0, 0, 0, 0, 0, 0], W2 = step(.25, .75, m); w[i % 5] += 1 - W2; w[(i + 1) % 5] += W2;
-      P({ lens: cam.L, rot: qmul(spin([1, 0, 0], .10 + .05 * Math.sin(t * .5)), spin([0, 1, 0], (i >= 1 && i < 4 || i === 0 && m > .5 ? 1 : 1) * (.30 * Math.sin(t * .4) + sw * .5 - .15))), move: cam.at(0, y, z), map: slip, w: [w[0], w[1], w[2], w[3]], w2: [w[4], 0], t: t }); body.draw();
-      var at = f > .66 ? i + 1 : i; names.forEach(function (e, j) { e.style.opacity = j === at ? 1 : 0; e.style.transform = "translateY(" + (j === at ? 0 : j < at ? -40 : 40) + "%)"; e.style.color = at === 1 || at === 3 || at === 4 ? "#fff" : "#141414"; });
-    }, cam, 9, 10, .5, .5);
   };
 };
