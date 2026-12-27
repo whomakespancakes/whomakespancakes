@@ -1598,7 +1598,7 @@ html:not(.cine) .work-page .project > .reel { margin-top: var(--group); } .work-
 .w-mini-mac { --wall: #d62c27; --on: #fff; }
 .cine .w-mini-mac .fold { height: 820vh; } .cine .w-mini-mac .fold-stage .poster { inset: auto; object-fit: fill; }
 .work-page.w-mini-mac .project > .fold { margin-bottom: 0; }
-.w-mini-mac .things { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1.5rem; } .w-mini-mac .things .shot { grid-column: span 2; margin: 0; } .w-mini-mac .things .wide { grid-column: span 3; }
+.w-mini-mac .things { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; } .w-mini-mac .things .shot { grid-column: auto; margin: 0; }
 .w-mini-mac .things img { display: block; width: 100%; height: auto; aspect-ratio: 5 / 4; object-fit: cover; }
 .w-mini-mac .burger { position: relative; width: 100%; height: min(44rem, 80svh); background: #d52b25; } .w-mini-mac .burger canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; } .w-mini-mac .burger p { position: absolute; left: 0; right: 0; bottom: 1.25rem; margin: 0; text-align: center; pointer-events: none; }
 .w-mini-mac .things img[src*="sticker"] { object-fit: contain; background: linear-gradient(90deg, #eeeeee, #f3f3f3 50%, #f8f8f8); }
@@ -1608,7 +1608,7 @@ html:not(.cine) .w-mini-mac .fold[data-scene="app"] img { width: min(100% - 2 * 
 .w-mini-mac .crumb { position: absolute; left: 50%; top: 50%; border-radius: 45%; pointer-events: none; }
 html:not(.cine) .w-mini-mac .ads-plain { margin-top: var(--group); }
 @media (max-width: 760px) {
-  .w-mini-mac .things { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; } .w-mini-mac .things .shot, .w-mini-mac .things .wide { grid-column: span 1; }
+  .w-mini-mac .things { grid-template-columns: repeat(4, 68%); gap: .75rem; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; } .w-mini-mac .things::-webkit-scrollbar { display: none; } .w-mini-mac .things .shot { scroll-snap-align: start; }
 }
 
 /* ───────── ABOUT: photo in batter, and a stack that grows as you scroll (assets/about.js) ───────── */
