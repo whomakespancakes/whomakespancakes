@@ -73,7 +73,7 @@
         [[pos, 3], [nor, 3], [uv, 2]].forEach(function (d, i) { if (!d[0]) return; gl.bindBuffer(gl.ARRAY_BUFFER, b[i]); gl.bufferData(gl.ARRAY_BUFFER, d[0], live ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW); gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, d[1], gl.FLOAT, false, 0, 0); });
         return this;
       },
-      draw: function (how) { gl.bindVertexArray(vao); gl.drawElements(how || gl.TRIANGLES, faces.length, gl.UNSIGNED_SHORT, 0); }
+      draw: function (how) { gl.bindVertexArray(vao); gl.drawElements(how === undefined ? gl.TRIANGLES : how, faces.length, gl.UNSIGNED_SHORT, 0); }
     };
   }
   function grid(nu, nv) { var f = []; for (var j = 0; j < nv; j++) for (var i = 0; i < nu; i++) { var a = j * (nu + 1) + i, b = a + nu + 1; f.push(a, b, a + 1, a + 1, b, b + 1); } return f; }
@@ -226,7 +226,7 @@
 
   // ───────── Floating Between Realities ─────────
   SCENES.floating = function (paper) {   // paper: the drawings the parts leave from (see "rise"); without it they float in from the page
-    var F = 1100, cam = camera(F, 858, 526, 1800, 1173, .42), back = room("floating-air.webp", .48, .45), paint = solid(), wall = hex("#ff9a2e");
+    var F = 1100, cam = camera(F, 858, 526, 1800, 1173, .42), back = room("floating-air.webp", .48, .45), plain = solid(), paint = plain, wall = hex("#ff9a2e");
     var ball = sheet(40, 24, function (u, v) { var a = u * 6.2832, b = v * Math.PI; return [Math.cos(a) * Math.sin(b), Math.cos(b), Math.sin(a) * Math.sin(b)]; });
     var hoop = sheet(64, 8, function (v, u) { var a = v * 6.2832, b = u * 6.2832, r = 1 + .034 * Math.cos(b); return [r * Math.cos(a), r * Math.sin(a), .034 * Math.sin(b)]; });
     var TUBE = 220, tube = sheet(12, TUBE, null, true), stand = sheet(12, 60, null, true), M = .001;
@@ -252,11 +252,13 @@
     var padP = prog("in vec3 pos;in vec2 uv;out vec2 U;" + VIEW + "uniform vec2 big;void main(){U=uv;gl_Position=look(pos*vec3(big,1.)+move);}", "in vec2 U;uniform sampler2D map;uniform float alpha;out vec4 o;void main(){vec2 e=abs(U-.5);vec3 c=e.x>.46||e.y>.44?vec3(.02,.01,.05):texture(map,U).rgb*1.25;o=vec4(c,alpha);}");
     var ends = HOOPS.map(function (h, i) { var z = Math.min(4000, Math.max(2500, 255 * F / h[2])) * M; if (i === 16) z = 2.33; return { r: h[2] * z / F, z: z, q: qmul(spin([0, 0, 1], -h[4]), spin([1, 0, 0], (i % 2 ? 1 : -1) * Math.acos(Math.min(1, h[3] / h[2])))) }; });
 
+    if (paper) paint = paper.paint;
     play(function (P, t, cam) {
       var p = paper ? clamp((P - paper.at) / (.86 - paper.at)) : P, seen = 1;   // P is the scroll, p the flight
       var night = step(.34, .60, p), loose = 1 - step(.5, .82, p);
+      if (paper) paper.begin(P, p);
       back(cam, wall, (paper ? step(.10, .50, p) : step(.30, .64, p)) * 1.1, 1 + .35 * (1 - step(.2, .8, p)));
-      if (paper) { night = step(.14, .50, p); paper.pipe = pipe; paper.set(P, p, t, cam); paper.draw(P, p, t, cam, night); seen = paper.seen(); if (seen <= 0) return; }
+      if (paper) { night = step(.14, .50, p); paper.pipe = pipe; paper.set(P, p, t, cam); paper.draw(P, p, t, cam, night); seen = paper.seen(); if (seen <= 0) { paper.end(); return; } }
       gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       function fly(end, start, i) {   // each leaves in its own time, swings past the camera and lands
         var a = paper ? .20 * rnd(i + 40) : -.02 + .14 * rnd(i + 40), e = step(a, a + .66, p), q = mix3(start, end, e), s = Math.sin(Math.PI * e) * (paper ? .35 : 1), w = 6.28 * rnd(i + 9), loose = paper ? Math.min(1, e * 4) * (1 - e) : 1 - step(.5, .82, p);
@@ -266,27 +268,29 @@
       BALLS.forEach(function (b, i) {
         var from = paper && paper.ball(i), end = cam.dot(b[0], b[1], b[3] * M), r = b[2] * b[3] * M / F, f = fly(end, from ? from.p : cam.at(b[tall ? 6 : 4], b[tall ? 7 : 5], b[8] * M * (tall ? 1.7 : 1.25)), i);
         if (from) r = mix(from.r, r, f.e);
-        paint({ lens: cam.L, big: r, rot: spin([.3, 1, .2], t * .1), move: f.p, hi: mix3(hex(from ? "#ffb3c4" : "#ff8fa0"), hex("#ff8a14"), night), lo: mix3(hex("#f0264a"), hex(i > 2 ? "#c23a4e" : "#a03a12"), night), ring: [0, 0, 0], sun: sun, rings: 0, rim: mix(.10, .02, night), alpha: seen, glow: 0 }); ball.draw();
+        paint({ lens: cam.L, big: r, rot: spin([.3, 1, .2], t * .1), move: f.p, hi: mix3(hex(from ? "#ffb3c4" : "#ff8fa0"), hex("#ff8a14"), night), lo: mix3(hex("#f0264a"), hex(i > 2 ? "#c23a4e" : "#a03a12"), night), ring: [0, 0, 0], sun: sun, rings: 0, rim: mix(.10, .02, night), alpha: seen, glow: 0, seed: i * 2.3 }); ball.draw();
       });
       HOOPS.forEach(function (h, i) {
         var d = ends[i], a = rnd(i + 70), b = rnd(i + 90), sx = tall ? a * 2.2 - 1.1 : mix(-.05, 1.15, a), sy = tall ? mix(-.95, .12, b) : mix(-1, .62, b); if (!tall && sx < .4 && sy > -.1) sy -= .7;
         var from = paper && paper.hoop(i), f = fly(cam.dot(h[0], h[1], d.z), from ? from.p : cam.at(sx, sy, (tall ? 2.6 : 1.9) + rnd(i + 5) * 1.6), i + 10), q = qmul(spin([rnd(i) - .5, 1, rnd(i + 3) - .5], (1 - f.e) * 5 + Math.sin(t * .5 + i) * .14 * loose), d.q); if (from) q = qmix(from.q, d.q, step(0, .8, f.e));
-        paint({ lens: cam.L, big: from ? mix(from.r, d.r, f.e) : d.r, rot: q, move: f.p, hi: mix3(hex("#c8ff3a"), hex("#2ff0c0"), night), lo: mix3(hex("#4fae12"), hex("#0a8f86"), night), ring: [0, 0, 0], sun: sun, rings: 0, rim: 0, alpha: seen, glow: 0 }); hoop.draw();
+        paint({ lens: cam.L, big: from ? mix(from.r, d.r, f.e) : d.r, rot: q, move: f.p, hi: mix3(hex("#c8ff3a"), hex("#2ff0c0"), night), lo: mix3(hex("#4fae12"), hex("#0a8f86"), night), ring: [0, 0, 0], sun: sun, rings: 0, rim: 0, alpha: seen, glow: 0, kind: 2 }); hoop.draw();
       });
       // the tube is a loose loop first, and uncoils into its place
       var e = step(.02, .74, p), z = tall ? 2.6 : 2.0;
-      pipe(tube, TUBE, paper ? mix(paper.wide(), .083, e) : .083, function (v) {
+      var lay = paper ? function (m, n, r, line) { paper.tubeLine.shape(line); } : pipe, wide = paper ? mix(paper.wide(), .083, e) : .083;
+      lay(tube, TUBE, paper ? mix(paper.wide(), .083, e) : .083, function (v) {
         var a = along(PATH, v), end = cam.dot(a[0], a[1], a[2] * M), w = v * 11 + .6 + t * .12 * loose, s = paper ? paper.tube(v) : tall ? cam.at(.1 + .62 * Math.cos(w * .55), -.42 + .34 * Math.sin(w) , z + .5 * Math.sin(w * .8)) : cam.at(.56 + .38 * Math.cos(w * .55), -.34 + .42 * Math.sin(w), z + .5 * Math.sin(w * .8));
         var k = step(0, 1, clamp(e * 1.5 - (1 - v) * .5)), m = mix3(s, end, k); m[2] += Math.sin(Math.PI * k) * (paper ? .12 : .35); return m;
       });
       var skin = { lens: cam.L, big: 1, rot: [0, 0, 0, 1], move: [0, 0, 0], hi: mix3(hex("#6f90ff"), hex("#1d1072"), night), lo: mix3(hex("#2341c4"), hex("#070322"), night), ring: mix3(hex("#c4d4ff"), hex("#4334d2"), night), sun: sun, rings: 118, rim: 0, alpha: seen, glow: night };
       if (paper) skin.ring = mix3(skin.hi, skin.ring, step(.1, .4, p));
-      paint(skin); tube.draw();
+      if (paper) { skin.big = wide; paper.hose(skin); skin.big = 1; } else { paint(skin); tube.draw(); }
       var come = step(.52, .70, p); if (come > 0) {
-        pipe(stand, 60, .07, function (v) { var a = cam.dot(760, mix(478, 830, v), 3.55); return a; }); skin.rings = 32; skin.alpha = come; paint(skin); stand.draw();
+        pipe(stand, 60, .07, function (v) { var a = cam.dot(760, mix(478, 830, v), 3.55); return a; }); skin.rings = 32; skin.alpha = come; plain(skin); stand.draw();
         var s = cam.dot(761, 447, 3.5); padP({ lens: cam.L, rot: [0, 0, 0, 1], move: s, big: [.217, .147], map: shown, alpha: come }); screen.draw();
         gl.disable(gl.CULL_FACE); fenceP({ lens: cam.L, rot: [0, 0, 0, 1], move: [0, 0, 0], col: hex("#38e6a0"), alpha: come * .85, knots: [46, 6] }); fence.draw();
       }
+      if (paper) { paper.after(P, p, t, cam); paper.end(); }
     }, cam, .82, .93, .5, .5);
   };
 

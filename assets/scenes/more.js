@@ -25,6 +25,80 @@ window.SideScenes = function (SCENES, k) {
     send(); if (document.fonts && document.fonts.load) document.fonts.load("700 30px Montserrat").then(send, function () {}); return t;
   }
 
+  // ───────── What the dream is made of: rubber, glass and corrugated hose, lit by the dream's own sky, seen through a lens ─────────
+  function dreamworks() {
+    var SKY = "vec3 skyAt(float m){vec3 c=mix(vec3(.13,.05,.44),vec3(.45,.17,.72),smoothstep(-.1,.45,m));c=mix(c,vec3(.98,.45,.50),smoothstep(.35,.85,m));return mix(c,vec3(1.,.70,.42),smoothstep(.72,1.15,m));}" +
+      "vec3 env(vec3 d){vec3 c=skyAt(.5-.5*d.y);float a=dot(d,normalize(vec3(-.50,.72,.48))),b=dot(d,normalize(vec3(.86,.18,.47)));return c+vec3(1.,.95,.98)*smoothstep(.90,.945,a)*1.5+vec3(1.,.62,.70)*smoothstep(.93,.99,b)*.55;}" +
+      "vec3 mist(vec3 c,vec3 P,float y){float z=length(P);return mix(c,skyAt(.5-.5*P.y/max(-P.z,.05)*y),(1.-exp(-max(z-2.6,0.)*.20))*.94);}" +
+      "vec3 lit(vec3 col,vec3 n,vec3 v,float gloss,float ao){float d=dot(n,normalize(vec3(-.45,.72,.52))),w=clamp(d*.6+.4,0.,1.);float f=.035+.965*pow(1.-clamp(dot(n,v),0.,1.),5.);" +
+      "vec3 c=col*(skyAt(.5-.42*n.y)*.62+vec3(1.,.93,.95)*w*w*.86)*ao;c+=col*col*pow(1.-clamp(dot(n,v),0.,1.),2.)*.45;return c+env(reflect(-v,n))*f*gloss*ao+vec3(1.)*pow(max(dot(reflect(-v,n),normalize(vec3(-.45,.72,.52))),0.),60.)*.55*gloss*ao;}";
+    var OLD = "vec3 plain(vec3 hi,vec3 lo,vec3 n,vec3 v,vec3 sun,float rim){float d=dot(n,normalize(sun))*.5+.5;vec3 c=mix(lo,hi,smoothstep(.08,.95,d));float e=1.-max(dot(n,v),0.);return c+rim*e*e*e*hi;}";
+    // kind 0: a ball of marbled rubber, 1: a glass bubble, 2: a hoop with tape wound around it
+    var thing = k.prog("in vec3 pos,nor;in vec2 uv;out vec3 N,P,O;out vec2 U;uniform float big;" + VIEW + "void main(){O=pos;P=rt(pos*big)+move;N=rt(nor);U=uv;gl_Position=look(P);}",
+      "in vec3 N,P,O;in vec2 U;uniform vec4 lens;uniform vec3 hi,lo,sun;uniform float rim,alpha,real,kind,seed;out vec4 o;" + SKY + OLD +
+      "void main(){vec3 n=normalize(N),v=normalize(-P);if(dot(n,v)<0.)n=-n;vec3 c=plain(hi,lo,n,v,sun,rim);float a=alpha;if(real>0.){vec3 r;" +
+      "if(kind>1.5){float s=fract(U.x*22.+U.y*1.);float w=fwidth(U.x*22.+U.y)*1.2;float t=smoothstep(.5-w,.5,s)*(1.-smoothstep(1.-w,1.,s));float edge=1.-.35*smoothstep(.10,.0,min(abs(s-.5),min(s,1.-s)))*step(w,.12);vec3 q=mix(mix(lo,hi,.55),mix(hi,vec3(1.),.55),t);r=lit(q,n,v,1.1,edge);}" +
+      "else{vec3 q=O*2.1+seed;q+=.55*sin(q.yzx*1.7+seed);q+=.35*sin(q.zxy*2.9);float m=sin(q.x*1.6+q.y*3.4+q.z*1.1);float w=fwidth(m)+.02;float line=smoothstep(.55-w,.55+w,m)-smoothstep(.80-w,.80+w,m)*.6;vec3 col=mix(mix(lo,hi,.35+.25*m),mix(hi,vec3(1.),.45),line*.75);" +
+      "float seam=1.-.30*smoothstep(.035,.0,abs(O.y));r=lit(col,n,v,1.25,seam);" +
+      "if(kind>.5){float f=1.-clamp(dot(n,v),0.,1.);vec3 film=.55+.45*cos(6.2832*(f*1.7+.12*sin(q.x+q.y)+vec3(0.,.33,.67)));vec3 b=env(reflect(-v,n));r=mix(b*.9,film,.45)+pow(max(dot(reflect(-v,n),normalize(vec3(-.45,.72,.52))),0.),90.);a=alpha*mix(1.,clamp(.10+.95*f*f*f+.8*smoothstep(1.0,1.6,b.r+b.g*.3),0.,1.),real);}}" +
+      "c=mix(c,mist(r,P,lens.y),real);}o=vec4(c,a);}");
+    // A hose. Its middle line is a small texture, so the ribs cost nothing on the processor.
+    var LINEV = "uniform highp sampler2D curve;uniform float n,big,ribs,rib,flare;vec3 at(int i){return texelFetch(curve,ivec2(clamp(i,0,int(n)),0),0).xyz;}float wave(float v){float s=abs(sin(3.14159*v*ribs));return pow(s,.7);}";
+    var hose = k.prog("in vec3 pos;out vec3 A,B,P;out vec2 U;" + VIEW + LINEV + "void main(){float f=min(pos.y,.99999)*n;int i=int(floor(f));float t=f-float(i);vec3 a=at(i-1),b=at(i),c=at(i+1),d=at(i+2);" +
+      "vec3 m=.5*(2.*b+(c-a)*t+(2.*a-5.*b+4.*c-d)*t*t+(3.*b-a-3.*c+d)*t*t*t),w=.5*((c-a)+2.*(2.*a-5.*b+4.*c-d)*t+3.*(3.*b-a-3.*c+d)*t*t);if(dot(w,w)<1e-12)w=c-b;w=normalize(w+1e-7);" +
+      "vec3 x=mix(texelFetch(curve,ivec2(i,1),0).xyz,texelFetch(curve,ivec2(min(i+1,int(n)),1),0).xyz,t);x=normalize(x-w*dot(w,x));vec3 y=cross(w,x);float an=pos.x*6.2832,e=min(pos.y,1.-pos.y)*ribs;" +
+      "A=x*cos(an)+y*sin(an);B=w;U=pos.xy;P=m+A*big*(1.-.13*rib*(1.-wave(pos.y))+.14*rib*smoothstep(1.6,.4,e));gl_Position=look(P);}",
+      "in vec3 A,B,P;in vec2 U;uniform vec4 lens;uniform vec3 hi,lo,ring,sun;uniform float ribs,rib,rings,rim,alpha,glow,real,bands;out vec4 o;" + SKY + OLD +
+      "void main(){vec3 v=normalize(-P),ax=normalize(B),n=normalize(A);bool in_=gl_FrontFacing;float ph=U.y*ribs,w=fwidth(ph),far=clamp(1.6-w*2.6,0.,1.);float cs=cos(3.14159*ph)*sign(sin(3.14159*ph)),sn=abs(sin(3.14159*ph));vec3 nn=normalize(n-ax*cs*1.15*rib*far);if(dot(n,v)<0.){n=-n;nn=-nn;}" +
+      "vec3 c=plain(hi,lo,n,v,sun,rim);if(rings>0.){float r=U.y*rings,q=fwidth(r);float s=1.-smoothstep(.12,.12+max(q,.06),abs(fract(r)-.5));s=mix(s,.2,clamp(q*1.4-.4,0.,1.));c=mix(c*(1.-.25*glow),ring*(.45+.65*(dot(n,normalize(sun))*.5+.5)),s);}" +
+      "if(real>0.){float b=floor(ph)+.5;float s=bands>0.?step(.68,fract(b/bands)):0.;vec3 col=mix(mix(lo,hi,.42),ring,s*.88);float ao=mix(.80,mix(.30,1.,pow(sn,.8)),far);vec3 r=lit(col,nn,v,.85,ao);if(in_)r=lo*.18+skyAt(.4)*.05;c=mix(c,mist(r,P,lens.y),real);}o=vec4(c,alpha);}");
+    var skin = k.sheet(18, 1500, function (u, v) { return [u, v, 0]; });
+    function line(n) {   // a middle line of n + 1 points and, below it, the direction that keeps the hose from twisting
+      var t = gl.createTexture(), D = new Float32Array((n + 1) * 8); gl.bindTexture(gl.TEXTURE_2D, t); [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(function (s) { gl.texParameteri(gl.TEXTURE_2D, s[0], s[1]); });
+      return { n: n, map: t, shape: function (at) {
+        for (var i = 0; i <= n; i++) D.set(at(i / n), i * 4);
+        var x = [0, 0, 1]; for (i = 0; i <= n; i++) { var a = Math.max(0, i - 1) * 4, b = Math.min(n, i + 1) * 4, d = [D[b] - D[a], D[b + 1] - D[a + 1], D[b + 2] - D[a + 2]], l = Math.hypot(d[0], d[1], d[2]) || 1; d = [d[0] / l, d[1] / l, d[2] / l]; var c = x[0] * d[0] + x[1] * d[1] + x[2] * d[2]; x = [x[0] - d[0] * c, x[1] - d[1] * c, x[2] - d[2] * c]; l = Math.hypot(x[0], x[1], x[2]) || 1; x = [x[0] / l, x[1] / l, x[2] / l]; D.set(x, (n + 1 + i) * 4); }
+        gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, n + 1, 2, 0, gl.RGBA, gl.FLOAT, D);
+      } };
+    }
+    // clouds: one soft puff, drawn once
+    var puff = paintedOn(512, 320, function (g, w, h) { g.clearRect(0, 0, w, h); for (var i = 0; i < 150; i++) { var a = rnd(i + 1) * 6.28, f = Math.sqrt(rnd(i + 401)), x = w / 2 + Math.cos(a) * f * w * .33, y = h * .56 + Math.sin(a) * f * h * .20 - (1 - f) * h * .10, r = h * (.07 + .17 * rnd(i + 801) * (1.15 - f)), q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, "rgba(255,255,255,.20)"); q.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = q; g.fillRect(x - r, y - r, 2 * r, 2 * r); } });
+    var cloudP = k.prog("in vec3 pos;in vec2 uv;out vec2 U;out vec3 P;uniform vec2 size;" + VIEW + "void main(){U=uv;P=rt(vec3(pos.xy*size,0.))+move;gl_Position=look(P);}",
+      "in vec2 U;in vec3 P;uniform vec4 lens;uniform sampler2D map;uniform float alpha;out vec4 o;" + SKY + "void main(){float a=texture(map,U).a,up=texture(map,U-vec2(.03,.07)).a;vec3 c=mix(vec3(1.,.80,.86),vec3(.62,.36,.80),smoothstep(-.25,.45,up-a+U.y*.55-.2));c=mist(c,P,lens.y);o=vec4(c,smoothstep(0.,.8,a)*alpha);}"), quad = k.sheet(1, 1, function (u, v) { return [u - .5, .5 - v, 0]; });
+    // dust in the air: sharp where the eye rests, round and soft in front of and behind it
+    var MOTES = 420, ids = [], place = new Float32Array(MOTES * 3); for (var i = 0; i < MOTES; i++) { ids.push(i); place.set([rnd(i + 1500), rnd(i + 2500), rnd(i + 3500)], i * 3); }
+    var dust = k.mesh(ids).set(place), dustP = k.prog("in vec3 pos;out float A;uniform float t,H,focus;" + VIEW + "void main(){vec3 b=vec3(8.,5.,8.);vec3 p=(fract(pos+vec3(.006,.010,.004)*t*(.5+pos.zxy))-.5)*b+.12*sin(t*.4+pos*40.);p=rt(p)+move;gl_Position=look(p);float z=max(-p.z,.05),blur=abs(z-focus)/z*.030;float s=(.0045+.004*pos.x)/z*1.6;float d=s+blur*.8;gl_PointSize=min(d*H,90.);A=clamp(s*s/(d*d)*2.4+.05,0.,.9)*smoothstep(.3,.9,z)*(1.-smoothstep(4.,8.,z));}",
+      "in float A;uniform float alpha;out vec4 o;void main(){float d=length(gl_PointCoord-.5)*2.;float a=(1.-smoothstep(.80,1.,d))*(.65+.35*smoothstep(.4,.95,d));o=vec4(vec3(1.,.86,.82),a*A*alpha);}");
+    // the lens: everything is drawn aside first, then what is out of focus is softened and what is bright glows
+    var L = null, lensA = k.prog(FULL, "in vec2 S;uniform sampler2D col;uniform highp sampler2D dep;uniform float focus,amount;out vec4 o;void main(){vec2 u=vec2(S.x,1.-S.y);float z=.04/max(1.002-(texture(dep,u).r*2.-1.),.0021);o=vec4(texture(col,u).rgb,.5+.5*clamp(sign(z-focus)*max(abs(z-focus)/z*1.45-.10,0.),-1.,1.)*amount);}"),
+      lensB = k.prog(FULL, "in vec2 S;uniform sampler2D col;uniform vec2 px;uniform float R;out vec4 o;void main(){vec2 u=vec2(S.x,1.-S.y);vec4 m=texture(col,u);float c=m.a*2.-1.;vec3 sum=m.rgb;float W=1.,near=max(-c,0.);for(int i=1;i<44;i++){float f=sqrt(float(i)/44.),a=float(i)*2.39996;vec4 s=texture(col,u+vec2(cos(a),sin(a))*f*R*px);float q=s.a*2.-1.;float reach=q>c?min(abs(q),abs(c)*1.6):abs(q);float w=smoothstep(f-.12,f+.06,reach);w*=1.+1.6*smoothstep(1.7,2.7,s.r+s.g+s.b);sum+=s.rgb*w;W+=w;near=max(near,q<0.?w*-q:0.);}o=vec4(sum/W,near);}"),
+      lensC = k.prog(FULL, "in vec2 S;uniform sampler2D col,soft,own;uniform float amount;out vec4 o;void main(){vec2 u=vec2(S.x,1.-S.y),e=(u-.5);vec2 ca=e*dot(e,e)*.010*amount;vec3 c=vec3(texture(col,u+ca).r,texture(col,u).g,texture(col,u-ca).b);vec4 b=textureLod(soft,u,1.1);float k=abs(texture(own,u).a*2.-1.);c=mix(c,b.rgb,smoothstep(.05,.30,max(k,b.a*.9)));" +
+        "vec3 g=textureLod(soft,u,2.).rgb*.35+textureLod(soft,u,4.).rgb*.35+textureLod(soft,u,5.5).rgb*.30;vec3 l=max(g-.42,0.)*.55;c=mix(c,1.-(1.-c)*(1.-l),amount);c*=1.-.42*amount*smoothstep(.25,.85,length(e*vec2(1.,.9)));o=vec4(c,1);}");
+    function tex(w, h, a, b, c, mip) { var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, a, w, h, 0, b, c, null); var f = b === gl.RGBA ? gl.LINEAR : gl.NEAREST; [[gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : f], [gl.TEXTURE_MAG_FILTER, f], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(function (s) { gl.texParameteri(gl.TEXTURE_2D, s[0], s[1]); }); return t; }
+    function into(t, d) { var f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); if (d) gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, d, 0); return f; }
+    function room_(W, H) {
+      var s = Math.min(1, 1900 / Math.max(W, H)), w = Math.round(W * s), h = Math.round(H * s); if (L && L.w === w && L.h === h) return;
+      if (L) { L.t.forEach(function (t) { gl.deleteTexture(t); }); L.f.forEach(function (f) { gl.deleteFramebuffer(f); }); L.b.forEach(function (b) { gl.deleteRenderbuffer(b); }); }
+      var w2 = w >> 1, h2 = h >> 1, col = tex(w, h, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE), dep = tex(w, h, gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT), own = tex(w2, h2, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE), soft = tex(w2, h2, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, true), ms = gl.createFramebuffer(), rc = gl.createRenderbuffer(), rd = gl.createRenderbuffer(), n = Math.min(4, gl.getParameter(gl.MAX_SAMPLES));
+      gl.bindFramebuffer(gl.FRAMEBUFFER, ms); [[rc, gl.RGBA8, gl.COLOR_ATTACHMENT0], [rd, gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT]].forEach(function (b) { gl.bindRenderbuffer(gl.RENDERBUFFER, b[0]); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, b[1], w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, b[2], gl.RENDERBUFFER, b[0]); });
+      L = { w: w, h: h, w2: w2, h2: h2, col: col, dep: dep, own: own, soft: soft, ms: ms, flat: into(col, dep), fo: into(own), fs: into(soft) }; L.t = [col, dep, own, soft]; L.b = [rc, rd]; L.f = [ms, L.flat, L.fo, L.fs];
+    }
+    return {
+      thing: thing, line: line,
+      hose: function (l, v) { v.curve = l.map; v.n = l.n; hose(v); skin.draw(); },
+      cloud: function (v) { v.map = puff; cloudP(v); quad.draw(); },
+      dust: function (v) { dustP(v); dust.draw(gl.POINTS); },
+      begin: function () { var s = k.size(); room_(s.W, s.H); gl.bindFramebuffer(gl.FRAMEBUFFER, L.ms); gl.viewport(0, 0, L.w, L.h); gl.depthMask(true); },
+      end: function (focus, amount) {
+        var s = k.size(); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, L.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, L.flat); gl.blitFramebuffer(0, 0, L.w, L.h, 0, 0, L.w, L.h, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST);
+        gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.viewport(0, 0, L.w2, L.h2);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, L.fo); lensA({ col: L.col, dep: L.dep, focus: focus, amount: amount }); k.full.draw();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, L.fs); lensB({ col: L.own, px: [1 / L.w2, 1 / L.h2], R: Math.min(L.w2, L.h2) * .030 }); k.full.draw(); gl.bindTexture(gl.TEXTURE_2D, L.soft); gl.generateMipmap(gl.TEXTURE_2D);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, s.W, s.H); lensC({ col: L.col, soft: L.soft, own: L.own, amount: amount }); k.full.draw(); gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND);
+      }
+    };
+  }
+
   // ───────── Follow Receipt: the receipt that never stops ─────────
   SCENES.endless = function () {
     var cam = k.camera(1500, 800, 500, 1600, 1000, .5), wall = hex("#e3e3e0"), LONG = 8;
@@ -166,7 +240,7 @@ window.SideScenes = function (SCENES, k) {
     var F = 1100, art = k.picture(img + "floating-drawings.webp"), R = 1301 / 1318, card = k.sheet(1, 1, function (u, v) { return [u - .5, (.5 - v), 0]; });
     // the balls of the twelve drawings: x, y, radius (of 1186 x 1171), color
     var BALL = "155 41 21 0,140 158 48 1,242 265 37 1,60 262 22 2,197 284 22 2,379 41 21 0,526 64 21 0,465 139 26 1,393 284 36 1,491 341 21 3,860 38 15 0,763 86 23 1,629 150 19 0,744 248 61 1,715 342 23 0,1097 106 23 3,1018 278 50 3,104 438 16 0,226 467 20 0,241 542 45 1,106 604 23 0,63 731 20 1,419 416 19 0,516 533 33 0,362 625 45 1,467 737 19 0,814 479 18 0,799 581 51 1,651 650 18 0,850 726 18 0,938 428 21 0,1083 527 69 1,992 641 21 0,1130 692 20 0,143 815 19 0,258 869 19 0,85 899 28 1,244 1038 38 1,143 1057 19 0,379 857 24 0,553 914 24 0,446 953 52 1,349 1130 24 0,700 1018 16 0,860 1025 24 1,680 1132 18 0,984 858 16 0,1120 900 37 0,939 975 29 1,1050 1042 55 1,962 1123 20 0".split(",").map(function (b) { return b.split(" ").map(Number); });
-    var INK = [["#ffc08a", "#f26210"], ["#ffb3c4", "#f02d55"], ["#9a9a9a", "#111111"], ["#e6a5dc", "#a02a90"]].map(function (c) { return c.map(hex); }), ink = k.solid(), orb = k.sheet(28, 18, function (u, v) { var a = u * 6.2832, b = v * Math.PI; return [Math.cos(a) * Math.sin(b), Math.cos(b), Math.sin(a) * Math.sin(b)]; });
+    var INK = [["#ffc08a", "#f26210"], ["#ffb3c4", "#f02d55"], ["#9a9a9a", "#111111"], ["#e6a5dc", "#a02a90"]].map(function (c) { return c.map(hex); }), ink = k.solid(), dream = dreamworks(), real = 0, focus = 3.2, aim = [9, 3.2], orb = k.sheet(48, 30, function (u, v) { var a = u * 6.2832, b = v * Math.PI; return [Math.cos(a) * Math.sin(b), Math.cos(b), Math.sin(a) * Math.sin(b)]; });
     // the drawing is parted by color: paper and fine lines stay, green lifts, then blue, then the balls
     var P = k.prog("in vec3 pos;in vec2 uv;out vec2 U;" + VIEW + "uniform vec2 big;uniform float lift;void main(){U=uv;gl_Position=look(rt(vec3(pos.xy*big,lift))+move);}",
       "in vec2 U;uniform sampler2D map;uniform float part,night,a,lift,h;out vec4 o;void main(){vec3 c=texture(map,U).rgb;vec3 e=textureLod(map,U,h*5.2).rgb;float hi=max(c.r,max(c.g,c.b)),lo=min(c.r,min(c.g,c.b)),s=hi-lo;" +
@@ -187,16 +261,18 @@ window.SideScenes = function (SCENES, k) {
     stage.addEventListener("pointermove", function (e) { var a = where(e); hand.tx = a[0]; hand.ty = a[1]; hand.to = 1; }, { passive: true });
     stage.addEventListener("pointerleave", function () { hand.to = 0; });
     stage.addEventListener("pointerdown", function (e) { var a = where(e); hand.x = hand.tx = a[0]; hand.y = hand.ty = a[1]; hand.hit = 1; if (e.pointerType !== "mouse") { hand.to = 1; setTimeout(function () { hand.to = 0; }, 900); } }, { passive: true });
-    function spun(p) { return add(turn(qmul(spin([1, 0, 0], turnX), spin([0, 1, 0], turnY)), [p[0], p[1], p[2] - PIVOT]), [0, 0, PIVOT]); }
+    var travel = 0;   // scrolling also moves the visitor forward, into the dream
+    function spun(p) { return add(turn(qmul(spin([1, 0, 0], turnX), spin([0, 1, 0], turnY)), [p[0], p[1], p[2] - PIVOT]), [0, 0, PIVOT + travel]); }
+    function made(v) { v.real = real; v.kind = v.kind || 0; v.seed = v.seed || 0; dream.thing(v); }
     // where thing n floats: a place in the space, and a small orbit of its own. t may be a moment ago, for the trails.
     function float_(n, t) {
-      var a = rnd(n + 11) * 6.28, far = 1.6 + 3.4 * Math.sqrt(rnd(n + 57)), high = (rnd(n + 91) - .5) * 3.6, v = .10 + .10 * rnd(n + 23), m = t * v + rnd(n + 7) * 6.28;
+      var a = rnd(n + 11) * 6.28, far = 1.5 + (n < 60 && n % 3 === 0 ? 7 : 3.4) * Math.sqrt(rnd(n + 57)), high = (rnd(n + 91) - .5) * (2.4 + far * .35), v = .10 + .10 * rnd(n + 23), m = t * v + rnd(n + 7) * 6.28;
       return [Math.cos(a + t * .035) * far + Math.sin(m) * .28, high + Math.sin(m * 1.7 + 1) * .26, PIVOT + Math.sin(a + t * .035) * far * .72 + Math.cos(m * .8) * .28];
     }
     // the drift that a hand leaves behind, one for each thing
     function push(n, p, cam, dt) {
       var o = LOOSE[n] || (LOOSE[n] = [0, 0, 0, 0, 0, 0]), z = -(p[2] + o[2]); if (z > .2) {
-        var x = (cam.L[0] * (p[0] + o[0]) - cam.L[2] * z) / z, y = (cam.L[1] * (p[1] + o[1]) - cam.L[3] * z) / z, ax = (x - hand.x) / cam.L[0], ay = (y - hand.y) / cam.L[1], d = Math.hypot(ax, ay) + .001, f = Math.max(0, 1 - d / .30) * hand.on * 5 + (hand.burst === 1 ? Math.max(0, 1 - d / .62) * 90 : 0);
+        var x = (cam.L[0] * (p[0] + o[0]) - cam.L[2] * z) / z, y = (cam.L[1] * (p[1] + o[1]) - cam.L[3] * z) / z, ax = (x - hand.x) / cam.L[0], ay = (y - hand.y) / cam.L[1], d = Math.hypot(ax, ay) + .001; if (d < aim[0]) aim = [d, z]; var f = Math.max(0, 1 - d / .30) * hand.on * 5 + (hand.burst === 1 ? Math.max(0, 1 - d / .62) * 90 : 0);
         o[3] += ax / d * f * z * .5 * dt; o[4] += ay / d * f * z * .5 * dt; o[5] -= f * .35 * dt;
       }
       for (var i = 0; i < 3; i++) { o[i + 3] += -o[i] * 1.1 * dt; o[i + 3] *= Math.exp(-1.1 * dt); o[i] += o[i + 3] * dt; }
@@ -205,41 +281,58 @@ window.SideScenes = function (SCENES, k) {
     var sky = k.prog(FULL, "in vec2 S;uniform vec2 r,look;uniform float t,a;out vec4 o;float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}" +
       "void main(){vec2 q=(S-.5)*vec2(r.x/r.y,1.)+look;float n=ns(q*1.5+vec2(t*.04,1.))*.62+ns(q*3.1-vec2(t*.05,3.))*.38;float m=S.y+.55*(n-.5);vec3 c=mix(vec3(.13,.05,.44),vec3(.45,.17,.72),smoothstep(-.1,.45,m));c=mix(c,vec3(.98,.45,.50),smoothstep(.35,.85,m));c=mix(c,vec3(1.,.70,.42),smoothstep(.72,1.15,m));o=vec4(c+(h(S*r)-.5)*.012,a);}");
     var FOG = hex("#8a3fb0"), haze = function (c, z) { return mix3(c, FOG, clamp((-z - 3) / 5.5) * .72 * deep); };
-    var worms = [k.sheet(10, 120, null, true), k.sheet(10, 120, null, true)], hoop = k.sheet(48, 8, function (v, u) { var a = v * 6.2832, b = u * 6.2832, r = 1 + .034 * Math.cos(b); return [r * Math.cos(a), r * Math.sin(a), .034 * Math.sin(b)]; });
+    var worms = [dream.line(120), dream.line(120)], own = dream.line(220), hoop = k.sheet(96, 12, function (v, u) { var a = v * 6.2832, b = u * 6.2832, r = 1 + .034 * Math.cos(b); return [r * Math.cos(a), r * Math.sin(a), .034 * Math.sin(b)]; });
     function worm(n, v, t) {   // a tube that swims through the whole space
       var a = v * 5.2 + t * (.09 + n * .03) + n * 2.3, far = 2.1 + .9 * Math.sin(v * 7 + n + t * .13);
       return spun([Math.cos(a) * far * 1.15, Math.sin(v * 8.5 + n * 1.9 + t * .22) * 1.0 + (n - 1) * .8, PIVOT - .5 + Math.sin(a) * far * .62]);
     }
     function ringAt(i, t) { var p = spun(float_(i + 200, t)), a = rnd(i + 31) * 6.28 + t * (.25 + .3 * rnd(i + 44)); return { p: p, q: qmul(spin([Math.cos(a), Math.sin(a * .7), .3], a), Q) }; }
     SCENES.floating({
+      paint: made, tubeLine: own,
+      hose: function (v) { v.real = real; v.ribs = 236; v.rib = real; v.bands = 0; dream.hose(own, v); },
+      begin: function (p, q) { var a = step(.17, .36, p) * (1 - step(.12, .42, q)); this.lens = a; if (a > 0) dream.begin(); },
+      end: function () { if (this.lens > 0) dream.end(focus, this.lens); },
       at: .64,   // from here on the parts leave the dream for the room
       set: function (p, q, t, cam) {
         cam_ = cam; var s = k.size(), dt = Math.min(.05, Math.max(.001, t - last)); last = t; now_ = dt;
         up = step(.05, .20, p); deep = step(.17, .36, p); var tilt = step(.03, .20, p), z0 = cam.s * F / (Math.min(s.w * (s.tall ? .90 : .52), s.h * .84)), fly = step(.02, .24, p);
+        // the eye focuses on what the hand points at
+        focus += ((hand.on > .3 && aim[0] < .22 ? clamp(aim[1] / 7) * 7 : 3.1) - focus) * .06; focus = Math.max(1.1, focus); aim = [9, 3.1]; travel = mix(-1.5, .35, step(.17, .72, p)) * deep;
         hand.x += (hand.tx - hand.x) * .12; hand.y += (hand.ty - hand.y) * .12; hand.on += (hand.to - hand.on) * .08; hand.burst = 0; if (hand.hit) { hand.burst = 1; hand.hit = 0; }
         turnY = -.5 + p * 2.6 + hand.x * hand.on * .34; turnX = Math.sin(t * .11) * .06 - hand.y * hand.on * .20;
         // the paper falls away under the visitor and dissolves
         Q = qmul(spin([1, 0, 0], mix(-.92 * tilt, -1.35, deep)), spin([0, 0, 1], -.38 * tilt - deep * .5)); T = add(cam.at(s.tall ? 0 : .30 * (1 - tilt), mix(s.tall ? -.30 : 0, -.06, tilt), mix(z0 * (s.tall ? 1 : 1.1), z0 * (s.tall ? .60 : .56), fly)), [0, -1.5 * deep, -.7 * deep]);
       },
       draw: function (p, q, t, cam, night) {
-        var s = k.size(), gone = step(.04, .40, q), air = deep * (1 - step(.12, .42, q)), here_ = 1 - step(.25, .8, deep), i; blend();
+        var s = k.size(), gone = step(.04, .40, q), air = deep * (1 - step(.12, .42, q)), here_ = 1 - step(.25, .8, deep), i; real = air; blend();
         if (air > 0) { gl.disable(gl.DEPTH_TEST); sky({ r: [s.W, s.H], look: [turnY * .5, turnX], t: t, a: air }); k.full.draw(); gl.enable(gl.DEPTH_TEST); }
         if (here_ > 0) {
           var v = { lens: cam.L, rot: Q, move: T, big: [w, w * R], map: art, night: 0 }, H = .17 * up, B = Math.sin(t * .9) * .006 * up, layer = function (n, lift, h) { v.h = h || 0; v.part = n; v.lift = lift; v.a = here_; P(v); card.draw(); };
           gl.depthMask(false); layer(0, 0); v.a = .30 * up * here_; shade(v); card.draw();
           for (i = 0; i < 6; i++) layer(1, H * .30 + i * .0022 * up + B); for (i = 0; i < 16; i++) layer(2, H * .62 + Math.sin(i / 15 * 1.57) * .020 * up - B, i / 15); if (up < .3) layer(3, 0); gl.depthMask(true);
         }
-        if (up > 0) BALL.forEach(function (b, i) {
+        var glass = []; if (up > 0) BALL.forEach(function (b, i) {
           if (taken.indexOf(b[0] + " " + b[1] + " " + b[2]) >= 0) return; var d = INK[b[3]], small = 1 - gone; if (small <= 0) return;
           var a = on(b[0], b[1], .17 * up * (.95 + .9 * rnd(i + 3))), go = step(rnd(i + 63) * .4, .6 + rnd(i + 63) * .4, deep), m = push(i, mix3(a, spun(float_(i, t)), go), cam, now_); if (m[2] > -.35) return;
-          ink({ lens: cam.L, rot: [0, 0, 0, 1], move: m, big: b[2] / 1186 * mix(1, 5.6, go) * small, hi: haze(d[0], m[2]), lo: haze(d[1], m[2]), ring: [0, 0, 0], sun: [-.25, .75, .6], rings: 0, rim: .10, alpha: step(0, .3, up), glow: 0 }); orb.draw();
+var o_ = { lens: cam.L, rot: spin([rnd(i) - .5, 1, rnd(i + 8) - .5], t * (.10 + .15 * rnd(i + 2)) * deep + i), move: m, big: b[2] / 1186 * mix(1, 6.6, go) * small, hi: d[0], lo: d[1], sun: [-.25, .75, .6], rim: .10, alpha: step(0, .3, up), seed: i * 1.7, kind: b[3] === 2 || i % 7 === 3 ? 1 : 0 };
+          if (o_.kind && real > 0) glass.push(o_); else { o_.kind = 0; made(o_); orb.draw(); }
         });
-        var self = this; if (air > 0) worms.forEach(function (m, n) {
-          self.pipe(m, 120, .066 * deep, function (v) { return worm(n * 2, v, t); });
-          ink({ lens: cam.L, big: 1, rot: [0, 0, 0, 1], move: [0, 0, 0], hi: hex(n ? "#8fa8ff" : "#d9a2ff"), lo: hex(n ? "#2a3fc0" : "#7a35b8"), ring: hex(n ? "#d5deff" : "#f2dcff"), sun: [-.25, .75, .6], rings: 90, rim: .1, alpha: air, glow: 0 }); m.draw();
+        var self = this; gl.depthMask(air > .97 || deep < 1); if (air > 0) worms.forEach(function (m, n) {
+m.shape(function (v) { return worm(n * 2, v, t); });
+          dream.hose(m, { lens: cam.L, big: .066 * deep, rot: [0, 0, 0, 1], move: [0, 0, 0], hi: hex(n ? "#8fa8ff" : "#d9a2ff"), lo: hex(n ? "#2a3fc0" : "#7a35b8"), ring: hex(n ? "#eef1ff" : "#fff0fb"), sun: [-.25, .75, .6], rings: 0, rim: .1, alpha: air, glow: 0, real: real, ribs: 300, rib: 1, bands: 12 });
         });
+        gl.depthMask(true);
         // time shows too: every hoop drags the moments it has just been through
         if (air > 0) { gl.depthMask(false); RINGS.forEach(function (b, i) { for (var g = 1; g < 5; g++) { var o = LOOSE[100 + i] || [0, 0, 0], a = ringAt(i, t - g * .55); ink({ lens: cam.L, big: self.size(i), rot: a.q, move: add(a.p, [o[0] * deep, o[1] * deep, o[2] * deep]), hi: hex("#e4ff9a"), lo: hex("#7fd63a"), ring: [0, 0, 0], sun: [0, 1, .4], rings: 0, rim: 0, alpha: air * deep * .34 / g, glow: 0 }); hoop.draw(); } }); gl.depthMask(true); }
+        this.glass = glass;
+      },
+      // what can be seen through comes last, from far to near
+      after: function (p, q, t, cam) {
+        var air = this.lens; if (air <= 0) return; var soft = [], i; blend(); gl.depthMask(false);
+        for (i = 0; i < 30; i++) { var a = rnd(i + 611) * 6.28, far = 2.2 + 7.5 * Math.sqrt(rnd(i + 633)), up_ = i % 6 === 0, c = spun([Math.cos(a) * far + Math.sin(t * .05 + i) * .4, up_ ? 1.2 + rnd(i + 5) : -1.75 - .5 * rnd(i + 655), PIVOT + Math.sin(a) * far]); if (c[2] < -.9) soft.push([c[2], c, i]); }
+        soft.sort(function (a, b) { return a[0] - b[0]; }).forEach(function (s) { var g = 2.2 + 2.0 * rnd(s[2] + 677); dream.cloud({ lens: cam.L, rot: [0, 0, 0, 1], move: s[1], size: [g * (rnd(s[2]) < .5 ? -1 : 1), g * .62], alpha: air * .85 * step(.9, 2.6, -s[0]) }); });
+        this.glass.sort(function (a, b) { return a.move[2] - b.move[2]; }).forEach(function (g) { made(g); orb.draw(); });
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE); var s_ = k.size(); dream.dust({ lens: cam.L, rot: qmul(spin([1, 0, 0], turnX), spin([0, 1, 0], turnY)), move: [0, 0, PIVOT + travel], t: t, H: s_.H * Math.min(1, 1900 / Math.max(s_.W, s_.H)), focus: focus, alpha: air }); blend(); gl.depthMask(true);
       },
       size: function (i) { return mix(RINGS[i][2] / 1186, .22 + .22 * rnd(i + 5), deep); },
       wide: function () { return mix(.0185, .078, deep); },
