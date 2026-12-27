@@ -1,6 +1,5 @@
 // More scenes told by scrolling, for the side works. The tools come from scenes.js, which must be loaded after this file.
 //   endless  Follow Receipt: every question of the unfollow screens, on one receipt that never stops
-//   weigh    Follow Receipt: one follow and one unfollow on a pair of scales
 //   walk     The Paradox of Change: into the room, past the nets, up to the cocoon
 //   shapes   The Paradox of Change: the eight drawn shapes turn into each other, and into the real one
 //   shatter  Floating Between Realities: closer to the screen, until the dream breaks
@@ -151,62 +150,6 @@ window.SideScenes = function (SCENES, k) {
       var v = { lens: cam.L, rot: Q, move: T, map: tape, out_: out / LONG, start: more / LONG, dark: 0 }; paper(v); strip.draw();
       gl.disable(gl.DEPTH_TEST); plate({ lens: cam.L, rot: Q, move: add(T, turn(Q, [0, -.04, .02])), big: [1.5, .3], a: 1 }); box.draw();
     }, cam, 9, 10, .5, .5);
-  };
-
-  // ───────── Follow Receipt: how much does a follow weigh? ─────────
-  // One follow receipt lies on the left. On the right the unfollow receipt keeps coming, and the scales tip. The hand can press a pan.
-  SCENES.weigh = function () {
-    var wall = hex("#e3e3e0"), tape = questions(), slip_ = k.picture(img + "follow-receipt.webp"), metal = k.solid(), ARM = 1.5, TOP = 2.25, HANG = 1.12, PAN = .74;
-    function lathe(list, n) { return k.sheet(n || 48, list.length - 1, function (u, v) { var a = u * 6.2832, o = list[Math.round(v * (list.length - 1))]; return [Math.cos(a) * o[0], o[1], Math.sin(a) * o[0]]; }); }
-    function curve(f, n) { var l = []; for (var i = 0; i <= n; i++) l.push(f(i / n)); return l; }
-    function rod(a, b, R) { var d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(d[0], d[1], d[2]), x = Math.abs(d[1]) / l > .9 ? [1, 0, 0] : [0, 1, 0]; d = d.map(function (c) { return c / l; }); var c = x[0] * d[0] + x[1] * d[1] + x[2] * d[2]; x = [x[0] - c * d[0], x[1] - c * d[1], x[2] - c * d[2]]; l = Math.hypot(x[0], x[1], x[2]); x = x.map(function (c) { return c / l; }); var y = [d[1] * x[2] - d[2] * x[1], d[2] * x[0] - d[0] * x[2], d[0] * x[1] - d[1] * x[0]];
-      return k.sheet(10, 1, function (u, v) { var t = u * 6.2832, p = mix3(a, b, v), r = typeof R === "function" ? R(v) : R; return add(p, [0, 1, 2].map(function (i) { return (x[i] * Math.cos(t) + y[i] * Math.sin(t)) * r; })); }); }
-    var foot = lathe([[0, .11], [.10, .11], [.52, .10], [.60, .075], [.62, .04], [.60, 0], [.0, 0]].reduce(function (l, p) { l.push(p, p); return l; }, [])), stem = lathe(curve(function (v) { return [.034 + .05 * Math.pow(1 - v, 6) + .012 * Math.exp(-Math.pow((v - .55) * 14, 2)), .10 + v * (TOP - .10)]; }, 40), 24);
-    var knob = lathe(curve(function (v) { var a = v * Math.PI; return [.085 * Math.sin(a), -.085 * Math.cos(a)]; }, 16), 24), beam = k.sheet(16, 60, function (u, v) { var a = u * 6.2832, x = (v * 2 - 1), r = .020 + .032 * (1 - x * x); return [x * ARM, Math.sin(a) * r * 1.35 + .05 * (1 - x * x), Math.cos(a) * r]; });
-    var dish = lathe(curve(function (v) { var o = v < .5 ? v * 2 : 2 - v * 2, y = -HANG + .10 * Math.pow(o, 3.2); return [PAN * o, v < .5 ? y : y - .022]; }, 48), 64), wires = [0, 1, 2, 3].map(function (i) { var a = (i + .5) * Math.PI / 2; return rod([0, 0, 0], [Math.cos(a) * PAN * .985, -HANG + .095, Math.sin(a) * PAN * .985], .0065); });
-    var strip = k.sheet(1, 1100, null, true), slip = k.sheet(24, 30, function (u, v) { var a = (u - .5) * 1.5; return [Math.sin(a) * .34, (1 - v) * .92, (Math.cos(a) - 1) * .34 + .10 * v - .05]; }), flat = k.sheet(1, 1, function (u, v) { return [u - .5, 0, v - .5]; });
-    var paper = k.prog("in vec3 pos,nor;in vec2 uv;out vec2 U;out vec3 N,P;" + VIEW + "void main(){U=uv;P=rt(pos)+move;N=rt(nor);gl_Position=look(P);}",
-      "in vec2 U;in vec3 N,P;uniform sampler2D map;uniform vec3 sun;uniform float side;uniform vec2 run;out vec4 o;void main(){vec3 n=normalize(N),v=normalize(-P);bool f=dot(n,v)*side>0.;if(dot(n,v)<0.)n=-n;float d=max(dot(n,normalize(sun)),0.);float w=U.y<.82?run.x*U.y/.82:run.x+run.y*(U.y-.82)/.18;vec3 c=f?texture(map,vec2(U.x,run.y>0.?1.-fract(w):U.y)).rgb:vec3(.95);o=vec4(c*(.72+.30*d),1);}");
-    var shade = k.prog("in vec3 pos;in vec2 uv;out vec2 U;uniform vec2 big;" + VIEW + "void main(){U=uv;gl_Position=look(rt(pos*vec3(big.x,1.,big.y))+move);}", "in vec2 U;uniform float a;out vec4 o;void main(){float d=length(U-.5)*2.;o=vec4(.10,.10,.09,a*pow(1.-smoothstep(0.,1.,d),1.5));}");
-    var tip = 0, speed = 0, last = 0, layer = 0, hand = [9, 9, 0], now = [0, 0], stage = k.el.firstElementChild;
-    stage.addEventListener("pointermove", function (e) { var r = stage.getBoundingClientRect(); hand = [(e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2, 1]; }, { passive: true });
-    stage.addEventListener("pointerdown", function (e) { var r = stage.getBoundingClientRect(); hand = [(e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2, 2.4]; setTimeout(function () { hand[2] = e.pointerType === "mouse" ? 1 : 0; }, 260); }, { passive: true });
-    stage.addEventListener("pointerleave", function () { hand[2] = 0; });
-    k.play(function (p, t) {
-      var s = k.size(), dt = Math.min(.04, Math.max(.001, t - last)), f = 3.4, M = s.tall ? s.w * 1.5 : s.h; last = t;
-      var lens = [f * M / s.w, f * M / s.h, s.tall ? 0 : -.24, s.tall ? -.20 : 0], far = Math.max(4.75 / 2 / (s.tall ? .97 : .66) * lens[0], 3.0 / 2 / .80 * lens[1]);
-      now[0] += ((hand[2] ? hand[0] : 0) - now[0]) * .05; now[1] += ((hand[2] ? hand[1] : 0) - now[1]) * .05;
-      var Q = qmul(spin([1, 0, 0], .17 - now[1] * .05), spin([0, 1, 0], mix(-.34, .20, step(0, 1, p)) + now[0] * .12)), mid = [0, 1.30, 0], sun = turn(Q, [-.45, .75, .60]);
-      function V(w) { return add(turn(Q, add(w, [-mid[0], -mid[1], -mid[2]])), [0, 0, -far]); }
-      function seen(w) { var q = V(w); return [(lens[0] * q[0]) / -q[2] - lens[2], (lens[1] * q[1]) / -q[2] - lens[3]]; }
-      var fall = step(.03, .13, p), L = .66, H = .030, rows = 27 * step(.26, .90, p), whole = Math.floor(rows), w = rows / 27;
-      if (whole !== layer) { speed += (whole > layer ? .10 : -.05); layer = whole; }   // every fold that lands is felt
-      var ends = [-1, 1].map(function (d) { return [d * ARM * Math.cos(tip), TOP - d * ARM * Math.sin(tip), 0]; }), goal = -.13 * step(.10, .14, p) + (.13 + .30) * (1 - Math.exp(-3.4 * w)) / (1 - Math.exp(-3.4));
-      ends.forEach(function (e, i) { var q = seen([e[0], e[1] - HANG, 0]); if (hand[2]) goal += (i ? 1 : -1) * .13 * hand[2] * Math.max(0, 1 - Math.hypot((q[0] - hand[0]) * s.w / s.h, q[1] - hand[1]) / .5); });
-      speed += (34 * (clamp((goal + 1) / 2) * 2 - 1 - tip) - 3.2 * speed) * dt; tip = Math.max(-.42, Math.min(.42, tip + speed * dt));
-      gl.disable(gl.BLEND); clear(wall);
-      function solid(m, at, r, dark) { metal({ lens: lens, rot: r ? qmul(Q, r) : Q, move: V(at), big: 1, hi: dark ? [.22, .22, .22] : [1, 1, 1], lo: dark ? [.05, .05, .05] : [.60, .60, .59], ring: [0, 0, 0], sun: sun, rings: 0, rim: .06, alpha: 1, glow: 0 }); m.draw(); }
-      blend(); gl.disable(gl.DEPTH_TEST);
-      [[[.10, 0, -.05], [2.3, 1.9], .42]].concat(ends.map(function (e) { return [[e[0] + .15, 0, -.1], [2.5, 1.9], .13 + .16 * clamp(1.3 - (e[1] - HANG))]; })).forEach(function (o) { shade({ lens: lens, rot: Q, move: V(o[0]), big: o[1], a: o[2] }); flat.draw(); });
-      gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST);
-      solid(foot, [0, 0, 0]); solid(stem, [0, 0, 0]); solid(knob, [0, TOP + .07, 0], null, 1); solid(beam, [0, TOP, 0], spin([0, 0, 1], -tip));
-      ends.forEach(function (e, i) {
-        var sway = spin([0, 0, 1], -speed * .10 + Math.sin(t * .9 + i * 2) * .006), base = [e[0] + -speed * .10 * HANG, e[1] - HANG, 0];
-        solid(knob, e, null, 1); solid(dish, e, sway); wires.forEach(function (m) { solid(m, e, sway, 1); });
-        if (!i) {   // the follow: it comes down like a leaf
-          if (fall > 0) { var up = (1 - fall) * 3.2, r = qmul(spin([0, 0, 1], Math.sin(up * 3) * .45 * Math.min(1, up)), spin([1, 0, 0], -up * .5)); paper({ lens: lens, rot: qmul(Q, qmul(sway, r)), move: V([base[0] + Math.sin(up * 2.4) * .35, base[1] + .01 + up, .22]), map: slip_, sun: sun, run: [0, 0], side: 1 }); slip.draw(); }
-        } else if (rows > .01) {   // the unfollow: folds upon folds, still coming from above
-          var pile = rows * L, high = 4.2, W = .70, turn_ = function (d) { var n = Math.floor(d / L), g = d / L - n; return [n, g, (n % 2 ? 1 - g : g) - .5]; }, end = turn_(pile), top = rows * H, z0 = end[2] * L * .92;
-          strip.shape(function (u, v) {
-            var d = v < .82 ? pile * v / .82 : pile + high * (v - .82) / .18, x = (u - .5) * W, y, z;
-            if (d <= pile) { var q = turn_(d), side = Math.abs(q[2]) * 2, late = clamp((pile - d) / (L * 3)); y = q[0] * H + q[1] * H + (1 - side * side) * .035 * (1 - late); z = q[2] * L * .92; x += Math.sin(q[0] * 2.4) * .022; }
-            else { var h = d - pile; y = top + h; z = mix(.34, z0, Math.exp(-h * 3.2)) + Math.sin(h * 2.2 - t * 1.2) * .035 * Math.min(1, h); x += Math.sin(h * 1.1 + t * .7) * .03 * Math.min(1, h); }
-            return [x, y + .012, z];
-          });
-          paper({ lens: lens, rot: qmul(Q, sway), move: V(base), map: tape, sun: sun, run: [pile / (8 * W), high / (8 * W)], side: -1 }); strip.draw();
-        }
-      });
-    }, null, 9, 10, .5, .5);
   };
 
   // ───────── The Paradox of Change: walk in ─────────
