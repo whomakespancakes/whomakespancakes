@@ -70,3 +70,19 @@
   addEventListener("pageswap", function (e) { if (e.viewTransition && e.activation) name(e.activation.entry.url, e.viewTransition); });
   addEventListener("pagereveal", function (e) { var a = window.navigation && navigation.activation; if (e.viewTransition && a && a.from) name(a.from.url, e.viewTransition); });
 })();
+
+// Long pages: one press and you are at the top again.
+(function () {
+  var b = document.createElement("button"), queued = false;
+  b.type = "button"; b.className = "to-top"; b.setAttribute("aria-label", "Back to top"); b.title = "Back to top";
+  b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 20V4.5M5 11.5l7-7 7 7"/></svg>';
+  b.addEventListener("click", function () { scrollTo({ top: 0, behavior: "instant" }); b.blur(); });
+  function set() {
+    queued = false;
+    var on = scrollY > innerHeight && document.documentElement.scrollHeight > innerHeight * 3, card = document.querySelector(".adding");
+    b.classList.toggle("on", on);
+    if (on) b.style.marginRight = card && card.offsetWidth ? card.offsetWidth + 8 + "px" : "";   // next to the card of this work, never over it
+  }
+  function ask() { if (!queued) { queued = true; requestAnimationFrame(set); } }
+  document.body.appendChild(b); addEventListener("scroll", ask, { passive: true }); addEventListener("resize", ask); ask();
+})();

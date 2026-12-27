@@ -374,6 +374,18 @@ a.ingredient:hover { color: var(--accent); }
 
 .has-ready .adding { display: none; }
 
+/* long pages: back to the top in one press */
+.to-top {
+  position: fixed; right: 1.5rem; bottom: 1.5rem; z-index: 24;
+  display: grid; place-items: center; width: 3.25rem; height: 3.25rem; padding: 0; border: 0;
+  background: #fff; color: #111; cursor: pointer;
+  opacity: 0; visibility: hidden; transition: opacity 200ms, visibility 200ms;
+}
+.to-top.on { opacity: 1; visibility: visible; }
+.to-top svg { transition: transform 200ms; }
+.to-top:hover svg { transform: translateY(-3px); }
+@media print { .to-top { display: none; } }
+
 /* after three minutes, once */
 .ready {
   position: fixed; right: 1.5rem; bottom: 1.5rem; z-index: 30;
@@ -581,6 +593,7 @@ a.ingredient:hover { color: var(--accent); }
   .ingredient { font-size: .85rem; gap: .3rem; }
   .ingredient img { width: 1.4rem; height: 1.4rem; }
   .adding { right: .75rem; bottom: .75rem; }
+  .to-top { right: .75rem; bottom: .75rem; width: 2.9rem; height: 2.9rem; }
   .kitchen-dish canvas { --headroom: 100; height: 31rem; }
   .kitchen-dish canvas.with-sides { height: 38rem; }
   .kitchen-card { padding: 2rem 1rem 3rem; }
