@@ -1522,7 +1522,7 @@ body.dark.work-page { --soft: color-mix(in srgb, var(--on) 86%, var(--wall)); --
 .w-tarot-card { --wall: #17594a; --on: #fff; }
 .cine .w-tarot-card .fold { height: 1250vh; }
 .cine-say, .pin { display: none; }
-.cine .cine-say { display: block; position: absolute; z-index: 1; left: var(--edge); top: 50%; width: min(19rem, 26vw); margin: 0; transform: translateY(-50%); color: var(--on); font-size: var(--read); line-height: 1.45; opacity: 0; text-wrap: pretty; }
+.cine .cine-say { display: block; position: absolute; z-index: 1; left: var(--edge); top: 50%; width: min(19rem, 20vw); margin: 0; transform: translateY(-50%); color: var(--on); font-size: var(--read); line-height: 1.45; opacity: 0; text-wrap: pretty; }
 .cine-say b { display: block; margin-bottom: .7rem; font: 400 clamp(2.2rem, 4vw, 3.6rem)/1 var(--display); text-wrap: balance; }
 .cine .cine-say.low { left: 0; right: 0; top: auto; bottom: calc(var(--bar) + 2.4rem); width: auto; padding: 0 var(--edge); transform: none; text-align: center; }
 .cine .pin { display: block; position: absolute; z-index: 1; left: 0; top: 0; width: 0; height: 0; color: var(--on); font-size: var(--small); line-height: 1.2; opacity: 0; pointer-events: none; }
