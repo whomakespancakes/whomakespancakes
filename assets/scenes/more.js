@@ -530,7 +530,7 @@ var o_ = { lens: cam.L, rot: spin([rnd(i) - .5, 1, rnd(i + 8) - .5], t * (.10 + 
       if (leave > 0) {
         var b1 = tall ? step(.915, .93, p) : step(.885, .905, p), b2 = step(tall ? .94 : .92, tall ? .955 : .94, p), out = step(tall ? .962 : .945, .985, p);
         var spots = tall ? [[.5, .345], [.279, .673], [.721, .669]] : [[.300, .5], [.625, .5], [.80, .5]];
-        var on = mix3(mix3(spots[0].concat(0), spots[1].concat(0), b1), spots[2].concat(0), b2); on = mix3(on, [tall ? .5 : .56, tall ? .6 : .5, 0], out);
+        var on = mix3(mix3(spots[0].concat(0), spots[1].concat(0), b1), spots[2].concat(0), b2); on = mix3(on, [tall ? .5 : .535, tall ? .6 : .5, 0], out);
 var zoom = tall ? mix(1.09, 1.85, step(.88, .905, p) * (1 - out)) : mix(mix(1.70, 1.56, leave), 1, out);
         if (tall) on = mix3([.5, .6, 0], on, step(.88, .905, p) * (1 - out));
         show(wall, WALL, on.slice(0, 2), zoom);
