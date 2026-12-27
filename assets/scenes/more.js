@@ -375,23 +375,42 @@ var o_ = { lens: cam.L, rot: spin([rnd(i) - .5, 1, rnd(i + 8) - .5], t * (.10 + 
   function cap(w, h, R, q, z, put) { return capOf(outline(w, h, R), q, z, put); }
 
   // Rendered frames, one for each step of the scroll. Every fourth is fetched first, then the ones between.
-  function film(name, count) {
-    var shots = [], ready = [], shown = -1, tex = k.picture("data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"), order = [];
-    [4, 2, 1].forEach(function (step) { for (var i = 0; i < count; i += step) if (order.indexOf(i) < 0) order.push(i); }); order.splice(1, 0, count - 1);
-    function next() { var i = order.shift(); if (i === undefined) return; if (ready[i]) return next(); var m = shots[i] = new Image(); m.onload = function () { (m.decode ? m.decode() : Promise.resolve()).catch(function () { }).then(function () { ready[i] = 1; next(); }); }; m.onerror = next; m.src = img + name + "-" + (i < 10 ? "0" : "") + i + ".webp"; }
-    for (var n = 0; n < 4; n++) next();
-    return function (at) {   // the nearest frame that has arrived
-      var i = Math.round(clamp(at) * (count - 1)), d = 0; while (d < count && !ready[i - d] && !ready[i + d]) d++;
-      i = ready[i - d] ? i - d : i + d; if (!ready[i]) return null;
-      if (i !== shown) { gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, shots[i]); [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(function (o) { gl.texParameteri(gl.TEXTURE_2D, o[0], o[1]); }); shown = i; }
-      return tex;
+  function film(name, count) {   // the files arrive small and stay so; only the frames around the one on screen are unpacked, ahead of time, so the scroll never waits
+    var NEAR = 5, files = [], open = {}, asked = {}, at = 0, shown = -1, made = false, tex = k.picture("data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"), order = [];
+    [8, 4, 2, 1].forEach(function (step) { for (var i = 0; i < count; i += step) if (order.indexOf(i) < 0) order.push(i); });
+    function picture(blob) {
+      if (window.createImageBitmap) return createImageBitmap(blob);
+      return new Promise(function (yes, no) { var m = new Image(); m.onload = function () { yes(m); }; m.onerror = no; m.src = URL.createObjectURL(blob); });
+    }
+    function look() {
+      for (var d = 0; d <= NEAR; d++) [at + d, at - d].forEach(function (i) {
+        if (!files[i] || open[i] || asked[i]) return; asked[i] = 1;
+        picture(files[i]).then(function (m) { asked[i] = 0; open[i] = m; }, function () { });
+      });
+      for (var i in open) if (Math.abs(i - at) > NEAR + 2) { if (open[i].close) open[i].close(); delete open[i]; }
+    }
+    function next() {
+      var i = order.shift(); if (i === undefined) return;
+      fetch(img + name + "-" + (i < 10 ? "0" : "") + i + ".webp").then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) { files[i] = b; }).catch(function () { }).then(next);
+    }
+    for (var n = 0; n < 6; n++) next();
+    return function (part) {
+      at = Math.round(clamp(part) * (count - 1)); for (var d = 0; d < count && !files[at]; d++) { if (files[at - d]) at -= d; else if (files[at + d]) at += d; }   // the nearest that has arrived
+      look(); var i = at; for (d = 1; d <= NEAR && !open[i]; d++) i = open[at - d] ? at - d : open[at + d] ? at + d : at;
+      if (open[i] && i !== shown) {
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        if (made) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, open[i]);
+        else { made = true; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, open[i]); [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(function (o) { gl.texParameteri(gl.TEXTURE_2D, o[0], o[1]); }); }
+        shown = i;
+      }
+      return made ? tex : null;
     };
   }
 
   SCENES.app = function () {
     var WIDE = .719, HIGH = 1.5, THICK = .0875, EDGE = .020, ROUND = .125, HW = WIDE / 2 - .034, HH = HIGH / 2 - .034, PX = 2 * HW / 900;
     var shot = {}; ["order-1", "order-3", "order-5", "track", "ticket", "van", "burger-0", "burger-1", "burger-2"].forEach(function (n) { shot[n] = k.picture(img + "mac-" + n + ".webp"); });
-    var tall = innerWidth < innerHeight, truck = film("mac-truck/" + (tall ? "tall" : "wide"), 44), FILM = tall ? [720, 1280] : [1440, 900], wall = k.picture(img + "mac-wall" + (tall ? "-tall" : "") + ".webp"), WALL = tall ? [1188, 2574] : [3200, 1800];
+    var tall = innerWidth < innerHeight, truck = film("mac-film/" + (tall ? "tall" : "wide"), 74), FILM = tall ? [720, 1280] : [1440, 900], wall = k.picture(img + "mac-wall" + (tall ? "-tall" : "") + ".webp"), WALL = tall ? [1188, 2574] : [3200, 1800];
     var plate = k.prog(FULL, "in vec2 S;uniform sampler2D map;uniform vec2 share,at;out vec4 o;void main(){o=vec4(texture(map,at+(S-.5)*share).rgb,1);}");
     function show(map, size, at, zoom) { var c = covers(size[0], size[1]), v = [c[0] / zoom, c[1] / zoom]; gl.disable(gl.DEPTH_TEST); plate({ map: map, share: v, at: at.map(function (x, i) { return Math.max(v[i] / 2, Math.min(1 - v[i] / 2, x)); }) }); k.full.draw(); }
     var body = shell(WIDE, HIGH, THICK, ROUND, EDGE), glass = cap(WIDE, HIGH, ROUND, EDGE, THICK / 2);
@@ -428,7 +447,8 @@ var o_ = { lens: cam.L, rot: spin([rnd(i) - .5, 1, rnd(i + 8) - .5], t * (.10 + 
       }
 
       // ── the big burger drops into the truck, the window opens, the small ones wait there ──
-      if (come < 1) { var frame = truck(p / .34); if (frame) show(frame, FILM, [.5, .5], 1); else clear(hex("#f4e3bd")); }
+      if (come < 1) { var f = p / .34, frame = truck((f < .2 ? f / .2 * 18 : f < .43 ? 18 + (f - .2) / .23 * 28 : 46 + (f - .43) / .57 * 27) / 73);   // the fall, the burger going in, then cheese and window
+      if (frame) show(frame, FILM, [.5, .5], 1); else clear(hex("#f4e3bd")); }
       // ── the posters on a street wall: one after the other, then all three ──
       if (leave > 0) {
         var b1 = tall ? step(.915, .93, p) : step(.885, .905, p), b2 = step(tall ? .94 : .92, tall ? .955 : .94, p), out = step(tall ? .962 : .945, .985, p);
