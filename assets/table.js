@@ -93,7 +93,7 @@
     var cs = li.querySelectorAll("canvas");
     return li._v ? draw(cs[0], li._v, cs[1]) : Promise.resolve(bare(cs[0]));
   }
-  function foods(s) { return Object.keys(s).map(function (k) { return S.FOOD[k].name; }).join(", "); }
+  function foods(s) { return Object.keys(s).filter(function (k) { return !S.FOOD[k].gone; }).map(function (k) { return S.FOOD[k].name; }).join(", "); }
   function seat(v, own) {
     var li = document.createElement("li"), b = document.createElement(strip ? "a" : "button"), canvas = document.createElement("canvas"), rnd = K.random(v.seed + 3);
     li.style.setProperty("--x", (rnd() - 0.5) * 14 + "%"); li.style.setProperty("--y", (rnd() - 0.5) * 2.6 + "rem");

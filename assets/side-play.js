@@ -1,6 +1,5 @@
 // Three earlier works a visitor can try in the page, made from the works' own pictures.
 //   [data-cocoon]  The Paradox of Change: the fabric is pulled when someone comes near.
-//   [data-focus]   Be The Creator: hold your eyes on the pattern and it turns into a picture made of a photo's colours.
 //   [data-near]    Floating Between Realities: the dream breaks as you come closer, by slider or by your real distance.
 // Without WebGL the still pictures under each canvas stay.
 (function () {
@@ -122,73 +121,6 @@
     whileSeen(box, function (dt) { if (!ready) return; fit(canvas, 1400); step(dt); draw(); box.classList.add("on"); });
   });
 
-  // ── Be The Creator ──
-  // Every point of the picture takes its colour from a place in the photo, and slow noise decides which place.
-  document.querySelectorAll("[data-focus]").forEach(function (box) {
-    var stage = box.querySelector(".focus-stage"), canvas = box.querySelector("canvas"), say = box.querySelector(".focus-say"), after = box.querySelector(".focus-after"), gl = open(canvas, true); if (!gl) { box.classList.add("off"); return; }
-    var pr, paint, tex, old, held = false, p = 0, done = false, mix = 1, t0 = Math.random() * 50, t = 0, video = null, stream = null, file = box.querySelector("input[type=file]"), cam = box.querySelector("[data-camera]");
-    try { pr = program(gl, FLAT, NOISE + "varying vec2 v; uniform sampler2D a, b; uniform float t, p, m;" +
-      "vec3 pat(vec2 q, float t){ float r = max(abs(q.x), abs(q.y)), k = -log(max(r, .004)) * 5.2 - t * .55, w = clamp(.012 / max(r, .01), .04, 1.2); return vec3(smoothstep(-w, w, sin(k * 6.2832) + .12)); }" +
-      "void main(){ vec2 q = v - .5; vec2 s = q * 4.2 + 7.; float T = t * .06;" +
-      " vec2 w = vec2(n2(s * .9 + vec2(T, 3.)), n2(s * .9 + vec2(9., -T))); s += w * 1.1;" +
-      " vec2 o = vec2(n2(s * 1.25 + vec2(0., T * 1.3) + 11.), n2(s * 1.25 + vec2(-T, 0.) + 37.)) + .22 * vec2(n2(s * 3.1 + 5.), n2(s * 3.1 + 19.));" +
-      " vec2 uv = .5 + o * 1.15; vec3 c = mix(texture2D(a, uv).rgb, texture2D(b, uv).rgb, m);" +
-      " float e = n2(s * 1.25 + vec2(.015, T * 1.3) + 11.) - n2(s * 1.25 + vec2(-.015, T * 1.3) + 11.); c *= 1. + clamp(e * 5., -.22, .3);" +
-      " float d = length(q) + n2(q * 7. + T * 3.) * .22 + n2(q * 19.) * .05, g = p * 1.15 - .1, on = 1. - smoothstep(g - .03, g + .03, d);" +
-      " vec2 z = q * (1. + o * p * 1.2) + w * .12 * p; vec3 k = pat(z, t * (1. + p));" +
-      " float rim = (1. - smoothstep(0., .05, abs(d - g))) * step(.001, p) * step(p, .999); gl_FragColor = vec4(mix(k, c, on) + rim * c * .6, 1.); }"); } catch (e) { console.error(e); box.classList.add("off"); return; }
-    paint = flat(gl, pr); tex = texture(gl, true); old = texture(gl, true);
-    var blank = document.createElement("canvas"); blank.width = blank.height = 2; fill(gl, tex, blank); fill(gl, old, blank);
-    var SIZE = 512, now = document.createElement("canvas"); now.width = now.height = SIZE;
-    function square(src, w, h, flip) { var c = now.getContext("2d"), s = Math.min(w, h); c.save(); if (flip) { c.translate(SIZE, 0); c.scale(-1, 1); } c.drawImage(src, (w - s) / 2, (h - s) / 2, s, s, 0, 0, SIZE, SIZE); c.restore(); }
-    function use(src, w, h) { var k = old; old = tex; tex = k; square(src, w, h); fill(gl, tex, now); mix = 0; }
-    function pick(b) { box.querySelectorAll("[data-colors]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); }); }
-    function sample(b) { leave(); pick(b); return picture(here + "play/colors-" + b.dataset.colors + ".webp").then(function (i) { use(i, i.naturalWidth, i.naturalHeight); }); }
-    box.querySelectorAll("[data-colors]").forEach(function (b) { b.addEventListener("click", function () { sample(b); }); });
-    sample(box.querySelector("[data-colors]")).then(function () { mix = 1; });
-    file.addEventListener("change", function () {
-      var f = file.files[0]; if (!f) return; leave(); var url = URL.createObjectURL(f);
-      picture(url).then(function (i) { pick(null); use(i, i.naturalWidth, i.naturalHeight); }).catch(function () { tell("That file isn’t a photo this browser can open."); }).then(function () { URL.revokeObjectURL(url); file.value = ""; });
-    });
-    function tell(s) { say.textContent = s; }
-    function leave() { if (stream) stream.getTracks().forEach(function (k) { k.stop(); }); stream = video = null; cam.textContent = "Use the camera"; }
-    cam.addEventListener("click", function () {
-      if (stream) { leave(); return; }
-      if (!navigator.mediaDevices) { tell("No camera here."); return; }
-      cam.disabled = true;
-      navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: "user" } }).then(function (s) {
-        stream = s; video = document.createElement("video"); video.muted = true; video.playsInline = true; video.srcObject = s; cam.textContent = "Keep these colors"; pick(null); tell("");
-        return video.play();
-      }).catch(function () { leave(); tell("The camera didn’t open."); }).then(function () { cam.disabled = false; });
-    });
-    addEventListener("pagehide", leave);
-    function hold(on) { if (done) return; held = on; tell(on ? "Keep looking" : p > .05 ? "You looked away" : "Press and hold"); }
-    stage.addEventListener("pointerdown", function (e) { if (e.button) return; try { stage.setPointerCapture(e.pointerId); } catch (x) { /* gone already */ } hold(true); });
-    ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (k) { stage.addEventListener(k, function () { if (held) hold(false); }); });
-    stage.addEventListener("contextmenu", function (e) { e.preventDefault(); });
-    stage.addEventListener("keydown", function (e) { if ((e.key === " " || e.key === "Enter")) { e.preventDefault(); if (!e.repeat) hold(true); } });
-    stage.addEventListener("keyup", function (e) { if (e.key === " " || e.key === "Enter") hold(false); });
-    stage.addEventListener("blur", function () { if (held) hold(false); });
-    box.querySelector("[data-again]").addEventListener("click", function () { leave(); done = false; box.classList.remove("done"); stage.disabled = false; tell("Press and hold"); stage.focus({ preventScroll: true }); });
-    box.querySelector("[data-save]").addEventListener("click", function () {
-      draw(); canvas.toBlob(function (b) {
-        var name = "be-the-creator.jpg"; if (window.playSave) { window.playSave(b, name); return; }
-        var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = name; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
-      }, "image/jpeg", .93);
-    });
-    function draw() {
-      gl.viewport(0, 0, canvas.width, canvas.height); gl.useProgram(pr.p);
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, old); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tex); gl.activeTexture(gl.TEXTURE0);
-      gl.uniform1i(pr.u("a"), 0); gl.uniform1i(pr.u("b"), 1); gl.uniform1f(pr.u("t"), t0 + t); gl.uniform1f(pr.u("p"), p); gl.uniform1f(pr.u("m"), mix); paint();
-    }
-    whileSeen(box, function (dt) {
-      fit(canvas, 1400); t += dt * (calm ? .3 : 1); mix = Math.min(1, mix + dt * 1.1);
-      if (video && video.readyState > 1) { square(video, video.videoWidth, video.videoHeight, true); fill(gl, tex, now); }
-      p = clamp(p + dt * (done ? .5 : held ? .27 : -.6), 0, 1);
-      if (p >= 1 && !done) { done = true; held = false; box.classList.add("done"); stage.disabled = true; tell(""); document.dispatchEvent(new Event("side-played")); }
-      draw(); box.classList.add("on");
-    });
-  });
 
   // ── Floating Between Realities ──
   // The slider and its six pictures are in earlier.js. This draws the way between the pictures, and can measure how far away you are.

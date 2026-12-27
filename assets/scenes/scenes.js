@@ -3,7 +3,6 @@
 //   paradox   the shell from the measured drawing is built, breaks open, and hangs in the room
 //   floating  the drawn dream floats on the page, the light changes, and it lands in the room
 //   follow    a receipt prints, and joins the others on the wall
-//   creator   the patterns pass, take on color, and become the picture in the room
 // No library. Without WebGL 2, or when less motion is asked for, the page keeps its photograph.
 (function () {
   if (!document.documentElement.classList.contains("cine")) return;   // set in the page's head, so the page has its full height from the start
@@ -372,44 +371,6 @@
     }, cam, .905, .962, .24, .5);
   };
 
-  // ───────── Be The Creator ─────────
-  SCENES.creator = function () {
-    var plan = picture(here + "../img/creator-hero.webp"), art = picture(here + "../img/creator-picture.webp", gl.MIRRORED_REPEAT), eye = [0, 0];
-    addEventListener("pointermove", function (e) { if (e.pointerType === "mouse") eye = [e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2]; }, { passive: true });
-    var P = prog(FULL, "in vec2 S;uniform sampler2D plan,art;uniform vec2 r,look;uniform float go,t,burst,swirl,melt,hue,back,first;uniform vec3 wall;uniform vec4 box;out vec4 o;" +
-      "float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}" +
-      "float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}" +
-      "float ring(vec2 p,float n){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float a=mod(i.x,n),b=mod(i.x+1.,n);return mix(mix(h(vec2(a,i.y)),h(vec2(b,i.y)),f.x),mix(h(vec2(a,i.y+1.)),h(vec2(b,i.y+1.)),f.x),f.y);}" +
-      "float open(float k,float d){return smoothstep(k*3.2-.25,k*3.2-.75,d+.0)*step(.0001,k);}" +
-      "void main(){vec2 q=(S-.5)*vec2(r.x/r.y,-1.)*2.;q/=min(1.,r.x/r.y*1.25);" +
-      "vec2 c=q-look;float l=length(c),a=atan(c.y,c.x)/6.2832,d=log(max(l,.0005));" +
-      // 1 the corridor: frames inside frames
-      "float tw=go*.10;vec2 k=mat2(cos(tw),-sin(tw),sin(tw),cos(tw))*c;float m=log(max(max(abs(k.x),abs(k.y)),.0005))*3.4-go*5.-t*.10,w=fwidth(m);float A=mix(smoothstep(-w,w,abs(fract(m)-.5)-.25),.5,smoothstep(.5,1.4,w));" +
-      // 2 the burst: light running outward
-      "float z=1.2*d-go*4.-t*.12;float B=ring(vec2(a*220.+220.,z*.9),220.)*.6+ring(vec2(a*90.+90.,z*.6+4.),90.)*.6;B=pow(smoothstep(.42,1.02,B),1.5)*smoothstep(-3.6,-.4,d)*1.5;" +
-      // 3 the swirl: star trails
-      "float Rn=l*26.;float s=a*14.+14.+go*1.6*(1.+h(vec2(floor(Rn),3.)))+t*.06;float C=ring(vec2(s,floor(Rn)),14.);C=smoothstep(.55,.95,C)*(.45+.55*h(vec2(floor(Rn),9.)))*smoothstep(.5,.2,abs(fract(Rn)-.5))*1.25;" +
-      // 4 it melts
-      "vec2 u=q*1.15+go*.25;vec2 e=vec2(ns(u*1.3+t*.05),ns(u*1.3+7.-t*.04));vec2 g=vec2(ns(u*1.7+e*3.2),ns(u*1.7+e*3.2+3.));float n=ns(u*1.1+g*3.6);float D=smoothstep(.2,.8,n)*.75+.25*smoothstep(.02,.0,abs(fract(n*5.)-.5)-.42);" +
-      "float v=A;v=mix(v,B,open(burst,l));v=mix(v,C,open(swirl,l));v=mix(v,D,open(melt,l));" +
-      "vec3 col=mix(mix(wall,vec3(.015),smoothstep(.0,.55,burst+first*.5)),vec3(1),v*mix(.13,1.,first));" +
-      // 5 and takes on the visitor's color
-      "vec2 bu=(S-.5)*vec2(r.x/r.y,1.)*.8+.5;vec2 still=(g-.5)*(1.-smoothstep(.35,1.,hue))*.55;vec3 paint=texture(art,bu+still).rgb*1.12;col=mix(col,paint,open(hue,l+.35*(n-.5)));" +
-      // 6 the camera steps back and the picture hangs in the room
-      "vec2 pu=box.xy+(S-.5)*box.zw;if(back>0.){vec2 lo=vec2(.3195,.1865),hi=vec2(.6935,.7975);vec2 i=(pu-lo)/(hi-lo);bool in_=i.x>0.&&i.x<1.&&i.y>0.&&i.y<1.;bool on=pu.x>0.&&pu.x<1.&&pu.y>0.&&pu.y<1.;" +
-      "vec3 ph=on?texture(plan,pu).rgb:wall;vec3 same=texture(art,vec2((i.x-.5)*1.24*.8*1.,(i.y-.5)*.8)+.5).rgb*1.12;same=mix(col,same,smoothstep(.0,.35,back));col=in_?mix(same,ph,smoothstep(.45,.95,back)):ph;}" +
-      "o=vec4(col,1);}"), wall = hex("#7c2450"), lx = 0, ly = 0;
-    play(function (p, t) {
-      lx += (eye[0] * .22 - lx) * .05; ly += (eye[1] * .16 - ly) * .05;
-      var back = plan.ready ? step(.72, .93, p) : 0, center = 1 - step(.5, .66, p), asp = cw / ch, PH = 1793 / 874;
-      // from inside the middle picture out to the whole room; a tall screen keeps the whole width
-      var lo = [.374, .611], cover = asp > PH ? [1, PH / asp] : [asp / PH, 1], end = tall ? [.84, .84 * PH / asp] : cover, k0 = Math.min(lo[0] / end[0], lo[1] / end[1]) * .97, k = Math.exp(Math.log(k0) * (1 - back)), mx = mix(.5065, .5, back), my = mix(.492, .5, back);
-      gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
-      P({ plan: plan, art: art, r: [W, H], look: [(lx + (tall ? .1 : .5) * (1 - step(.06, .3, p))) * center, (ly - (tall ? .35 : .08) * (1 - step(.06, .3, p))) * center], go: p * 5, t: t, first: step(.07, .18, p), burst: step(.16, .32, p), swirl: step(.30, .45, p), melt: step(.44, .58, p), hue: art.ready ? step(.55, .72, p) : 0, back: back, wall: wall, box: [mx, my, end[0] * k, end[1] * k] });
-      full.draw();
-      if (back > .5) { tag.textContent = "The installation"; tag.style.opacity = step(.6, 1, back); } else { tag.textContent = "Web version"; tag.style.opacity = 1 - step(.1, .4, back); }
-    }, null, .9, .99, .5, .5);
-  };
 
   // more scenes, from their own file
   if (window.SideScenes) window.SideScenes(SCENES, {
