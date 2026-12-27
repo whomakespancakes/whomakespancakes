@@ -8,10 +8,20 @@
 (function () {
   if (!document.documentElement.classList.contains("cine")) return;   // set in the page's head, so the page has its full height from the start
   var here = document.currentScript.src.replace(/[^/]*$/, "");
+  // A scene is only alive near the screen: phones allow few drawings at a time.
   document.querySelectorAll("[data-scene]").forEach(function (el) {
-  var stage = el.firstElementChild, canvas = el.querySelector("canvas"), photo = el.querySelector("img"), title = el.querySelector(".lid"), tag = el.querySelector(".cine-tag");
-  var gl = canvas.getContext("webgl2", { antialias: true, alpha: false, premultipliedAlpha: false });
-  if (!gl) { el.classList.add("still"); return; }
+    var stop = null;
+    new IntersectionObserver(function (e) {
+      var near = e[e.length - 1].isIntersecting;
+      if (near && !stop) stop = run(el);
+      else if (!near && stop) { stop(); stop = null; var c = el.querySelector("canvas"); c.replaceWith(c.cloneNode(false)); }
+    }, { rootMargin: "60% 0px" }).observe(el);
+  });
+
+  function run(el) {
+  var stage = el.firstElementChild, canvas = el.querySelector("canvas"), photo = el.querySelector("img") || { style: {} }, title = el.querySelector(".lid") || { style: {} }, tag = el.querySelector(".cine-tag");
+  var gl = canvas.getContext("webgl2", { antialias: true, alpha: false, premultipliedAlpha: false }), dead = false;
+  if (!gl) { el.classList.add("still"); return function () {}; }
 
   // ───────── small tools ─────────
   var clamp = function (v) { return Math.max(0, Math.min(1, v)); };
@@ -89,10 +99,10 @@
   }
 
   // ───────── the photograph's camera ─────────
-  var W = 0, H = 0, cw = 0, ch = 0, tall = false;
+  var W = 0, H = 0, cw = 0, ch = 0, tall = false, sharp = 2;
   function size() {
     cw = canvas.clientWidth; ch = canvas.clientHeight; tall = cw < ch;
-    var r = Math.min(devicePixelRatio || 1, 2), w = Math.round(cw * r), h = Math.round(ch * r);
+    var r = Math.min(devicePixelRatio || 1, sharp), w = Math.round(cw * r), h = Math.round(ch * r);
     if (w !== W || h !== H) { W = canvas.width = w; H = canvas.height = h; } gl.viewport(0, 0, W, H);
   }
   // f: focal length, x and y: the point it looks at, w and h: size, all in the photograph's pixels. side: which part a tall screen keeps.
@@ -134,7 +144,7 @@
     var p = null, on = false, last = 0;
     function goal() { var r = el.getBoundingClientRect(); return clamp(-r.top / (r.height - stage.offsetHeight)); }
     function tick(now) {
-      if (!on) return;
+      if (!on || dead) return;
       var g = goal(), dt = Math.min(60, now - last || 16); last = now;
       p = p === null ? g : Math.abs(g - p) < .0002 ? g : p + (g - p) * (1 - Math.exp(-dt / 130));
       size(); if (W) {
@@ -273,7 +283,8 @@
   };
 
   // ───────── Follow Receipt ─────────
-  SCENES.follow = function () {
+  SCENES.fall = function () { SCENES.follow(true); };
+  SCENES.follow = function (fall) {
     var cam = camera(3229, 900, 576, 1800, 1152, .13), back = room("follow-air.webp", .25, .4), wall = hex("#e3e3e0"), WIDE = .0905, LONG = WIDE * 1063 / 591;
     var END = { q: vec([.1222, .7076, .0454]), t: [-.7796, .2727, -5.6302] }, HIGH = 1.4302;   // the poster, found from the photograph
     var maps = [picture(here + "../img/follow-receipt.webp"), picture(here + "../img/follow-refund.webp")], words = picture(here + "follow-poster.webp");
@@ -290,6 +301,25 @@
     // where the slips hang on the real poster: middle x, y (of 700 x 1000), lean in degrees, 1 for a refund
     var HANG = "60 385 3 0,122 378 5 0,205 390 4 0,262 383 2 0,310 392 3 0,362 385 4 0,418 390 2 0,470 392 6 0,522 385 1 0,572 405 6 0,624 395 0 1,50 482 5 0,115 478 2 0,170 478 6 0,245 480 -4 0,298 484 4 0,335 505 10 0,382 440 2 0,432 445 5 0,505 455 3 1,545 485 6 0,610 475 1 0,160 520 10 0,112 545 4 0,210 550 12 0,275 562 3 1,378 535 4 0,430 540 7 0,480 515 3 0,515 515 6 0,575 530 3 0,637 570 4 0,48 580 -13 0,178 590 12 0,145 625 14 1,225 610 -4 0,330 585 3 0,410 625 0 1,465 620 4 0,545 590 24 0,585 610 4 0,75 660 -8 1,292 650 14 0,352 640 3 1,520 665 -2 0,638 650 4 1,165 700 -7 0,215 695 2 1,275 700 18 0,330 700 4 0,375 715 14 0,450 700 3 0,600 730 4 0,105 755 14 0,350 750 5 0,496 760 2 1,560 780 10 0,628 755 3 0,172 760 -5 0,300 780 9 1,245 770 -3 0,400 790 6 0,455 795 -2 0,90 825 17 0,520 845 5 0,575 850 10 1,618 845 8 0,315 825 -26 0,265 850 -5 0,478 895 -1 0,377 880 2 0".split(",").map(function (s) { return s.split(" ").map(Number); });
     var MINE = HANG.length - 1;   // the last one on the wall is the one you saw printing
+
+    if (fall) return play(function (p, t, cam) {
+      photo.style.opacity = 1 - step(.02, .11, p);
+      var sf = cam.s * 3229, go = step(.10, .92, p), me = HANG[MINE], spot = [me[0] / 700 - .5, (.5 - me[1] / 1000) * HIGH, 0], near = sf * WIDE / (Math.min(cw, ch) * (tall ? .74 : .46));
+      var z = Math.exp(mix(Math.log(-END.t[2]), Math.log(near), go)), Q = qmix(END.q, [0, 0, 0, 1], step(0, .9, go)), aim = add(turn(Q, spot), END.t), seen = [aim[0] / -aim[2], aim[1] / -aim[2]], mid = cam.at(0, 0, 1);
+      var at = [mix(seen[0], mid[0], step(0, .8, go)) * z, mix(seen[1], mid[1], step(0, .8, go)) * z, -z], T = sub(at, turn(Q, spot)), tone = mix3([.86, .865, .89], [1, 1, 1], go);
+      back(cam, wall, 1.2 * (1 - step(.12, .5, p)), 1 + .4 * go);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.depthMask(false); plate({ lens: cam.L, rot: Q, move: T, big: [1, HIGH], map: words, wall: wall, tint: [.775, .785, .825], k: words.ready ? 1 - step(.2, .6, p) : 0, slot: 0, ratio: 1 }); card.draw(); gl.depthMask(true);
+      HANG.forEach(function (h, i) {
+        var my = i === MINE, c = [h[0] / 700 - .5, (.5 - h[1] / 1000) * HIGH, .002 + i * .0011], start = my ? 9 : .16 + .46 * rnd(i + 11) * (1 - .35 * h[1] / 1000), e = Math.max(0, p - start) / .24, loose = step(0, .25, e);
+        var lean = h[2] * (my ? 1 - step(.3, .9, p) : 1) * -Math.PI / 180 + (my ? Math.sin(t * .9) * .012 * go : loose * (rnd(i) - .5) * 1.6), a = spin([0, 0, 1], lean), top = turn(spin([0, 0, 1], h[2] * -Math.PI / 180), [0, LONG / 2 * .74, 0]);
+        if (e > 2.4) return;
+        var drop = [Math.sin(e * 7 + i) * .10 * e, -e * e * .85, Math.sin(Math.min(1, e) * 2) * (.05 + .16 * rnd(i + 4))], q = qmul(Q, qmul(a, spin([1, .35 * (rnd(i + 2) - .5), 0], e * (1.5 + 3 * rnd(i + 6)))));
+        var m = add(turn(Q, add(add(c, top), drop)), T), v = { lens: cam.L, rot: q, move: m, big: [WIDE, LONG], bend: my ? mix(.5, .35, go) + Math.sin(t * 1.1) * .05 : .28 + .25 * rnd(i + 8) + loose * .9, lift: 0, map: maps[h[3]], cut: 99, shade: 0, tint: tone };
+        if (e < .1) { v.shade = .34 * (1 - e * 10); v.move = add(m, turn(Q, [.004, -.004, -.0008])); gl.depthMask(false); paper(v); slip.draw(); gl.depthMask(true); v.shade = 0; v.move = m; }
+        paper(v); slip.draw();
+      });
+    }, cam, 9, 10, .24, .5);
 
     play(function (p, t, cam) {
       var pull = step(.48, .84, p), sf = cam.s * 3229;
@@ -356,6 +386,13 @@
     }, null, .9, .99, .5, .5);
   };
 
-  try { SCENES[el.dataset.scene](); } catch (e) { el.classList.add("still"); if (window.console) console.error(e); }
+  // more scenes, from their own file
+  if (window.SideScenes) window.SideScenes(SCENES, {
+    gl: gl, el: el, photo: photo, here: here, clamp: clamp, step: step, mix: mix, mix3: mix3, sub: sub, add: add, mul: mul, cross: cross, unit: unit, hex: hex, rnd: rnd, spin: spin, vec: vec, qmul: qmul, turn: turn, qmix: qmix,
+    prog: prog, mesh: mesh, grid: grid, sheet: sheet, picture: picture, camera: camera, VIEW: VIEW, FULL: FULL, full: full, solid: solid, room: room, play: play, sharp: function (v) { sharp = v; },
+    size: function () { return { W: W, H: H, w: cw, h: ch, tall: tall }; }
   });
+  try { SCENES[el.dataset.scene](); } catch (e) { el.classList.add("still"); if (window.console) console.error(e); }
+  return function () { dead = true; var x = gl.getExtension("WEBGL_lose_context"); if (x) x.loseContext(); };
+  }
 })();
