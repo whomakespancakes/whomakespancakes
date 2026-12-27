@@ -1547,3 +1547,35 @@ body.dark.work-page { --soft: color-mix(in srgb, var(--on) 86%, var(--wall)); --
 
 /* Mini Mac, told by scrolling: the question, the parts, five for one */
 .cine-count { display: block; margin: .2rem 0 .9rem; font: 400 clamp(3.6rem, 8vw, 7rem)/1.05 var(--display); font-variant-numeric: lining-nums tabular-nums; }
+
+/* Scenes made of the work's own pictures (assets/scenes/reel.js). Without motion: a plain row of pictures. */
+.work-page .project > .reel { margin: 0 0 var(--part); }
+.reel-stage { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1.5rem; align-items: start; padding: 0 var(--side, var(--edge)); }
+.reel-stage img { display: block; width: 100%; height: auto; } .reel .r-row, .reel .r-slot { display: none; }
+.cine .reel { height: 430vh; }
+.cine .reel-stage { position: sticky; top: 0; display: block; height: 100vh; height: 100lvh; padding: 0; overflow: hidden; perspective: 1500px; --bar: calc(100lvh - 100svh); }
+.cine .reel .cine-say.ink { color: #141414; } .cine .reel .cine-say.day { color: #fff; text-shadow: 0 0 1.2rem rgba(0, 0, 0, .7); }
+.cine .r-visit { height: 520vh; } .cine .r-visit .reel-stage { background: var(--wall); }
+.cine .r-photos { position: absolute; left: var(--side, var(--edge)); top: 50%; width: min(38rem, 46vw); aspect-ratio: 3 / 2; transform: translateY(-62%); overflow: hidden; }
+.cine .r-photo { position: absolute; inset: 0; overflow: hidden; } .cine .r-photo img { width: 100%; height: 100%; object-fit: cover; }
+.cine .r-print { position: absolute; right: calc(var(--side, var(--edge)) + 3vw); top: calc(50% - min(39svh, 26vw * .9) + .55rem); width: min(43svh, 26vw); aspect-ratio: 591 / 1063; overflow: hidden; }
+.cine .r-paper { box-shadow: 0 1rem 2rem rgba(0, 0, 0, .14); transform-origin: 50% 0; }
+.cine .reel .r-slot { display: block; position: absolute; z-index: 1; right: calc(var(--side, var(--edge)) + 3vw - 1.6rem); top: calc(50% - min(39svh, 26vw * .9) - 1.2rem); width: calc(min(43svh, 26vw) + 3.2rem); height: 2.4rem; border-radius: 1.2rem; background: linear-gradient(#fff, #ededea); box-shadow: 0 .5rem 1rem rgba(0, 0, 0, .13); }
+.r-slot::after { content: ""; position: absolute; left: 1.4rem; right: 1.4rem; top: 1rem; height: .45rem; border-radius: .2rem; background: #1b1b1b; }
+.cine .r-visit .cine-say { top: calc(50% + min(38rem, 46vw) * .275); width: min(38rem, 46vw); left: var(--side, var(--edge)); transform: none; margin-top: 1.2rem; }
+.work-page.w-follow-receipt .fold .cine-say { color: #141414; }
+@media (max-width: 760px) {
+  .cine .reel { height: 380vh; } .cine .r-visit { height: 460vh; }
+  .cine .r-photos { top: 6.5rem; width: calc(100% - 2 * var(--side)); transform: none; } .cine .r-print { left: 50%; right: auto; top: calc(6.5rem + 62vw + 2.6rem); width: min(54vw, 25svh); margin-left: calc(min(54vw, 25svh) * -.5); } .cine .reel .r-slot { left: 50%; right: auto; top: calc(6.5rem + 62vw + .85rem); width: calc(min(54vw, 25svh) + 3rem); margin-left: calc(min(54vw, 25svh) * -.5 - 1.5rem); }
+  .cine .r-visit .cine-say { top: 1.2rem; bottom: auto; width: auto; min-height: 0; margin: 0; }
+}
+.w-follow-receipt .two-slips { display: grid; grid-template-columns: repeat(2, minmax(0, 11rem)); gap: 2rem; margin-top: 3rem; } .w-follow-receipt #why > .cols { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+@media (max-width: 760px) { .w-follow-receipt #why > .cols { grid-template-columns: minmax(0, 1fr); } }
+html:not(.cine) .work-page .project > .reel { margin-top: var(--group); } .work-page .project .burger p { max-width: none; }
+.cine .plain-only { display: none; }
+.cine .w-follow-receipt .fold[data-scene="follow"] { height: 720vh; } .cine .w-follow-receipt .cine-say.ask { width: min(32rem, 42vw); } .cine-say.ask b { font-size: clamp(2.8rem, 6vw, 5.6rem); margin-bottom: 1.2rem; }
+.ask-tap { display: block; min-height: 3.2rem; margin-top: 1.6rem; padding: 0 1.8rem; border: 0; background: #1d8a3a; color: #fff; font: inherit; font-size: 1.15rem; cursor: pointer; pointer-events: auto; transform: scale(calc(1 - .12 * var(--tap, 0))); box-shadow: 0 0 0 calc(var(--tap, 0) * 1.1rem) rgba(29, 138, 58, .22); } .ask-tap.on { background: #141414; }
+@media (max-width: 760px) { .cine .w-follow-receipt .fold[data-scene="follow"] { height: 600vh; } .cine .w-follow-receipt .cine-say.ask { width: auto; bottom: calc(var(--bar) + 6rem); } .cine-say.ask b { font-size: 2.9rem; margin-bottom: .8rem; } }
+@media (max-width: 760px) { .cine .w-follow-receipt .cine-say.ask.top { top: 5.5rem; bottom: auto; min-height: 0; } }
+/* On a phone the receipt passes behind the words */
+@media (max-width: 760px) { .cine .w-follow-receipt #unfollow .cine-say { left: 0; right: 0; top: 0; bottom: auto; min-height: 0; padding: 4.8rem var(--edge) 2rem; background: linear-gradient(var(--wall) 82%, transparent); } }
