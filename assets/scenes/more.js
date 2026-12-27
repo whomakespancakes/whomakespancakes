@@ -324,13 +324,15 @@ var o_ = { lens: cam.L, rot: spin([rnd(i) - .5, 1, rnd(i + 8) - .5], t * (.10 + 
     k.sharp(1.25);
     var P = burger();
     // Portions at ten U.S. fast food chains, 1986 to 2016, as in the research for the work: 162 to 201 grams
-    var count = k.el.querySelector("[data-grams]"), year = k.el.querySelector("[data-year]"), pins = [].slice.call(k.el.querySelectorAll("[data-pin]"));
+    var count = k.el.querySelector("[data-grams]"), year = k.el.querySelector("[data-year]"), pins = [].slice.call(k.el.querySelectorAll("[data-pin]")), lid = k.el.querySelector(".lid");
     k.play(function (p, t) {
       var s = k.size(), min = Math.min(s.w, s.h), grow = step(.08, .22, p), open = step(.27, .38, p) * (1 - step(.50, .58, p)), five = step(.60, .70, p), one = step(.775, .84, p), land = step(.80, .92, p);
       if (count) { count.textContent = Math.round(mix(162, 201, grow)) + " g"; year.textContent = Math.round(mix(1986, 2016, grow)); }
+      // on a phone the title is gone before the burger rises to where it stood
+      if (s.tall) { lid.style.opacity = 1 - step(.005, .035, p); lid.style.visibility = p > .035 ? "hidden" : ""; }
       // the poster stands in the middle of the stage; its burger is a little below
       var ph = Math.min(s.h * .86, s.w * .86 * 1558 / 1126), pw = ph * 1126 / 1558, aim = [(.497 - .5) * pw * 2 / min, -(.735 - .5) * ph * 2 / min], wall = mix3(hex("#d52b25"), hex("#f6b40e"), land);
-      var side = s.tall ? [0, .34] : [.34, 0], keep = 1 - step(.56, .64, p), whole = (s.tall ? .60 : .66) * mix(1, 201 / 162, grow), split = s.tall ? .47 : .46;
+      var side = s.tall ? [0, mix(-.12, .34, step(.02, .07, p))] : [.34, 0], keep = 1 - step(.56, .64, p), whole = (s.tall ? .60 : .66) * mix(1, 201 / 162, grow), split = s.tall ? .47 : .46;
       var size = mix(mix(mix(whole, split, step(.25, .37, p)), .92, step(.50, .58, p)), s.tall ? .21 : .23, five), spin_ = mix(.35, 6.28, step(0, .92, p)) + Math.sin(t * .4) * .08 * (1 - land);
       gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.clearColor(wall[0], wall[1], wall[2], 1); gl.clear(gl.COLOR_BUFFER_BIT);
       // five small ones come out of the big one; each is drawn only in its own part of the screen
