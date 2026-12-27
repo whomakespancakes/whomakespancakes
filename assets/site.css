@@ -1582,3 +1582,16 @@ html:not(.cine) .work-page .project > .reel { margin-top: var(--group); } .work-
 /* Floating Between Realities, inside the dream */
 .cine .w-floating-between-realities .fold { height: 1000vh; } .cine .w-floating-between-realities .lid .project-title { max-width: 5em; } .cine .w-floating-between-realities .cine-say { color: #fff; }
 .cine .w-floating-between-realities .cine-say { text-shadow: 0 0 1rem rgba(40, 10, 90, .55); }
+
+/* ───────── Home, first screen: batter poured over the question (assets/tour/batter.js) ───────── */
+.batter { display: none; }
+.tour-on .batter { display: block; position: relative; }
+.b-stage { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; background: #fff; }
+.b-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.b-words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.b-hint { position: absolute; left: clamp(1rem, 3.4vw, 3rem); bottom: calc(1.6rem + 100lvh - 100svh); margin: 0; font-size: 1.05rem; pointer-events: none; }
+.tour-on .batter:not(.still) { height: 305vh; height: 305lvh; }
+.batter.still canvas, .batter.still .b-hint { display: none; } .batter.still .b-stage { position: relative; display: grid; place-content: center; padding: 7rem var(--edge) 2rem; background: #f4c04e; }
+.batter.still .b-words { position: static; width: auto; height: auto; clip-path: none; max-width: 60rem; color: #8a3a10; text-align: center; font: 400 clamp(1.5rem, 3vw, 2.4rem)/1.15 var(--display); } .batter.still .b-words p { margin: 0 0 1rem; } .batter.still .b-words p:nth-child(2) { font-size: clamp(6rem, 22vw, 18rem); line-height: .85; text-transform: uppercase; }
+.tour-on .t-mark { color: #8a3a10; }
+.b-about { position: absolute; color: transparent; overflow: hidden; } .batter.still .b-about { position: static; justify-self: center; padding: .6rem; color: #8a3a10; font: 400 1.6rem/1 var(--display); text-decoration: underline; }
