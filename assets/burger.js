@@ -13,14 +13,15 @@
     "float patty(vec3 p){ return disc(p - vec3(0., -.03, 0.), 1.0, .15, .14); }" +
     "float low(vec3 p){ return disc(p - vec3(0., -.47, 0.), .96, .25, .22); }" +
     "float cheese(vec3 p){ vec3 q = vec3((p.x + p.z)*.7071, p.y - .165, (p.x - p.z)*.7071); float l = max(length(p.xz) - .97, 0.); q.y += l*l*1.0 + l*.62; vec2 d = abs(q.xz) - .9; float e = length(max(d + .06, 0.)) + min(max(d.x, d.y) + .06, 0.) - .06; vec2 w = vec2(e, abs(q.y) - .03); return (min(max(w.x, w.y), 0.) + length(max(w, 0.)) - .012)*.72; }" +
-    "float leaf(vec3 p){ float t = atan(p.z, p.x), l = length(p.xz); float y = p.y + .2 + sin(t*9. + sin(t*4.)*1.3)*.055*smoothstep(.7, 1.05, l) + max(l - .95, 0.)*.45; float R = 1.09 + .05*sin(t*7. + 1.) + .03*sin(t*17.); return max(l - R, abs(y) - .028)*.6; }" +
+    // guacamole: a soft uneven spoonful that runs over the edge of the bun
+    "float leaf(vec3 p){ float t = atan(p.z, p.x), l = length(p.xz), w = .5 + .5*sin(t*5. + .6 + .9*sin(t*2.)); float R = .93 + .17*w + .03*sin(t*11. + 2.), y = p.y + .19 + max(l - .86, 0.)*(.35 + .75*w); y += .022*sin(p.x*13. + 1.)*sin(p.z*11.) + .012*sin(p.x*27.)*sin(p.z*31. + 2.); vec2 d = vec2(l - R + .075, abs(y) - .012); return (min(max(d.x, d.y), 0.) + length(max(d, 0.)) - .075)*.6; }" +
     "float seeds(vec3 p){ float d = 9.; if (p.y < .5) return 9.; for (int i = 0; i < 11; i++) { float f = float(i), t = f*2.4, k = .16 + .056*f; vec3 c = vec3(cos(t)*k, 0., sin(t)*k); c.y = .17 + .92*sqrt(max(0., 1. - k*k)) ; vec3 q = p - c; float g = f*1.7, cs = cos(g), sn = sin(g); q.xz = mat2(cs, -sn, sn, cs)*q.xz; d = min(d, ell(q, vec3(.055, .022, .028))); } return d*.8; }" +
     "float bite(vec3 p){ float d = 9.; for (int i = 0; i < 4; i++) { if (b[i].w > .01) { vec3 q = p - b[i].xyz; float t = atan(q.y, length(q.xz)*sign(q.x + .0001)), h = atan(q.z, q.x); d = min(d, length(q) - b[i].w + sin(h*9.)*sin(h*9.)*.03*b[i].w/.6 + sin(t*7.)*sin(t*7.)*.014); } } return d; }" +
     "float whole(vec3 p){ return min(min(min(top(p), patty(p)), min(low(p), cheese(p))), min(leaf(p), seeds(p))); }" +
     "float map(vec3 p){ return max(whole(p), -bite(p)); }" +
     "vec3 skin(vec3 p){ float t = top(p), k = patty(p), l = low(p), c = cheese(p), e = leaf(p), o = seeds(p), m = min(min(min(t, k), min(l, c)), min(e, o)); float in_ = smoothstep(.012, .05, -m);" +
     " float g = fract(sin(dot(floor(p*46.), vec3(12.9, 78.2, 37.7)))*43758.5);" +
-    " if (m == o) return vec3(1., .8, .5); if (m == c) return vec3(.97, .72, .1); if (m == e) return mix(vec3(.33, .66, .16), vec3(.6, .85, .35), smoothstep(.75, 1.1, length(p.xz)));" +
+    " if (m == o) return vec3(1., .8, .5); if (m == c) return vec3(.97, .72, .1); if (m == e) { float u = sin(p.x*19. + sin(p.z*23.))*sin(p.z*17. + 2.)*sin(p.y*15. + p.x*7.); return u > .82 ? vec3(.72, .16, .08) : mix(vec3(.36, .60, .13), vec3(.62, .80, .27), smoothstep(-.5, .5, u)); }" +
     " if (m == k) return mix(vec3(.33, .045, .085), vec3(.5, .2, .16) + g*.09, in_); return mix(vec3(.93, .42, .11), vec3(1., .86, .62) - g*.07, in_); }" +
     "void main(){ vec2 q = (gl_FragCoord.xy*2. - r)/min(r.x, r.y); q.y += .03; float ca = cos(a.x), sa = sin(a.x), cb = cos(a.y), sb = sin(a.y); M = mat3(ca, 0., -sa, 0., 1., 0., sa, 0., ca)*mat3(1., 0., 0., 0., cb, sb, 0., -sb, cb);" +
     " float z = 1./s; vec3 o = M*vec3(0., 0., 6.5), d = M*normalize(vec3(q*z, -4.75)); o.y -= j; vec3 col = vec3(.835, .17, .145) - .1*dot(q, q)*.5;" +

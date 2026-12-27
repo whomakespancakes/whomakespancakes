@@ -163,7 +163,7 @@ window.SideScenes = function (SCENES, k) {
 
   // ───────── Floating Between Realities: the drawings stand up ─────────
   SCENES.rise = function () {
-    var F = 1100, cam = k.camera(F, 900, 600, 1800, 1201, .42), art = k.picture(img + "floating-drawings.webp"), R = 1301 / 1318, card = k.sheet(1, 1, function (u, v) { return [u - .5, (.5 - v), 0]; });
+    var F = 1100, art = k.picture(img + "floating-drawings.webp"), R = 1301 / 1318, card = k.sheet(1, 1, function (u, v) { return [u - .5, (.5 - v), 0]; });
     // the balls of the twelve drawings: x, y, radius (of 1186 x 1171), color
     var BALL = "155 41 21 0,140 158 48 1,242 265 37 1,60 262 22 2,197 284 22 2,379 41 21 0,526 64 21 0,465 139 26 1,393 284 36 1,491 341 21 3,860 38 15 0,763 86 23 1,629 150 19 0,744 248 61 1,715 342 23 0,1097 106 23 3,1018 278 50 3,104 438 16 0,226 467 20 0,241 542 45 1,106 604 23 0,63 731 20 1,419 416 19 0,516 533 33 0,362 625 45 1,467 737 19 0,814 479 18 0,799 581 51 1,651 650 18 0,850 726 18 0,938 428 21 0,1083 527 69 1,992 641 21 0,1130 692 20 0,143 815 19 0,258 869 19 0,85 899 28 1,244 1038 38 1,143 1057 19 0,379 857 24 0,553 914 24 0,446 953 52 1,349 1130 24 0,700 1018 16 0,860 1025 24 1,680 1132 18 0,984 858 16 0,1120 900 37 0,939 975 29 1,1050 1042 55 1,962 1123 20 0".split(",").map(function (b) { return b.split(" ").map(Number); });
     var INK = [["#ffc08a", "#f26210"], ["#ffb3c4", "#f02d55"], ["#9a9a9a", "#111111"], ["#e6a5dc", "#a02a90"]].map(function (c) { return c.map(hex); }), ink = k.solid(), orb = k.sheet(28, 18, function (u, v) { var a = u * 6.2832, b = v * Math.PI; return [Math.cos(a) * Math.sin(b), Math.cos(b), Math.sin(a) * Math.sin(b)]; });
@@ -175,24 +175,37 @@ window.SideScenes = function (SCENES, k) {
       "else if(part<1.5){al=green;neon=mix(c,vec3(.16,1.,.72),night);}else if(part<2.5){al=blue;neon=mix(c,c*vec3(.35,.28,.95)+vec3(.02,.0,.10),night);}else{al=warm;float w=smoothstep(.15,.9,lo);neon=mix(c,mix(vec3(1.,.42,.06),vec3(1.,.66,.25),w),night);}" +
       "if(h>0.){float q=part<2.5?smoothstep(.02,.2,e.b-e.r)*smoothstep(-.02,.06,e.b-e.g):smoothstep(.02,.2,e.r-e.g);al*=smoothstep(.30+.5*h,.42+.5*h,q);neon*=1.-.22*(1.-h)*night;}if(part>.5){if(al<.03)discard;al*=a;}o=vec4(neon,al);}");
     var shade = k.prog("in vec3 pos;in vec2 uv;out vec2 U;" + VIEW + "uniform vec2 big;void main(){U=uv;gl_Position=look(rt(vec3(pos.xy*big,.004))+move);}", "in vec2 U;uniform sampler2D map;uniform float a;out vec4 o;void main(){vec3 c=textureLod(map,U,3.).rgb;float s=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));o=vec4(.05,.02,.12,a*smoothstep(.12,.5,s));}");
-    k.play(function (p, t, cam) {
-      var s = k.size(), night = step(.48, .76, p), up = step(.16, .52, p), tilt = step(.10, .62, p), fly = step(.05, .80, p);
-      clear(mix3(hex("#ff9a2e"), hex("#1d0560"), night)); blend();
-      var w = 1, z0 = cam.s * F / (Math.min(s.w * (s.tall ? .90 : .52), s.h * .84)), z = mix(z0, z0 * (s.tall ? .52 : .46), fly), Q = qmul(qmul(spin([1, 0, 0], -.92 * tilt), spin([0, 0, 1], -.38 * tilt + Math.sin(t * .25) * .03 * up)), [0, 0, 0, 1]);
-      var T = cam.at(0, mix(0, -.06, tilt), z); T = add(T, turn(Q, [mix(0, -.02, fly), mix(0, .10, fly), 0]));
-      var v = { lens: cam.L, rot: Q, move: T, big: [w, w * R], map: art, night: night };
-      function layer(n, lift, h) { v.h = h || 0; v.part = n; v.lift = lift; v.a = 1; P(v); card.draw(); }
-      gl.depthMask(false); layer(0, 0); v.a = .30 * up; shade(v); card.draw(); 
-      // each color is a small stack, so that it has body when seen from the side
-      var H = .17 * up, B = Math.sin(t * .9) * .006 * up;
-      for (var i = 0; i < 6; i++) layer(1, H * .30 + i * .0022 * up + B); for (i = 0; i < 16; i++) layer(2, H * .62 + Math.sin(i / 15 * 1.57) * .020 * up - B, i / 15); if (up < .3) layer(3, 0);
-      gl.depthMask(true);
-      if (up > 0) BALL.forEach(function (b, i) {   // the painted discs become balls
-        var c = [b[0] / 1186 - .5, (.5 - b[1] / 1171) * R, H * (.95 + .9 * rnd(i + 3)) + Math.sin(t * .8 + i * 1.7) * .008 * up], d = INK[b[3]];
-        ink({ lens: cam.L, rot: [0, 0, 0, 1], move: add(T, turn(Q, c)), big: b[2] / 1186, hi: mix3(d[0], hex("#ffab38"), night * (b[3] ? .75 : 1)), lo: mix3(d[1], hex("#d8420e"), night * (b[3] ? .7 : 1)), ring: [0, 0, 0], sun: turn(Q, [-.25, .35, .9]), rings: 0, rim: .06, alpha: step(0, .3, up), glow: 0 }); orb.draw();
-      });
-      gl.depthMask(true);
-    }, cam, .84, .95, .5, .5);
+    // Five balls, seventeen hoops and one tube of the drawings are the ones that become real. x, y, radius in the drawing.
+    var REAL = [[393, 284, 36], [1083, 527, 69], [362, 625, 45], [446, 953, 52], [1050, 1042, 55]], taken = REAL.map(function (r) { return r.join(" "); });
+    var RINGS = "931 807 21,994 845 29,1032 918 23,947 1003 29,1032 1107 31,1121 1024 21,1145 964 20,1117 832 32,1088 848 32,1064 865 32,1046 890 32,140 812 40,145 855 42,143 900 42,146 945 42,150 990 42,152 1034 42".split(",").map(function (b) { return b.split(" ").map(Number); });
+    var LINE = [[945, 910], [1000, 899], [1050, 905], [1070, 945], [1040, 990], [985, 1015], [950, 1055], [960, 1105], [1010, 1130], [1075, 1118], [1112, 1075], [1108, 1030]];
+    var Q, T, up, w = 1;
+    function on(x, y, h) { return add(T, turn(Q, [x / 1186 - .5, (.5 - y / 1171) * R, h])); }
+    SCENES.floating({
+      at: .36,   // from here on the parts leave the paper
+      set: function (p, q, t, cam) {   // the paper: it lies back while the parts rise, then sinks into the floor of the room
+        var s = k.size(), tilt = step(.08, .40, p), fly = step(.04, .46, p), z0 = cam.s * F / (Math.min(s.w * (s.tall ? .90 : .52), s.h * .84)), sink = step(.02, .42, q); up = step(.12, .36, p);
+        Q = qmul(spin([1, 0, 0], mix(-.92 * tilt, -1.45, sink)), spin([0, 0, 1], -.38 * tilt + Math.sin(t * .25) * .03 * up * (1 - q)));
+        T = add(cam.at(0, mix(0, -.06, tilt), mix(z0, z0 * (s.tall ? .60 : .56), fly)), [0, -.55 * sink, -.9 * sink]);
+      },
+      draw: function (p, q, t, cam, night) {
+        var here_ = 1 - step(.10, .40, q); if (here_ <= 0) return; gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        var v = { lens: cam.L, rot: Q, move: T, big: [w, w * R], map: art, night: night }, H = .17 * up, B = Math.sin(t * .9) * .006 * up, i;
+        function layer(n, lift, h) { v.h = h || 0; v.part = n; v.lift = lift; v.a = here_; P(v); card.draw(); }
+        gl.depthMask(false); layer(0, 0); v.a = .30 * up * here_; shade(v); card.draw();
+        for (i = 0; i < 6; i++) layer(1, H * .30 + i * .0022 * up + B); for (i = 0; i < 16; i++) layer(2, H * .62 + Math.sin(i / 15 * 1.57) * .020 * up - B, i / 15); if (up < .3) layer(3, 0);
+        gl.depthMask(true);
+        if (up > 0) BALL.forEach(function (b, i) {
+          if (taken.indexOf(b[0] + " " + b[1] + " " + b[2]) >= 0) return; var d = INK[b[3]], small = 1 - step(.04, .34, q); if (small <= 0) return;
+          ink({ lens: cam.L, rot: [0, 0, 0, 1], move: on(b[0], b[1], H * (.95 + .9 * rnd(i + 3)) + Math.sin(t * .8 + i * 1.7) * .008 * up), big: b[2] / 1186 * small, hi: mix3(d[0], hex("#ffab38"), night * .75), lo: mix3(d[1], hex("#d8420e"), night * .7), ring: [0, 0, 0], sun: turn(Q, [-.25, .35, .9]), rings: 0, rim: .06, alpha: step(0, .3, up), glow: 0 }); orb.draw();
+        });
+      },
+      seen: function () { return step(0, .3, up); },
+      ball: function (i) { var b = REAL[i]; return { p: on(b[0], b[1], .17 * up * (1.1 + .12 * i)), r: b[2] / 1186 }; },
+      hoop: function (i) { var b = RINGS[i]; return { p: on(b[0], b[1], .17 * up * (.30 + .02 * i)), r: b[2] / 1186, q: Q }; },
+      tube: function (v) { var a = v * (LINE.length - 1), i = Math.min(LINE.length - 2, Math.floor(a)), f = a - i, A = LINE[Math.max(0, i - 1)], b = LINE[i], c = LINE[i + 1], d = LINE[Math.min(LINE.length - 1, i + 2)];
+        var m = [0, 1].map(function (j) { return .5 * (2 * b[j] + (c[j] - A[j]) * f + (2 * A[j] - 5 * b[j] + 4 * c[j] - d[j]) * f * f + (3 * b[j] - A[j] - 3 * c[j] + d[j]) * f * f * f); }); return on(m[0], m[1], .17 * up * .68); }
+    });
   };
 
   // ───────── Mini Mac ─────────
@@ -207,10 +220,11 @@ window.SideScenes = function (SCENES, k) {
       "float patty(vec3 p){p=up(p,.0,1.2);return disc(p-vec3(0.,-.03,0.),1.0,.15,.14)+.012*sin(p.x*23.)*sin(p.z*19.+p.y*9.);}" +
       "float low(vec3 p){p=up(p,-1.25,-.6);return disc(p-vec3(0.,-.47,0.),.96,.25,.22);}" +
       "float cheese(vec3 p){p=up(p,.78,-1.1);vec3 q=vec3((p.x+p.z)*.7071,p.y-.165,(p.x-p.z)*.7071);float l=max(length(p.xz)-.97,0.);q.y+=(l*l+l*.62)*(1.-.75*open);vec2 d=abs(q.xz)-.9;float e=length(max(d+.06,0.))+min(max(d.x,d.y)+.06,0.)-.06;vec2 w=vec2(e,abs(q.y)-.03);return(min(max(w.x,w.y),0.)+length(max(w,0.))-.012)*.72;}" +
-      "float leaf(vec3 p){p=up(p,-.62,.7);float t=atan(p.z,p.x),l=length(p.xz);float y=p.y+.2+sin(t*9.+sin(t*4.)*1.3)*.055*smoothstep(.7,1.05,l)+max(l-.95,0.)*.45;float R=1.09+.05*sin(t*7.+1.)+.03*sin(t*17.);return max(l-R,abs(y)-.028)*.6;}" +
+      // guacamole: a soft uneven spoonful that runs over the edge of the bun
+      "float leaf(vec3 p){p=up(p,-.62,.7);float t=atan(p.z,p.x),l=length(p.xz),w=.5+.5*sin(t*5.+.6+.9*sin(t*2.));float R=.93+.17*w+.03*sin(t*11.+2.),y=p.y+.19+max(l-.86,0.)*(.35+.75*w);y+=.022*sin(p.x*13.+1.)*sin(p.z*11.)+.012*sin(p.x*27.)*sin(p.z*31.+2.);vec2 d=vec2(l-R+.075,abs(y)-.012);return(min(max(d.x,d.y),0.)+length(max(d,0.))-.075)*.6;}" +
       "float seeds(vec3 p){p=up(p,1.45,.9);float d=9.;if(p.y<.5)return 9.;for(int i=0;i<11;i++){float f=float(i),t=f*2.4,k=.16+.056*f;vec3 c=vec3(cos(t)*k,0.,sin(t)*k);c.y=.17+.92*sqrt(max(0.,1.-k*k));vec3 q=p-c;float g=f*1.7,cs=cos(g),sn=sin(g);q.xz=mat2(cs,-sn,sn,cs)*q.xz;d=min(d,ell(q,vec3(.055,.022,.028)));}return d*.8;}" +
       "float map(vec3 p){return min(min(min(top(p),patty(p)),min(low(p),cheese(p))),min(leaf(p),seeds(p)));}" +
-      "vec3 skin(vec3 p){float t=top(p),k=patty(p),l=low(p),c=cheese(p),e=leaf(p),o=seeds(p),m=min(min(min(t,k),min(l,c)),min(e,o));if(m==o)return vec3(1.,.8,.5);if(m==c)return vec3(.97,.72,.1);if(m==e)return mix(vec3(.33,.66,.16),vec3(.6,.85,.35),smoothstep(.75,1.1,length(p.xz)));if(m==k)return vec3(.36,.12,.07);" +
+      "vec3 skin(vec3 p){float t=top(p),k=patty(p),l=low(p),c=cheese(p),e=leaf(p),o=seeds(p),m=min(min(min(t,k),min(l,c)),min(e,o));if(m==o)return vec3(1.,.8,.5);if(m==c)return vec3(.97,.72,.1);if(m==e){vec3 g=up(p,-.62,.7);float s=sin(g.x*19.+sin(g.z*23.))*sin(g.z*17.+2.)*sin(g.y*15.+g.x*7.);vec3 c_=mix(vec3(.36,.60,.13),vec3(.62,.80,.27),smoothstep(-.5,.5,s));return s>.82?vec3(.72,.16,.08):s<-.86?vec3(.16,.36,.08):c_;}if(m==k)return vec3(.36,.12,.07);" +
       "if(m==t&&up(p,1.45,.9).y<.23)return vec3(1.,.86,.62);if(m==l&&up(p,-1.25,-.6).y>-.26)return vec3(1.,.86,.62);return vec3(.93,.42,.11);}" +
       "void main(){vec2 q=(gl_FragCoord.xy*2.-r)/min(r.x,r.y)-at;float ca=cos(a.x),sa=sin(a.x),cb=cos(a.y),sb=sin(a.y);M=mat3(ca,0.,-sa,0.,1.,0.,sa,0.,ca)*mat3(1.,0.,0.,0.,cb,sb,0.,-sb,cb);" +
       "vec3 o=M*vec3(0.,0.,8.),d=M*normalize(vec3(q/s,-5.8));vec3 col=wall;if(floor_>0.&&d.y<0.){vec3 w=o+d*((-.72-o.y)/d.y);col*=1.-.5*floor_*exp(-pow(max(length(w.xz+vec2(.12,.1))-.55,0.)*2.6,2.));}" +
@@ -218,14 +232,33 @@ window.SideScenes = function (SCENES, k) {
       "float A=dot(d.xz,d.xz),B=dot(o.xz,d.xz),C=dot(o.xz,o.xz)-1.7,D=B*B-A*C;if(D>0.){float t=(-B-sqrt(D))/A,e=(-B+sqrt(D))/A;vec3 p;bool hit=false;for(int i=0;i<96;i++){p=o+d*t;float h=map(p)*.85;if(h<.0015){hit=true;break;}t+=h;if(t>e)break;}" +
       "if(hit){vec2 v=vec2(.004,0.);vec3 n=normalize(vec3(map(p+v.xyy)-map(p-v.xyy),map(p+v.yxy)-map(p-v.yxy),map(p+v.yyx)-map(p-v.yyx)));vec3 L=normalize(M*vec3(-.35,.75,.75)),H=normalize(L-d);float ao=clamp(map(p+n*.09)/.09,0.,1.)*.55+clamp(map(p+n*.28)/.28,0.,1.)*.45,df=max(dot(n,L),0.),sh=1.,g=.04;" +
       "for(int i=0;i<12;i++){float h=map(p+n*.01+L*g);sh=min(sh,7.*h/g);g+=clamp(h,.03,.22);if(h<.001)break;}sh=clamp(sh,0.,1.);vec3 k=skin(p-n*.004);col=k*(vec3(.47,.43,.41)+.13*n.y+.72*df*mix(.45,1.,sh))*mix(.6,1.08,ao)+pow(max(dot(n,H),0.),38.)*.2*sh;col+=k*pow(1.+dot(d,n),3.)*.16;}}frag=vec4(col,1);}");
+    // Portions at ten U.S. fast food chains, 1986 to 2016, as in the research for the work: 162 to 201 grams
+    var count = k.el.querySelector("[data-grams]"), year = k.el.querySelector("[data-year]"), pins = [].slice.call(k.el.querySelectorAll("[data-pin]"));
     k.play(function (p, t) {
-      var s = k.size(), min = Math.min(s.w, s.h), open = step(.12, .40, p) * (1 - step(.56, .76, p)), land = step(.70, .88, p);
+      var s = k.size(), min = Math.min(s.w, s.h), grow = step(.08, .22, p), open = step(.27, .38, p) * (1 - step(.50, .58, p)), five = step(.60, .70, p), one = step(.775, .84, p), land = step(.80, .92, p);
+      if (count) { count.textContent = Math.round(mix(162, 201, grow)) + " g"; year.textContent = Math.round(mix(1986, 2016, grow)); }
       // the poster stands in the middle of the stage; its burger is a little below
-      var ph = Math.min(s.h * .86, s.w * .86 * 1558 / 1126), pw = ph * 1126 / 1558, aim = [(.497 - .5) * pw * 2 / min, -(.735 - .5) * ph * 2 / min];
-      gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
-      P({ r: [s.W, s.H], at: [aim[0] * land, aim[1] * land], a: [mix(.35, 6.28 + .0, step(0, .86, p)) + Math.sin(t * .4) * .08 * (1 - land), mix(-.20, -.06, land) - open * .06], s: mix(mix(.92, s.tall ? .50 : .47, step(.10, .38, p) * (1 - step(.58, .78, p))), pw * .54 / min / .95 * 1.12, land), open: open, floor_: (1 - open) * (1 - step(0, .1, open)), wall: mix3(hex("#d52b25"), hex("#f6b40e"), land) }); k.full.draw();
+      var ph = Math.min(s.h * .86, s.w * .86 * 1558 / 1126), pw = ph * 1126 / 1558, aim = [(.497 - .5) * pw * 2 / min, -(.735 - .5) * ph * 2 / min], wall = mix3(hex("#d52b25"), hex("#f6b40e"), land);
+      var side = s.tall ? [0, .34] : [.34, 0], keep = 1 - step(.56, .64, p), whole = (s.tall ? .60 : .66) * mix(1, 201 / 162, grow), split = s.tall ? .47 : .46;
+      var size = mix(mix(mix(whole, split, step(.25, .37, p)), .92, step(.50, .58, p)), s.tall ? .21 : .23, five), spin_ = mix(.35, 6.28, step(0, .92, p)) + Math.sin(t * .4) * .08 * (1 - land);
+      gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.clearColor(wall[0], wall[1], wall[2], 1); gl.clear(gl.COLOR_BUFFER_BIT);
+      // five small ones come out of the big one; each is drawn only in its own part of the screen
+      var spots = s.tall ? [[0, .56], [-.64, .56], [.64, .56], [-.33, -.04], [.33, -.04]] : [0, -1, 1, -2, 2].map(function (n) { return [n * Math.min(.72, s.w / min * .40), .10]; }), many = five > 0 && one < 1;
+      gl.enable(gl.SCISSOR_TEST);
+      (many ? [4, 3, 2, 1, 0] : [0]).forEach(function (i) {
+        var gone = i ? one : 0, q = [spots[i][0] * five * (1 + gone * 2.4), spots[i][1] * five + (i ? 0 : 0)]; q = [q[0] + side[0] * keep, q[1] + side[1] * keep]; if (!i) q = [mix(q[0], aim[0], land), mix(q[1], aim[1], land)];
+        var z = i ? size : mix(size, pw * .54 / min / .95 * 1.12, land), half = Math.min(1.6, 1.35 * z + 2.4 * z * open) * min / 2 * (s.W / s.w), x = (s.w / 2 + q[0] * min / 2) * (s.W / s.w), y = (s.h / 2 + q[1] * min / 2) * (s.W / s.w), wide = 1.36 * z * min / 2 * (s.W / s.w);
+        if (x + wide < 0 || x - wide > s.W) return;
+        gl.scissor(Math.max(0, x - wide), Math.max(0, y - half), 2 * wide, 2 * half);
+        P({ r: [s.W, s.H], at: q, a: [spin_ + i * .9 * five * (1 - gone), mix(-.20, -.06, land) - open * .06], s: z, open: open, floor_: (1 - open) * (1 - land) * (many ? .8 : 1), wall: wall }); k.full.draw();
+      });
+      gl.disable(gl.SCISSOR_TEST);
+      pins.forEach(function (e, i) {   // cheese, patty, guacamole
+        var y = [.70, .0, -.80][i] * open, left = i === 1, o = step(.36, .39, p) * (1 - step(.49, .51, p)), k_ = size * min / 2, x = s.w / 2 + side[0] * min / 2 + (left ? -1 : 1) * k_ * .95; e.style.opacity = o;
+        e.style.transform = "translate(" + x + "px," + (s.h / 2 - side[1] * min / 2 - y * k_) + "px)"; e.style.setProperty("--len", (s.tall ? 16 : 56) + "px");
+      });
       k.photo.style.width = pw + "px"; k.photo.style.height = ph + "px"; k.photo.style.left = (s.w - pw) / 2 + "px"; k.photo.style.top = (s.h - ph) / 2 + "px";
-      k.photo.style.opacity = step(.86, .95, p);
+      k.photo.style.opacity = step(.91, .975, p);
     }, null, 9, 10, .5, .5);
   };
 

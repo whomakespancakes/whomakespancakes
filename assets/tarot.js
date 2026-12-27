@@ -135,7 +135,7 @@ window.TAROT_READINGS = [
       fan.querySelector("[tabindex='0']").focus({ preventScroll: true });
     }
     q(".draw-again").addEventListener("click", again);
-    q(".draw-down").addEventListener("click", function () { box.nextElementSibling.querySelector(".deck-head").scrollIntoView({ behavior: still ? "auto" : "smooth" }); });
+    if (q(".draw-down")) q(".draw-down").addEventListener("click", function () { box.nextElementSibling.querySelector(".deck-head").scrollIntoView({ behavior: still ? "auto" : "smooth" }); });
     // One soft shadow of everything that stands in front, cast on the card. Drawn very small, so it is blurred when it is shown large.
     function shade() {
       var c = document.createElement("canvas"), g = c.getContext("2d"), s = document.createElement("canvas"), k = s.getContext("2d"); c.width = 46; c.height = 60; s.width = 23; s.height = 30;
