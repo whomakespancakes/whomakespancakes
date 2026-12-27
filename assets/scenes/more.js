@@ -1,6 +1,8 @@
 // More scenes told by scrolling, for the side works. The tools come from scenes.js, which must be loaded after this file.
 //   endless  Follow Receipt: every question of the unfollow screens, on one receipt that never stops
 //   rise     Floating Between Realities: the drawings stand up from the paper
+//   burger   Mini Mac: the burger comes apart in the air and becomes the poster
+//   app      Mini Mac: the burger, the app that sells it, and the launch ads
 window.SideScenes = function (SCENES, k) {
   "use strict";
   var gl = k.gl, step = k.step, mix = k.mix, mix3 = k.mix3, hex = k.hex, rnd = k.rnd, spin = k.spin, qmul = k.qmul, turn = k.turn, add = k.add, clamp = k.clamp, VIEW = k.VIEW, FULL = k.FULL;
@@ -96,6 +98,7 @@ window.SideScenes = function (SCENES, k) {
     };
   }
 
+  // ───────── Follow Receipt: the receipt that never stops ─────────
   function questions() {   // the unfollow receipt, with every question of the screens
     var ASK = [["Are you sure you want to unfollow?", "Unfollow"], ["Why are you ending this relationship?", "It’s personal."], ["How did you feel during this relationship?", "Joy"], ["What will you remember about this relationship?", "Good memories"], ["Are you hungry right now?", "No"], ["Did you drink water?", "Yes"], ["Do you still want to unfollow?", "Yes"], ["Are you sure?", "Yes"], ["So, you will never see me again?", "Yes"], ["Are you no longer curious about me?", "Yes"], ["Unfollow? Really?", "Yes"], ["Liar.", "I mean it"], ["How can you think so easily?", "Continue"], ["Do you really want a refund?", "Yes"]];
     return paintedOn(512, 4096, function (g, w, h) {
@@ -143,6 +146,7 @@ window.SideScenes = function (SCENES, k) {
     }, cam, 9, 10, .5, .5);
   };
 
+  // ───────── Floating Between Realities: the drawings stand up ─────────
   SCENES.rise = function () {
     var F = 1100, art = k.picture(img + "floating-drawings.webp"), R = 1301 / 1318, card = k.sheet(1, 1, function (u, v) { return [u - .5, (.5 - v), 0]; });
     // the balls of the twelve drawings: x, y, radius (of 1186 x 1171), color
@@ -288,5 +292,178 @@ var o_ = { lens: cam.L, rot: spin([rnd(i) - .5, 1, rnd(i + 8) - .5], t * (.10 + 
       tube: function (v) { var a = v * (LINE.length - 1), i = Math.min(LINE.length - 2, Math.floor(a)), f = a - i, A = LINE[Math.max(0, i - 1)], b = LINE[i], c = LINE[i + 1], d = LINE[Math.min(LINE.length - 1, i + 2)];
         var m = [0, 1].map(function (j) { return .5 * (2 * b[j] + (c[j] - A[j]) * f + (2 * A[j] - 5 * b[j] + 4 * c[j] - d[j]) * f * f + (3 * b[j] - A[j] - 3 * c[j] + d[j]) * f * f * f); }); return mix3(on(m[0], m[1], .17 * up * .68), worm(1, v, last), step(0, .95, deep)); }
     });
+  };
+
+  // The burger, drawn from distances. `bare` leaves out the ground, so that it can stand in front of anything.
+  function burger() {
+    return k.prog("in vec3 pos;void main(){gl_Position=vec4(pos.xy,0,1);}", "uniform vec2 r,at,a;uniform float s,open,floor_,bare;uniform vec3 wall;out vec4 frag;mat3 M;" +
+      "float sm(float x,float y,float k){float h=clamp(.5+.5*(y-x)/k,0.,1.);return mix(y,x,h)-k*h*(1.-h);}" +
+      "float disc(vec3 p,float R,float h,float k){vec2 d=vec2(length(p.xz)-R+k,abs(p.y)-h+k);return min(max(d.x,d.y),0.)+length(max(d,0.))-k;}" +
+      "float ell(vec3 p,vec3 e){float k=length(p/e),q=length(p/(e*e));return k*(k-1.)/max(q,.001);}" +
+      "vec3 up(vec3 p,float y,float turn){p.y-=y*open;float c=cos(turn*open),q=sin(turn*open);p.xz=mat2(c,-q,q,c)*p.xz;return p;}" +
+      "float top(vec3 p){p=up(p,1.45,.9);float d=ell(p-vec3(0.,.17,0.),vec3(1.,.92,1.));return -sm(-d,p.y-.19,.09);}" +
+      "float patty(vec3 p){p=up(p,.0,1.2);return disc(p-vec3(0.,-.03,0.),1.0,.15,.14)+.012*sin(p.x*23.)*sin(p.z*19.+p.y*9.);}" +
+      "float low(vec3 p){p=up(p,-1.25,-.6);return disc(p-vec3(0.,-.47,0.),.96,.25,.22);}" +
+      "float cheese(vec3 p){p=up(p,.78,-1.1);vec3 q=vec3((p.x+p.z)*.7071,p.y-.165,(p.x-p.z)*.7071);float l=max(length(p.xz)-.97,0.);q.y+=(l*l+l*.62)*(1.-.75*open);vec2 d=abs(q.xz)-.9;float e=length(max(d+.06,0.))+min(max(d.x,d.y)+.06,0.)-.06;vec2 w=vec2(e,abs(q.y)-.03);return(min(max(w.x,w.y),0.)+length(max(w,0.))-.012)*.72;}" +
+      // guacamole: a soft uneven spoonful that runs over the edge of the bun
+      "float leaf(vec3 p){p=up(p,-.62,.7);float t=atan(p.z,p.x),l=length(p.xz),w=.5+.5*sin(t*5.+.6+.9*sin(t*2.));float R=.93+.17*w+.03*sin(t*11.+2.),y=p.y+.19+max(l-.86,0.)*(.35+.75*w);y+=.022*sin(p.x*13.+1.)*sin(p.z*11.)+.012*sin(p.x*27.)*sin(p.z*31.+2.);vec2 d=vec2(l-R+.075,abs(y)-.012);return(min(max(d.x,d.y),0.)+length(max(d,0.))-.075)*.6;}" +
+      "float seeds(vec3 p){p=up(p,1.45,.9);float d=9.;if(p.y<.5)return 9.;for(int i=0;i<11;i++){float f=float(i),t=f*2.4,k=.16+.056*f;vec3 c=vec3(cos(t)*k,0.,sin(t)*k);c.y=.17+.92*sqrt(max(0.,1.-k*k));vec3 q=p-c;float g=f*1.7,cs=cos(g),sn=sin(g);q.xz=mat2(cs,-sn,sn,cs)*q.xz;d=min(d,ell(q,vec3(.055,.022,.028)));}return d*.8;}" +
+      "float map(vec3 p){return min(min(min(top(p),patty(p)),min(low(p),cheese(p))),min(leaf(p),seeds(p)));}" +
+      "vec3 skin(vec3 p){float t=top(p),k=patty(p),l=low(p),c=cheese(p),e=leaf(p),o=seeds(p),m=min(min(min(t,k),min(l,c)),min(e,o));if(m==o)return vec3(.92,.72,.44);if(m==c)return vec3(.84,.53,.12);if(m==e){vec3 g=up(p,-.62,.7);float s=sin(g.x*19.+sin(g.z*23.))*sin(g.z*17.+2.)*sin(g.y*15.+g.x*7.);vec3 c_=mix(vec3(.28,.46,.10),vec3(.48,.64,.20),smoothstep(-.5,.5,s));return s>.82?vec3(.72,.16,.08):s<-.86?vec3(.16,.36,.08):c_;}if(m==k)return vec3(.25,.115,.065);" +
+      "if(m==t&&up(p,1.45,.9).y<.23)return vec3(1.,.86,.62);if(m==l&&up(p,-1.25,-.6).y>-.26)return vec3(1.,.86,.62);if(m==t)return mix(vec3(.66,.38,.18),vec3(.50,.245,.10),smoothstep(.2,.62,up(p,1.45,.9).y));return vec3(.60,.335,.155);}" +
+      "void main(){vec2 q=(gl_FragCoord.xy*2.-r)/min(r.x,r.y)-at;float ca=cos(a.x),sa=sin(a.x),cb=cos(a.y),sb=sin(a.y);M=mat3(ca,0.,-sa,0.,1.,0.,sa,0.,ca)*mat3(1.,0.,0.,0.,cb,sb,0.,-sb,cb);" +
+      "vec3 o=M*vec3(0.,0.,8.),d=M*normalize(vec3(q/s,-5.8));vec3 col=wall;float seen=0.;if(floor_>0.&&d.y<0.){vec3 w=o+d*((-.72-o.y)/d.y);col*=1.-.5*floor_*exp(-pow(max(length(w.xz+vec2(.12,.1))-.55,0.)*2.6,2.));}" +
+      // a tall round box around the layers keeps the march short
+      "float A=dot(d.xz,d.xz),B=dot(o.xz,d.xz),C=dot(o.xz,o.xz)-1.7,D=B*B-A*C;if(D>0.){float t=(-B-sqrt(D))/A,e=(-B+sqrt(D))/A;vec3 p;bool hit=false;for(int i=0;i<96;i++){p=o+d*t;float h=map(p)*.85;if(h<.0015){hit=true;break;}t+=h;if(t>e)break;}" +
+      "if(hit){seen=1.;vec2 v=vec2(.004,0.);vec3 n=normalize(vec3(map(p+v.xyy)-map(p-v.xyy),map(p+v.yxy)-map(p-v.yxy),map(p+v.yyx)-map(p-v.yyx)));vec3 L=normalize(M*vec3(-.35,.75,.75)),H=normalize(L-d);float ao=clamp(map(p+n*.09)/.09,0.,1.)*.55+clamp(map(p+n*.28)/.28,0.,1.)*.45,df=max(dot(n,L),0.),sh=1.,g=.04;" +
+      "for(int i=0;i<12;i++){float h=map(p+n*.01+L*g);sh=min(sh,7.*h/g);g+=clamp(h,.03,.22);if(h<.001)break;}sh=clamp(sh,0.,1.);vec3 k=skin(p-n*.004);col=k*(vec3(.47,.43,.41)+.13*n.y+.72*df*mix(.45,1.,sh))*mix(.6,1.08,ao)+pow(max(dot(n,H),0.),38.)*.2*sh;col+=k*pow(1.+dot(d,n),3.)*.16;}}frag=vec4(col,bare>.5?seen:1.);}");
+  }
+
+  // ───────── Mini Mac ─────────
+  SCENES.burger = function () {
+    k.sharp(1.25);
+    var P = burger();
+    // Portions at ten U.S. fast food chains, 1986 to 2016, as in the research for the work: 162 to 201 grams
+    var count = k.el.querySelector("[data-grams]"), year = k.el.querySelector("[data-year]"), pins = [].slice.call(k.el.querySelectorAll("[data-pin]"));
+    k.play(function (p, t) {
+      var s = k.size(), min = Math.min(s.w, s.h), grow = step(.08, .22, p), open = step(.27, .38, p) * (1 - step(.50, .58, p)), five = step(.60, .70, p), one = step(.775, .84, p), land = step(.80, .92, p);
+      if (count) { count.textContent = Math.round(mix(162, 201, grow)) + " g"; year.textContent = Math.round(mix(1986, 2016, grow)); }
+      // the poster stands in the middle of the stage; its burger is a little below
+      var ph = Math.min(s.h * .86, s.w * .86 * 1558 / 1126), pw = ph * 1126 / 1558, aim = [(.497 - .5) * pw * 2 / min, -(.735 - .5) * ph * 2 / min], wall = mix3(hex("#d52b25"), hex("#f6b40e"), land);
+      var side = s.tall ? [0, .34] : [.34, 0], keep = 1 - step(.56, .64, p), whole = (s.tall ? .60 : .66) * mix(1, 201 / 162, grow), split = s.tall ? .47 : .46;
+      var size = mix(mix(mix(whole, split, step(.25, .37, p)), .92, step(.50, .58, p)), s.tall ? .21 : .23, five), spin_ = mix(.35, 6.28, step(0, .92, p)) + Math.sin(t * .4) * .08 * (1 - land);
+      gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.clearColor(wall[0], wall[1], wall[2], 1); gl.clear(gl.COLOR_BUFFER_BIT);
+      // five small ones come out of the big one; each is drawn only in its own part of the screen
+      var spots = s.tall ? [[0, .56], [-.64, .56], [.64, .56], [-.33, -.04], [.33, -.04]] : [0, -1, 1, -2, 2].map(function (n) { return [n * Math.min(.72, s.w / min * .40), .10]; }), many = five > 0 && one < 1;
+      gl.enable(gl.SCISSOR_TEST);
+      (many ? [4, 3, 2, 1, 0] : [0]).forEach(function (i) {
+        var gone = i ? one : 0, q = [spots[i][0] * five * (1 + gone * 2.4), spots[i][1] * five + (i ? 0 : 0)]; q = [q[0] + side[0] * keep, q[1] + side[1] * keep]; if (!i) q = [mix(q[0], aim[0], land), mix(q[1], aim[1], land)];
+        var z = i ? size : mix(size, pw * .54 / min / .95 * 1.12, land), half = Math.min(1.6, 1.35 * z + 2.4 * z * open) * min / 2 * (s.W / s.w), x = (s.w / 2 + q[0] * min / 2) * (s.W / s.w), y = (s.h / 2 + q[1] * min / 2) * (s.W / s.w), wide = 1.36 * z * min / 2 * (s.W / s.w);
+        if (x + wide < 0 || x - wide > s.W) return;
+        gl.scissor(Math.max(0, x - wide), Math.max(0, y - half), 2 * wide, 2 * half);
+        P({ r: [s.W, s.H], at: q, a: [spin_ + i * .9 * five * (1 - gone), mix(-.20, -.06, land) - open * .06], s: z, open: open, floor_: (1 - open) * (1 - land) * (many ? .8 : 1), wall: wall, bare: 0 }); k.full.draw();
+      });
+      gl.disable(gl.SCISSOR_TEST);
+      pins.forEach(function (e, i) {   // cheese, patty, guacamole
+        var y = [.70, .0, -.80][i] * open, left = i === 1, o = step(.36, .39, p) * (1 - step(.49, .51, p)), k_ = size * min / 2, x = s.w / 2 + side[0] * min / 2 + (left ? -1 : 1) * k_ * .95; e.style.opacity = o;
+        e.style.transform = "translate(" + x + "px," + (s.h / 2 - side[1] * min / 2 - y * k_) + "px)"; e.style.setProperty("--len", (s.tall ? 16 : 56) + "px");
+      });
+      k.photo.style.width = pw + "px"; k.photo.style.height = ph + "px"; k.photo.style.left = (s.w - pw) / 2 + "px"; k.photo.style.top = (s.h - ph) / 2 + "px";
+      k.photo.style.opacity = step(.91, .975, p);
+    }, null, 9, 10, .5, .5);
+  };
+
+  // ───────── Mini Mac: what if it were really for sale? ─────────
+  // For people with no time: a pop-up truck, the app that finds it and reserves a pickup, and the posters on the way there.
+  // Everything here was redrawn with AI in 2026, after the campaign and the app of 2023 (sources: side-scenes/mini-mac-app).
+  function outline(w, h, R, e) {   // a rectangle with soft, continuous corners: points and the directions that point outward
+    var L = [], M = 14; e = e || 2.5; for (var c = 0; c < 4; c++) for (var j = 0; j <= M; j++) { var a = (c + j / M) * Math.PI / 2, x = Math.cos(a), y = Math.sin(a), sx = c === 0 || c === 3 ? 1 : -1, sy = c < 2 ? 1 : -1, X = Math.pow(Math.abs(x), 2 / e), Y = Math.pow(Math.abs(y), 2 / e), nx = Math.pow(Math.abs(x), 2 - 2 / e), ny = Math.pow(Math.abs(y), 2 - 2 / e), l = Math.hypot(nx, ny); L.push([sx * (w / 2 - R + X * R), sy * (h / 2 - R + Y * R), sx * nx / l, sy * ny / l]); }
+    L.push(L[0]); return L;
+  }
+  function rounded(pts) {   // the same for any shape: corners as x, y, radius, counterclockwise
+    var L = []; pts.forEach(function (b, i) {
+      var a = pts[(i + pts.length - 1) % pts.length], c = pts[(i + 1) % pts.length], u = [a[0] - b[0], a[1] - b[1]], v = [c[0] - b[0], c[1] - b[1]], lu = Math.hypot(u[0], u[1]), lv = Math.hypot(v[0], v[1]); u = [u[0] / lu, u[1] / lu]; v = [v[0] / lv, v[1] / lv];
+      var half = Math.acos(u[0] * v[0] + u[1] * v[1]) / 2, far = b[2] / Math.sin(half), m = [u[0] + v[0], u[1] + v[1]], lm = Math.hypot(m[0], m[1]), o = [b[0] + m[0] / lm * far, b[1] + m[1] / lm * far], from = Math.atan2(u[0], -u[1]), to = Math.atan2(-v[0], v[1]);
+      while (to < from) to += 2 * Math.PI; for (var j = 0; j <= 8; j++) { var t = mix(from, to, j / 8), n = [Math.cos(t), Math.sin(t)]; L.push([o[0] + n[0] * b[2], o[1] + n[1] * b[2], n[0], n[1]]); }
+    });
+    L.push(L[0]); return L;
+  }
+  function same(p) { return p; }
+  function shellOf(L, t, r, put) { var n = L.length - 1; return k.sheet(n, 20, function (u, v) { var o = L[Math.round(u * n)], b = v > .5, a = Math.min(1, (b ? 1 - v : v) / .4) * Math.PI / 2, side = Math.abs(v - .5) < .1, z = side ? (t / 2 - r) * (1 - (v - .4) / .1) : (b ? -1 : 1) * (t / 2 - r + r * Math.cos(a)), q = side ? 0 : r * (1 - Math.sin(a)); return (put || same)([o[0] - o[2] * q, o[1] - o[3] * q, z]); }); }
+  function capOf(L, q, z, put, mid) { var n = L.length - 1, c = mid || [0, 0]; return k.sheet(n, 1, function (u, v) { var o = L[Math.round(u * n)]; return (put || same)([mix(c[0], o[0] - o[2] * q, v), mix(c[1], o[1] - o[3] * q, v), z]); }); }
+  function shell(w, h, t, R, r, put) { return shellOf(outline(w, h, R), t, r, put); }
+  function cap(w, h, R, q, z, put) { return capOf(outline(w, h, R), q, z, put); }
+
+  // Rendered frames, one for each step of the scroll. Every fourth is fetched first, then the ones between.
+  function film(name, count) {
+    var shots = [], ready = [], shown = -1, tex = k.picture("data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"), order = [];
+    [4, 2, 1].forEach(function (step) { for (var i = 0; i < count; i += step) if (order.indexOf(i) < 0) order.push(i); }); order.splice(1, 0, count - 1);
+    function next() { var i = order.shift(); if (i === undefined) return; if (ready[i]) return next(); var m = shots[i] = new Image(); m.onload = function () { (m.decode ? m.decode() : Promise.resolve()).catch(function () { }).then(function () { ready[i] = 1; next(); }); }; m.onerror = next; m.src = img + name + "-" + (i < 10 ? "0" : "") + i + ".webp"; }
+    for (var n = 0; n < 4; n++) next();
+    return function (at) {   // the nearest frame that has arrived
+      var i = Math.round(clamp(at) * (count - 1)), d = 0; while (d < count && !ready[i - d] && !ready[i + d]) d++;
+      i = ready[i - d] ? i - d : i + d; if (!ready[i]) return null;
+      if (i !== shown) { gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, shots[i]); [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(function (o) { gl.texParameteri(gl.TEXTURE_2D, o[0], o[1]); }); shown = i; }
+      return tex;
+    };
+  }
+
+  SCENES.app = function () {
+    var WIDE = .719, HIGH = 1.5, THICK = .0875, EDGE = .020, ROUND = .125, HW = WIDE / 2 - .034, HH = HIGH / 2 - .034, PX = 2 * HW / 900;
+    var shot = {}; ["order-1", "order-3", "order-5", "track", "ticket", "van", "burger-0", "burger-1", "burger-2"].forEach(function (n) { shot[n] = k.picture(img + "mac-" + n + ".webp"); });
+    var tall = innerWidth < innerHeight, truck = film("mac-truck/" + (tall ? "tall" : "wide"), 44), FILM = tall ? [720, 1280] : [1440, 900], wall = k.picture(img + "mac-wall" + (tall ? "-tall" : "") + ".webp"), WALL = tall ? [1188, 2574] : [3200, 1800];
+    var plate = k.prog(FULL, "in vec2 S;uniform sampler2D map;uniform vec2 share,at;out vec4 o;void main(){o=vec4(texture(map,at+(S-.5)*share).rgb,1);}");
+    function show(map, size, at, zoom) { var c = covers(size[0], size[1]), v = [c[0] / zoom, c[1] / zoom]; gl.disable(gl.DEPTH_TEST); plate({ map: map, share: v, at: at.map(function (x, i) { return Math.max(v[i] / 2, Math.min(1 - v[i] / 2, x)); }) }); k.full.draw(); }
+    var body = shell(WIDE, HIGH, THICK, ROUND, EDGE), glass = cap(WIDE, HIGH, ROUND, EDGE, THICK / 2);
+    var keys = [[1, .150, .200], [1, -.235, .150], [-1, .390, .070], [-1, .265, .125], [-1, .110, .125]].map(function (b) { var put = function (p) { return [b[0] * (WIDE / 2 + p[2] + .001), p[1] + b[1], p[0]]; }; return [shell(.036, b[2], .012, .018, .004, put), cap(.036, b[2], .018, .004, .006, put), b[0]]; });
+    var STUDIO = "uniform vec3 wall;uniform float sweep;float box(vec3 d,vec3 L,vec3 R,vec2 e,float s){float c=dot(d,L);if(c<=.02)return 0.;R=normalize(R-L*dot(R,L));vec3 U=cross(L,R);vec2 q=abs(vec2(dot(d,R),dot(d,U))/c)-e;return 1.-smoothstep(-s,s,max(q.x,q.y));}" +
+      "vec3 env(vec3 d,float s){vec3 c=wall*(.62+.40*d.y)+.12;float k=cos(sweep),q=sin(sweep);vec3 e=vec3(k*d.x+q*d.z,d.y,-q*d.x+k*d.z);c+=vec3(1.,.97,.94)*box(e,normalize(vec3(-1.,.22,.50)),vec3(0,0,1),vec2(.15,1.5),s)*2.6;c+=vec3(1.,.93,.90)*box(e,normalize(vec3(1.,.05,.55)),vec3(0,0,1),vec2(.07,1.8),s)*2.;return c+vec3(.95,.97,1.)*box(d,normalize(vec3(.1,1.,.35)),vec3(1,0,0),vec2(1.3,.20),s)*1.9;}";
+    // kind 0: the frame, 1: the glass and the screen
+    var P = k.prog("in vec3 pos,nor;out vec3 N,P,O;uniform vec3 face;" + VIEW + "void main(){O=pos;P=rt(O)+move;N=rt(dot(face,face)>0.?face:nor);gl_Position=look(P);}",
+      "in vec3 N,P,O;uniform sampler2D app,next;uniform vec3 tone;uniform float kind,slide;uniform vec2 half_;out vec4 o;" + STUDIO +
+      "float rb(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}" +
+      "void main(){vec3 n=normalize(N),v=normalize(-P);if(dot(n,v)<0.)n=-n;float e=clamp(dot(n,v),0.,1.);" +
+      "if(kind<.5){vec3 l=env(reflect(-v,n),.12);o=vec4(l*mix(tone,vec3(1.),pow(1.-e,4.)*.35)+tone*env(n,1.1)*.55+max(l-.9,0.)*.12,1);return;}" +
+      "float d=rb(O.xy,half_,.095),w=max(fwidth(d),.0008);vec2 u=vec2((O.x+half_.x)/(2.*half_.x),(half_.y-O.y)/(2.*half_.y));" +
+      // the next screen slides over the one before it
+      "vec2 a=vec2(u.x+slide*.28,u.y),b=vec2(u.x-1.+slide,u.y);vec3 A=texture(app,a).rgb*(1.-.35*slide),B=texture(next,b).rgb,s=b.x>=0.&&slide>0.?B:A;float isl=rb(O.xy-vec2(0.,half_.y-.045),vec2(.076,.0205),.0205);float hold=rb(O.xy+vec2(0.,half_.y-.017),vec2(.115,.0035),.0035);s=mix(s,s*.12,1.-smoothstep(-w,w,hold));s=mix(s,vec3(.004),1.-smoothstep(-w,w,isl));s=mix(vec3(.004),s,1.-smoothstep(-w,w,d));" +
+      "o=vec4(s+env(reflect(-v,n),.03)*(.03+.9*pow(1.-e,5.)),1);}");
+    var slab = k.sheet(1, 1, function (u, v) { return [u - .5, .5 - v, 0]; });
+    var ground = k.prog(FULL, "in vec2 S;uniform vec3 wall;uniform vec2 r,at,size;uniform float a,dark;out vec4 o;float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}void main(){float w=r.x/r.y;vec2 q=(S-.5)*vec2(w,1.),c=at*vec2(w,-1.)*.5;vec3 k=wall*(1.05-.17*smoothstep(.15,1.1,length(q+vec2(.1,.1))));" +
+      "vec2 s=q-c-vec2(.03,.075);float e=cos(a),f=sin(a);s=vec2(e*s.x-f*s.y,f*s.x+e*s.y);vec2 b=abs(s)-size*.5+.09;float l=length(max(b,0.))+min(max(b.x,b.y),0.)-.09;k*=1.-dark*(1.-smoothstep(-.12,.15,l));o=vec4(k+(h(S*r)-.5)*.010,1);}");
+    var bun = k.prog("in vec3 pos;in vec2 uv;out vec2 U;uniform vec2 size;uniform float lean;" + VIEW + "void main(){U=uv;vec2 p=pos.xy*size;float c=cos(lean),s=sin(lean);gl_Position=look(vec3(c*p.x-s*p.y,s*p.x+c*p.y,0.)+move);}",
+      "in vec2 U;uniform sampler2D map;uniform float flip,shade;out vec4 o;void main(){if(shade>0.){float d=length(U-.5)*2.;o=vec4(.16,.03,.0,shade*(1.-smoothstep(.1,1.,d)));return;}vec4 c=texture(map,vec2(flip>.5?1.-U.x:U.x,U.y));o=c;}");
+    var TEAL = hex("#35b7a4"), hand = [0, 0], now = [0, 0], REST = .335;   // REST: how far below its middle a burger stands
+    function pop(a, b, p) { var x = clamp((p - a) / (b - a)); return x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.pow(2, -9 * x) * Math.cos(x * 9.5); }   // grows a little past its size, then settles
+    // where the five stand over the order screen, in its pixels: x, y, width
+    var FIVE = [[450, 660, 520], [110, 480, 400], [790, 500, 400], [150, 930, 400], [750, 950, 400]];
+    k.el.addEventListener("pointermove", function (e) { if (e.pointerType === "mouse") hand = [e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1]; }, { passive: true });
+    k.play(function (p, t) {
+      now[0] += (hand[0] - now[0]) * .06; now[1] += (hand[1] - now[1]) * .06;
+      var s = k.size(), M = s.tall ? Math.min(s.w * 1.62, s.h) : s.h, f = 3.4, lens = [f * M / s.w, f * M / s.h, 0, 0], come = step(.36, .44, p), leave = step(.75, .82, p);
+      var L = lens;
+      function set(at, wide, o) {   // o: squash, lean, mirrored, how strong its shade is and how far below
+        o = o || {}; var q = o.squash || 0, v = { lens: L, rot: [0, 0, 0, 1], move: add(at, [0, -wide * (.40 + (o.low || 0)), -.004]), size: [wide * .84 * (1 + (o.low || 0)), wide * .20], lean: 0, map: o.map || shot["burger-" + (o.one || 0)], flip: 0, shade: o.shade || 0 };
+        if (wide <= .001) return; if (v.shade > 0) { bun(v); slab.draw(); } v.shade = 0; v.move = at; v.size = [wide * (1 + q), wide * (1 - q) * (o.high || 1)]; v.lean = o.lean || 0; v.flip = o.flip ? 1 : 0; bun(v); slab.draw();
+      }
+
+      // ── the big burger drops into the truck, the window opens, the small ones wait there ──
+      if (come < 1) { var frame = truck(p / .34); if (frame) show(frame, FILM, [.5, .5], 1); else clear(hex("#f4e3bd")); }
+      // ── the posters on a street wall: one after the other, then all three ──
+      if (leave > 0) {
+        var b1 = tall ? step(.915, .93, p) : step(.885, .905, p), b2 = step(tall ? .94 : .92, tall ? .955 : .94, p), out = step(tall ? .962 : .945, .985, p);
+        var spots = tall ? [[.5, .345], [.279, .673], [.721, .669]] : [[.300, .5], [.625, .5], [.80, .5]];
+        var on = mix3(mix3(spots[0].concat(0), spots[1].concat(0), b1), spots[2].concat(0), b2); on = mix3(on, [tall ? .5 : .535, tall ? .6 : .5, 0], out);
+var zoom = tall ? mix(1.09, 1.85, step(.88, .905, p) * (1 - out)) : mix(mix(1.70, 1.56, leave), 1, out);
+        if (tall) on = mix3([.5, .6, 0], on, step(.88, .905, p) * (1 - out));
+        show(wall, WALL, on.slice(0, 2), zoom);
+      }
+
+      // ── the app: find the truck, reserve, pick up ──
+      if (come > 0 && leave < 1) {
+        var share = s.tall ? .70 : .86, z = .75 * lens[1] / share, X = s.tall ? 0 : .22, Y = (s.tall ? .20 : 0) - (1 - come) * 2.4 - leave * 2.5 + Math.sin(t * .8) * .006, order = step(.52, .57, p), done = step(.665, .715, p);
+        var rot = qmul(spin([0, 0, 1], mix(.10, .015, come)), qmul(spin([1, 0, 0], mix(-.5, .05, come) + now[1] * .10), spin([0, 1, 0], mix(.5, -.28, come) + .22 * step(.46, .70, p) + now[0] * .20 + Math.sin(t * .6) * .02))), move = [X * z / lens[0], Y * z / lens[1], -z];
+        gl.disable(gl.DEPTH_TEST);
+        if (come >= 1 && leave <= 0) { ground({ wall: TEAL, r: [s.W, s.H], at: [X, Y], size: [share * .47, share * .96], a: -.015, dark: .26 }); k.full.draw(); }
+        else { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, s.W, Math.round(s.H * (come < 1 ? come : 1 - leave))); ground({ wall: TEAL, r: [s.W, s.H], at: [X, Y], size: [share * .47, share * .96], a: -.015, dark: .26 }); k.full.draw(); gl.disable(gl.SCISSOR_TEST); }   // the color of the app comes up like a blind
+        var many = p < .59 ? 1 : p < .62 ? 3 : 5;
+        function put(m, v) { v.lens = lens; v.rot = rot; v.move = move; v.face = v.face || [0, 0, 0]; v.wall = TEAL; v.sweep = now[0] * .3 + p * 1.2; v.tone = [.075, .065, .06]; v.half_ = [HW, HH]; v.slide = v.slide || 0; v.app = v.app || shot.track; v.next = v.next || shot.track; P(v); m.draw(); }
+        gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT);
+        put(body, { kind: 0 }); keys.forEach(function (b) { put(b[0], { kind: 0 }); put(b[1], { kind: 0, face: [b[2], 0, 0] }); });
+        put(glass, { kind: 1, face: [0, 0, 1], app: done > 0 ? shot["order-5"] : shot.track, next: done > 0 ? shot.ticket : shot["order-" + many], slide: done > 0 ? done : order });
+        gl.disable(gl.DEPTH_TEST); blend();
+        function over(x, y, up) { return add(turn(rot, [(x - 450) * PX, HH - y * PX, THICK / 2 + up]), move); }   // a spot above the app, in the app's own pixels
+        // the truck stands up from the map; then five are reserved, and the five go onto the pickup ticket
+        var near = pop(.42, .47, p) * (1 - step(.525, .55, p));
+        if (near > 0) set(over(545, 418, .10 + Math.sin(t * 1.4) * .008), 350 * PX * near, { map: shot.van, high: 603 / 998 });
+        FIVE.forEach(function (b, i) {
+          var g = i === 0 ? pop(.55, .59, p) : pop([0, .59, .595, .62, .625][i], [0, .635, .64, .665, .67][i], p); if (!g) return;
+          var there = over(b[0], b[1], (i ? .16 + .10 * rnd(i + 3) : .26) + Math.sin(t * 1.4 + i * 1.7) * .012), w = b[2] * PX * 1.12, m = i ? mix3(over(450, 640, .05), there, g) : there; w *= g;
+          var e = step(.665 + i * .006, .705 + i * .006, p); m = mix3(m, over(214 + i * 118, 1000, .03), e); m[1] += Math.sin(Math.PI * e) * .08; w = mix(w, 150 * PX, e);
+          set(m, w, { flip: i % 2, one: i % 3, lean: i ? Math.sin(t + i) * .05 * (1 - e) : 0, shade: .34, low: .06 * (1 - e) });
+        });
+        gl.disable(gl.BLEND);
+      }
+    }, null, 9, 10, .5, .5);
   };
 };
