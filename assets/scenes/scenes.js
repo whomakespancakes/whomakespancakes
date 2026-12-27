@@ -268,7 +268,7 @@
       BALLS.forEach(function (b, i) {
         var from = paper && paper.ball(i), end = cam.dot(b[0], b[1], b[3] * M), r = b[2] * b[3] * M / F, f = fly(end, from ? from.p : cam.at(b[tall ? 6 : 4], b[tall ? 7 : 5], b[8] * M * (tall ? 1.7 : 1.25)), i);
         if (from) r = mix(from.r, r, f.e);
-        paint({ lens: cam.L, big: r, rot: spin([.3, 1, .2], t * .1), move: f.p, hi: mix3(hex(from ? "#ffb3c4" : "#ff8fa0"), hex("#ff8a14"), night), lo: mix3(hex("#f0264a"), hex(i > 2 ? "#c23a4e" : "#a03a12"), night), ring: [0, 0, 0], sun: sun, rings: 0, rim: mix(.10, .02, night), alpha: seen, glow: 0, seed: i * 2.3 }); ball.draw();
+        paint({ lens: cam.L, big: r, rot: spin([.3, 1, .2], t * .1), move: f.p, hi: mix3(hex(from ? "#ffc84a" : "#ff8fa0"), hex("#ff8a14"), night), lo: mix3(hex(from ? "#ff7a10" : "#f0264a"), hex(i > 2 ? "#c23a4e" : "#a03a12"), night), ring: [0, 0, 0], sun: sun, rings: 0, rim: mix(.10, .02, night), alpha: seen, glow: 0, seed: i * 2.3 }); ball.draw();
       });
       HOOPS.forEach(function (h, i) {
         var d = ends[i], a = rnd(i + 70), b = rnd(i + 90), sx = tall ? a * 2.2 - 1.1 : mix(-.05, 1.15, a), sy = tall ? mix(-.95, .12, b) : mix(-1, .62, b); if (!tall && sx < .4 && sy > -.1) sy -= .7;
