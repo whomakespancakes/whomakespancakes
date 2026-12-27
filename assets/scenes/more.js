@@ -414,34 +414,106 @@ m.shape(function (v) { return worm(n * 2, v, t); });
   };
 
   // ───────── Mini Mac: what if it were really for sale? ─────────
-  // The burger comes first. It hangs in front of the app, multiplies as it is ordered, travels over the map, and ends in the launch ads.
-  // Screens and ads were redrawn with AI in 2026 from the app of 2023 (sources: side-scenes/mini-mac-app).
+  // For people with no time: a pop-up truck, the app that finds it and reserves a pickup, and the posters on the way there.
+  // Everything here was redrawn with AI in 2026, after the campaign and the app of 2023 (sources: side-scenes/mini-mac-app).
+  function outline(w, h, R, e) {   // a rectangle with soft, continuous corners: points and the directions that point outward
+    var L = [], M = 14; e = e || 2.5; for (var c = 0; c < 4; c++) for (var j = 0; j <= M; j++) { var a = (c + j / M) * Math.PI / 2, x = Math.cos(a), y = Math.sin(a), sx = c === 0 || c === 3 ? 1 : -1, sy = c < 2 ? 1 : -1, X = Math.pow(Math.abs(x), 2 / e), Y = Math.pow(Math.abs(y), 2 / e), nx = Math.pow(Math.abs(x), 2 - 2 / e), ny = Math.pow(Math.abs(y), 2 - 2 / e), l = Math.hypot(nx, ny); L.push([sx * (w / 2 - R + X * R), sy * (h / 2 - R + Y * R), sx * nx / l, sy * ny / l]); }
+    L.push(L[0]); return L;
+  }
+  function rounded(pts) {   // the same for any shape: corners as x, y, radius, counterclockwise
+    var L = []; pts.forEach(function (b, i) {
+      var a = pts[(i + pts.length - 1) % pts.length], c = pts[(i + 1) % pts.length], u = [a[0] - b[0], a[1] - b[1]], v = [c[0] - b[0], c[1] - b[1]], lu = Math.hypot(u[0], u[1]), lv = Math.hypot(v[0], v[1]); u = [u[0] / lu, u[1] / lu]; v = [v[0] / lv, v[1] / lv];
+      var half = Math.acos(u[0] * v[0] + u[1] * v[1]) / 2, far = b[2] / Math.sin(half), m = [u[0] + v[0], u[1] + v[1]], lm = Math.hypot(m[0], m[1]), o = [b[0] + m[0] / lm * far, b[1] + m[1] / lm * far], from = Math.atan2(-u[0], u[1]), to = Math.atan2(v[0], -v[1]);
+      while (to < from) to += 2 * Math.PI; for (var j = 0; j <= 8; j++) { var t = mix(from, to, j / 8), n = [Math.cos(t), Math.sin(t)]; L.push([o[0] + n[0] * b[2], o[1] + n[1] * b[2], n[0], n[1]]); }
+    });
+    L.push(L[0]); return L;
+  }
+  function same(p) { return p; }
+  function shellOf(L, t, r, put) { var n = L.length - 1; return k.sheet(n, 20, function (u, v) { var o = L[Math.round(u * n)], b = v > .5, a = Math.min(1, (b ? 1 - v : v) / .4) * Math.PI / 2, side = Math.abs(v - .5) < .1, z = side ? (t / 2 - r) * (1 - (v - .4) / .1) : (b ? -1 : 1) * (t / 2 - r + r * Math.cos(a)), q = side ? 0 : r * (1 - Math.sin(a)); return (put || same)([o[0] - o[2] * q, o[1] - o[3] * q, z]); }); }
+  function capOf(L, q, z, put, mid) { var n = L.length - 1, c = mid || [0, 0]; return k.sheet(n, 1, function (u, v) { var o = L[Math.round(u * n)]; return (put || same)([mix(c[0], o[0] - o[2] * q, v), mix(c[1], o[1] - o[3] * q, v), z]); }); }
+  function shell(w, h, t, R, r, put) { return shellOf(outline(w, h, R), t, r, put); }
+  function cap(w, h, R, q, z, put) { return capOf(outline(w, h, R), q, z, put); }
+
+  // The street: a truck that is a burger shop, posters, and a quiet city of plain blocks. Units: about a meter and a half.
+  function street(shot) {
+    var P = k.prog("in vec3 pos,nor;in vec2 uv;out vec3 N,P,O;out vec2 U;uniform vec3 size,face;" + VIEW + "void main(){O=pos*size;P=rt(O)+move;N=rt(dot(face,face)>0.?face:nor);U=uv;gl_Position=look(P);}",
+      "in vec3 N,P,O;in vec2 U;uniform sampler2D map,inside;uniform vec3 tone,wall,sun,sky,eye,seed;uniform float kind,shine,alpha,out_,fogs;uniform vec2 half_;out vec4 o;float rb(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}" +
+      "void main(){vec3 n=normalize(N),v=normalize(-P);if(kind>2.5&&kind<3.5){float d=rb((U-.5)*half_*2.,half_-.16,.12);o=vec4(.17,.07,.02,alpha*(1.-smoothstep(-.16,.15,d)));return;}" +
+      "if(dot(n,v)<0.)n=-n;float fog=smoothstep(1.5,12.,-P.z+abs(P.x)*.35-fogs);vec3 c=tone;float dark=1.;" +
+      // the painted side: the shop window looks into the truck, and the hatch throws a shade under it
+      "if(kind>.5&&kind<1.5){vec2 u=vec2(O.x/half_.x*.5+.5,.5-O.y/half_.y*.5);c=texture(map,u).rgb*1.16;vec2 w=(u-vec2(.4745,.268))/vec2(.4567,.407);if(all(greaterThan(w,vec2(0.)))&&all(lessThan(w,vec2(1.)))){vec3 d=O-eye;vec2 s=d.xy/max(-d.z,.05)*.34/(half_*2.*vec2(.4567,.407));w=.5+(w-.5+vec2(s.x,-s.y))*.80;vec3 i=texture(inside,w).rgb*mix(.10,1.12,out_);o=vec4(i,1);return;}" +
+      "float h=(u.y-.20)/.42;if(u.x>.45&&u.x<.955&&h>0.)dark=1.-.30*out_*(1.-smoothstep(.35,1.,h));}" +
+      "if(kind>1.5&&kind<2.5){c=texture(map,U).rgb;o=vec4(mix(c*1.02,wall,fog),1);return;}" +
+      "if(kind>5.5)c=mix(tone,vec3(1.,.97,.9),step(.5,fract(O.x*4.4+.02)));" +
+      "float d=dot(n,normalize(sun))*.5+.5,h=dot(n,sky)*.5+.5;vec3 l=c*(.34+.30*h+.52*d*d)*dark;float e=1.-max(dot(n,v),0.);vec3 r=reflect(-v,n);l+=shine*(smoothstep(.80,.97,dot(r,normalize(sun)))*.55+e*e*e*.30+smoothstep(.25,.75,dot(r,sky))*.10);" +
+      // the blocks of the city: the wall's own color, with windows that are hardly there
+      "if(kind>3.5&&kind<4.5){vec2 g=vec2(O.x+O.z,O.y)*vec2(2.6,2.2)+seed.xy;vec2 a=abs(fract(g)-.5);float w=step(a.x,.27)*step(a.y,.30)*(1.-step(.5,abs(n.y)*0.+abs(dot(n,sky))));l=mix(l,l*.90,w);l=mix(l,wall,.45);}" +
+      "o=vec4(mix(l,wall,fog),alpha);}");
+    var cube = (function () { var p = [], n = [], u = [], f = []; [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].forEach(function (d, i) { var a = d[0] ? [0, 1, 0] : [1, 0, 0], b = d[2] ? [0, 1, 0] : [0, 0, 1]; [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (s) { for (var j = 0; j < 3; j++) { p.push((d[j] + a[j] * s[0] + b[j] * s[1]) / 2); n.push(d[j]); } u.push(s[0] / 2 + .5, .5 - s[1] / 2); }); f.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3); }); return k.mesh(f).set(new Float32Array(p), new Float32Array(n), new Float32Array(u)); })();
+    var slab = k.sheet(1, 1, function (u, v) { return [u - .5, .5 - v, 0]; });
+    var LONG = 2.5, HIGH = 1.37, DEEP = 1.16, box = shell(LONG, HIGH, DEEP, .13, .07), side = cap(LONG, HIGH, .13, .07, DEEP / 2);
+    var CAB = rounded([[-.05, -.56, .06], [1.0, -.56, .10], [1.0, -.10, .20], [.58, .50, .18], [-.05, .50, .06]]), cab = shellOf(CAB, 1.08, .09), cabSide = capOf(CAB, .09, .54, null, [.4, -.1]);
+    var PANE = rounded([[.12, .02, .05], [.77, .02, .05], [.53, .39, .06], [.12, .39, .05]]), pane = capOf(PANE, 0, .546, null, [.3, .18]);
+    var round = function (R, t) { var L = outline(2 * R, 2 * R, R, 2); return [shellOf(L, t, .03), capOf(L, .03, t / 2)]; }, tyre = round(.265, .20), hub = round(.135, .06), lamp = round(.075, .05), arch = capOf(outline(.66, .66, .33, 2), 0, 0);
+    var frame = shell(1.02, 1.64, .13, .06, .02), RED = hex("#d52b25"), INK = hex("#221009"), WHITE = hex("#fff7e6"), GOLD = hex("#ffc22e");
+    var CITY = [[-13, 3.0, 2.0], [-10.6, 4.4, 1.9], [-8.3, 2.7, 2.1], [-6.0, 5.0, 1.9], [-3.7, 3.4, 2.0], [-1.5, 4.7, 1.7], [.7, 2.9, 2.0], [2.9, 4.2, 1.8], [5.2, 3.3, 2.1], [7.6, 5.2, 1.9]];
+    var lens, Q, Qc, to, far, wall, sun, sky, fogs;
+    function V(w) { return add(turn(Q, [w[0] - to[0], w[1] - to[1], w[2] - to[2]]), [0, 0, -far]); }
+    function put(m, at, v, r) { v.lens = lens; v.rot = r ? qmul(Q, r) : Q; v.move = V(at); v.size = v.size || [1, 1, 1]; v.face = v.face || [0, 0, 0]; v.kind = v.kind || 0; v.tone = v.tone || WHITE; v.alpha = v.alpha === undefined ? 1 : v.alpha; v.shine = v.shine === undefined ? .5 : v.shine; v.wall = wall; v.sun = sun; v.sky = sky; v.fogs = fogs; v.map = v.map || shot.side; v.inside = shot.inside; v.half_ = v.half_ || [1, 1]; P(v); m.draw(); }
+    return {
+      at: V,
+      // look at a point, from an angle, a way off
+      look: function (l, w, target, q, d, fog) { lens = l; wall = w; to = target; Q = q; Qc = [-q[0], -q[1], -q[2], q[3]]; far = d; fogs = fog; sun = turn(q, [-.42, .80, .62]); sky = turn(q, [0, 1, 0]); },
+      ground: function (show, shades) {
+        var flat = spin([1, 0, 0], -Math.PI / 2);
+        put(slab, [0, 0, 0], { size: [60, 60, 1], face: [0, 0, 1], tone: mix3(wall, [1, 1, 1], .10), shine: 0 }, flat);
+        gl.disable(gl.DEPTH_TEST); blend();
+        if (show > 0) { put(slab, [0, .001, 2.05], { size: [60, 1.7, 1], face: [0, 0, 1], tone: mix3(wall, INK, .16), shine: 0, alpha: show }, flat); for (var i = -14; i < 9; i++) put(slab, [i * 1.2, .002, 2.05], { size: [.55, .05, 1], face: [0, 0, 1], tone: WHITE, shine: 0, alpha: show * .8 }, flat); }
+        shades.forEach(function (s) { put(slab, [s[0], .003, s[1]], { kind: 3, size: [s[2] + .5, s[3] + .5, 1], half_: [s[2] / 2 + .25, s[3] / 2 + .25], alpha: s[4] }, flat); });
+        gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST);
+        if (show > 0) CITY.forEach(function (c, i) { var h = c[1] * show; put(cube, [c[0], h / 2, -4.6 - (i % 3) * .7], { kind: 4, size: [c[2], h, 1.8], tone: wall, shine: 0, seed: [i * .37, h / 2 * 2.2, 0] }); });
+      },
+      truck: function (x, open, roll, t) {
+        var y = Math.sin(t * 9) * .004 * (1 - open), b = [x - .30, 1.03 + y, 0], c = [x + .98, .90 + y, 0], eye = add(add(turn(Qc, [0, 0, far]), to), [-b[0], -b[1], -b[2]]);
+        put(box, b, { tone: hex("#35b7a4") }); put(side, b, { kind: 1, face: [0, 0, 1], map: shot.side, half_: [LONG / 2, HIGH / 2], eye: eye, out_: open, shine: .25 });
+        put(cab, c, { tone: RED }); put(cabSide, c, { tone: RED, face: [0, 0, 1] }); put(pane, c, { tone: hex("#35241c"), face: [0, 0, 1], shine: 1.2 });
+        put(cube, add(c, [.783, .194, 0]), { tone: hex("#35241c"), size: [.03, .42, .84], shine: 1.2 }, spin([0, 0, 1], Math.atan2(.42, .60)));   // windscreen
+        put(cube, [x + .35, .33, 0], { tone: INK, size: [3.05, .10, 1.0], shine: 0 }); put(cube, add(c, [.99, -.50, 0]), { tone: WHITE, size: [.09, .12, 1.10] });
+        [-.36, .36].forEach(function (z) { var r = spin([0, 1, 0], Math.PI / 2); put(lamp[0], add(c, [.97, -.27, z]), { tone: GOLD }, r); put(lamp[1], add(c, [.97, -.27, z]), { tone: hex("#fff1c2"), face: [0, 0, 1] }, r); });
+        [-1.02, 1.36].forEach(function (w) {
+          put(arch, [x + w, .30, w < 0 ? .5805 : .5415], { tone: INK, face: [0, 0, 1], shine: 0 });
+          [.50, -.50].forEach(function (z) { var r = spin([0, 0, 1], -roll); put(tyre[0], [x + w, .265, z], { tone: INK, shine: .3 }, r); put(tyre[1], [x + w, .265, z], { tone: INK, face: [0, 0, 1], shine: .2 }, r); put(hub[0], [x + w, .265, z + .09], { tone: WHITE }, r); put(hub[1], [x + w, .265, z + .09], { tone: WHITE, face: [0, 0, 1] }, r); put(cube, [x + w, .265, z + .125], { tone: RED, size: [.17, .035, .012] }, r); });
+        });
+        // the hatch goes up and becomes the awning; a counter comes out below the window
+        var hinge = [b[0] - LONG / 2 + LONG * .7028, b[1] + HIGH / 2 - HIGH * .245, DEEP / 2 + .012], a = -1.9 * open, r = spin([1, 0, 0], a), h = .56;
+        put(cube, add(hinge, turn(r, [0, -h / 2, .02])), { kind: 6, tone: RED, size: [1.26, h, .03], shine: .2 }, r);
+        put(cube, [hinge[0], .955 + y, DEEP / 2 + .13 * open], { tone: WHITE, size: [1.28, .04, .30 * open + .01] });
+      },
+      counter: function (x, i) { return V([x - .30 - LONG / 2 + LONG * .7028 + i, .975, DEEP / 2 + .17]); },
+      poster: function (x, z, a, map, up) {
+        var r = qmul(spin([0, 1, 0], a), spin([1, 0, 0], (1 - up) * -1.5)), at = [x, .0, z]; function on(p) { return add(at, turn(r, p)); }
+        put(cube, on([0, .06, 0]), { tone: INK, size: [.74, .12, .30], shine: .2 }, r); put(frame, on([0, .98, 0]), { tone: INK, shine: .8 }, r); put(slab, on([0, .98, .068]), { kind: 2, map: map, size: [.92, .92 * 1500 / 900, 1], face: [0, 0, 1] }, r);
+      }
+    };
+  }
+
   SCENES.app = function () {
     var WIDE = .719, HIGH = 1.5, THICK = .0875, EDGE = .020, ROUND = .125, HW = WIDE / 2 - .034, HH = HIGH / 2 - .034, PX = 2 * HW / 900;
-    var shot = {}; ["home", "order-1", "order-3", "order-5", "track", "ad-1", "ad-2", "ad-3"].forEach(function (n) { shot[n] = k.picture(img + "mac-" + n + ".webp"); });
-    function outline(w, h, R) {   // a rectangle with soft, continuous corners: points and the directions that point outward
-      var L = [], M = 14, e = 2.5; for (var c = 0; c < 4; c++) for (var j = 0; j <= M; j++) { var a = (c + j / M) * Math.PI / 2, x = Math.cos(a), y = Math.sin(a), sx = c === 0 || c === 3 ? 1 : -1, sy = c < 2 ? 1 : -1, X = Math.pow(Math.abs(x), 2 / e), Y = Math.pow(Math.abs(y), 2 / e), nx = Math.pow(Math.abs(x), 2 - 2 / e), ny = Math.pow(Math.abs(y), 2 - 2 / e), l = Math.hypot(nx, ny); L.push([sx * (w / 2 - R + X * R), sy * (h / 2 - R + Y * R), sx * nx / l, sy * ny / l]); }
-      L.push(L[0]); return L;
-    }
-    function same(p) { return p; }
-    function shell(w, h, t, R, r, put) { var L = outline(w, h, R), n = L.length - 1; return k.sheet(n, 20, function (u, v) { var o = L[Math.round(u * n)], b = v > .5, a = Math.min(1, (b ? 1 - v : v) / .4) * Math.PI / 2, side = Math.abs(v - .5) < .1, z = side ? (t / 2 - r) * (1 - (v - .4) / .1) : (b ? -1 : 1) * (t / 2 - r + r * Math.cos(a)), q = side ? 0 : r * (1 - Math.sin(a)); return (put || same)([o[0] - o[2] * q, o[1] - o[3] * q, z]); }); }
-    function cap(w, h, R, q, z, put) { var L = outline(w, h, R), n = L.length - 1; return k.sheet(n, 1, function (u, v) { var o = L[Math.round(u * n)]; return (put || same)([(o[0] - o[2] * q) * v, (o[1] - o[3] * q) * v, z]); }); }
-    var body = shell(WIDE, HIGH, THICK, ROUND, EDGE), glass = cap(WIDE, HIGH, ROUND, EDGE, THICK / 2);
+    var shot = {}; ["order-1", "order-3", "order-5", "track", "ticket", "side", "inside", "ad-1", "ad-2", "ad-3"].forEach(function (n) { shot[n] = k.picture(img + "mac-" + n + ".webp"); });
+    var town = street(shot), body = shell(WIDE, HIGH, THICK, ROUND, EDGE), glass = cap(WIDE, HIGH, ROUND, EDGE, THICK / 2);
     var keys = [[1, .150, .200], [1, -.235, .150], [-1, .390, .070], [-1, .265, .125], [-1, .110, .125]].map(function (b) { var put = function (p) { return [b[0] * (WIDE / 2 + p[2] + .001), p[1] + b[1], p[0]]; }; return [shell(.036, b[2], .012, .018, .004, put), cap(.036, b[2], .018, .004, .006, put), b[0]]; });
-    var slab = k.sheet(1, 1, function (u, v) { return [u - .5, .5 - v, 0]; });
     var STUDIO = "uniform vec3 wall;uniform float sweep;float box(vec3 d,vec3 L,vec3 R,vec2 e,float s){float c=dot(d,L);if(c<=.02)return 0.;R=normalize(R-L*dot(R,L));vec3 U=cross(L,R);vec2 q=abs(vec2(dot(d,R),dot(d,U))/c)-e;return 1.-smoothstep(-s,s,max(q.x,q.y));}" +
       "vec3 env(vec3 d,float s){vec3 c=wall*(.62+.40*d.y)+.12;float k=cos(sweep),q=sin(sweep);vec3 e=vec3(k*d.x+q*d.z,d.y,-q*d.x+k*d.z);c+=vec3(1.,.97,.94)*box(e,normalize(vec3(-1.,.22,.50)),vec3(0,0,1),vec2(.15,1.5),s)*2.6;c+=vec3(1.,.93,.90)*box(e,normalize(vec3(1.,.05,.55)),vec3(0,0,1),vec2(.07,1.8),s)*2.;return c+vec3(.95,.97,1.)*box(d,normalize(vec3(.1,1.,.35)),vec3(1,0,0),vec2(1.3,.20),s)*1.9;}";
-    // kind 0: the frame, 1: the glass and the screen, 2: an ad, 3: the soft shade of a card
-    var P = k.prog("in vec3 pos,nor;in vec2 uv;out vec3 N,P,O;out vec2 U;uniform vec3 face;uniform vec2 big;" + VIEW + "void main(){O=pos*vec3(big,1.);P=rt(O)+move;N=rt(dot(face,face)>0.?face:nor);U=uv;gl_Position=look(P);}",
-      "in vec3 N,P,O;in vec2 U;uniform sampler2D app,next;uniform vec3 tone;uniform float kind,slide,alpha;uniform vec2 half_,big_;out vec4 o;" + STUDIO +
+    // kind 0: the frame, 1: the glass and the screen
+    var P = k.prog("in vec3 pos,nor;out vec3 N,P,O;uniform vec3 face;" + VIEW + "void main(){O=pos;P=rt(O)+move;N=rt(dot(face,face)>0.?face:nor);gl_Position=look(P);}",
+      "in vec3 N,P,O;uniform sampler2D app,next;uniform vec3 tone;uniform float kind,slide;uniform vec2 half_;out vec4 o;" + STUDIO +
       "float rb(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}" +
       "void main(){vec3 n=normalize(N),v=normalize(-P);if(dot(n,v)<0.)n=-n;float e=clamp(dot(n,v),0.,1.);" +
-      "if(kind<.5){vec3 l=env(reflect(-v,n),.12);o=vec4(l*mix(tone,vec3(1.),pow(1.-e,4.)*.35)+tone*env(n,1.1)*.55+max(l-.9,0.)*.12,alpha);return;}" +
-      "if(kind>1.5){float d=rb((U-.5)*big_,big_*.5-(kind>2.5?.07:0.),kind>2.5?.05:.035);if(kind>2.5){o=vec4(.08,.02,.0,(1.-smoothstep(-.03,.07,d))*alpha);return;}float w=max(fwidth(d),.0006);o=vec4(texture(app,U).rgb+env(reflect(-v,n),.08)*.03,(1.-smoothstep(-w,w*.3,d))*alpha);return;}" +
+      "if(kind<.5){vec3 l=env(reflect(-v,n),.12);o=vec4(l*mix(tone,vec3(1.),pow(1.-e,4.)*.35)+tone*env(n,1.1)*.55+max(l-.9,0.)*.12,1);return;}" +
       "float d=rb(O.xy,half_,.095),w=max(fwidth(d),.0008);vec2 u=vec2((O.x+half_.x)/(2.*half_.x),(half_.y-O.y)/(2.*half_.y));" +
       // the next screen slides over the one before it
       "vec2 a=vec2(u.x+slide*.28,u.y),b=vec2(u.x-1.+slide,u.y);vec3 A=texture(app,a).rgb*(1.-.35*slide),B=texture(next,b).rgb,s=b.x>=0.&&slide>0.?B:A;float isl=rb(O.xy-vec2(0.,half_.y-.045),vec2(.076,.0205),.0205);float hold=rb(O.xy+vec2(0.,half_.y-.017),vec2(.115,.0035),.0035);s=mix(s,s*.12,1.-smoothstep(-w,w,hold));s=mix(s,vec3(.004),1.-smoothstep(-w,w,isl));s=mix(vec3(.004),s,1.-smoothstep(-w,w,d));" +
-      "o=vec4(s+env(reflect(-v,n),.03)*(.03+.9*pow(1.-e,5.)),alpha);}");
+      "o=vec4(s+env(reflect(-v,n),.03)*(.03+.9*pow(1.-e,5.)),1);}");
     var slab = k.sheet(1, 1, function (u, v) { return [u - .5, .5 - v, 0]; });
     var ground = k.prog(FULL, "in vec2 S;uniform vec3 wall;uniform vec2 r,at,size;uniform float a,dark;out vec4 o;float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}void main(){float w=r.x/r.y;vec2 q=(S-.5)*vec2(w,1.),c=at*vec2(w,-1.)*.5;vec3 k=wall*(1.05-.17*smoothstep(.15,1.1,length(q+vec2(.1,.1))));" +
       "vec2 s=q-c-vec2(.03,.075);float e=cos(a),f=sin(a);s=vec2(e*s.x-f*s.y,f*s.x+e*s.y);vec2 b=abs(s)-size*.5+.09;float l=length(max(b,0.))+min(max(b.x,b.y),0.)-.09;k*=1.-dark*(1.-smoothstep(-.12,.15,l));o=vec4(k+(h(S*r)-.5)*.010,1);}");
@@ -451,58 +523,66 @@ m.shape(function (v) { return worm(n * 2, v, t); });
     gl.bindFramebuffer(gl.FRAMEBUFFER, pan); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, pot, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     var bun = k.prog("in vec3 pos;in vec2 uv;out vec2 U;uniform vec2 size;uniform float lean;" + VIEW + "void main(){U=uv;vec2 p=pos.xy*size;float c=cos(lean),s=sin(lean);gl_Position=look(vec3(c*p.x-s*p.y,s*p.x+c*p.y,0.)+move);}",
       "in vec2 U;uniform sampler2D map;uniform float flip,shade;out vec4 o;void main(){if(shade>0.){float d=length(U-.5)*2.;o=vec4(.16,.03,.0,shade*(1.-smoothstep(.1,1.,d)));return;}vec4 c=texture(map,vec2(flip>.5?1.-U.x:U.x,1.-U.y));o=vec4(c.rgb,smoothstep(.25,.75,c.a));}");
-    var GOLD = hex("#ffc22e"), TEAL = hex("#35b7a4"), CREAM = hex("#f7e7c8"), hand = [0, 0], now = [0, 0];
-    var ROAD = [[150, 355], [270, 355], [270, 750], [535, 750], [535, 575], [820, 575], [820, 905]], LONG = [0]; for (var i = 1; i < ROAD.length; i++) LONG.push(LONG[i - 1] + Math.hypot(ROAD[i][0] - ROAD[i - 1][0], ROAD[i][1] - ROAD[i - 1][1]));
-    function road(v) { var d = clamp(v) * LONG[LONG.length - 1], i = 0; while (i < ROAD.length - 2 && d > LONG[i + 1]) i++; var t = (d - LONG[i]) / (LONG[i + 1] - LONG[i]); return [mix(ROAD[i][0], ROAD[i + 1][0], t), mix(ROAD[i][1], ROAD[i + 1][1], t)]; }
+    var GOLD = hex("#ffc22e"), TEAL = hex("#35b7a4"), CREAM = hex("#f6dfb4"), hand = [0, 0], now = [0, 0], REST = .335;   // REST: how far below its middle a burger stands
     function pop(a, b, p) { var x = clamp((p - a) / (b - a)); return x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.pow(2, -9 * x) * Math.cos(x * 9.5); }   // grows a little past its size, then settles
     // where the five stand over the order screen, in its pixels: x, y, width
     var FIVE = [[450, 660, 520], [110, 480, 400], [790, 500, 400], [150, 930, 400], [750, 950, 400]];
     k.el.addEventListener("pointermove", function (e) { if (e.pointerType === "mouse") hand = [e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1]; }, { passive: true });
     k.play(function (p, t) {
       now[0] += (hand[0] - now[0]) * .06; now[1] += (hand[1] - now[1]) * .06;
-      var s = k.size(), M = s.tall ? Math.min(s.w * 1.62, s.h) : s.h, f = 3.4, lens = [f * M / s.w, f * M / s.h, 0, 0], come = step(.13, .25, p), leave = step(.76, .85, p), order = step(.40, .46, p), track = step(.62, .68, p);
-      var wall = mix3(mix3(mix3(GOLD, TEAL, step(.36, .46, p)), CREAM, step(.60, .68, p)), hex("#fbeed3"), leave);
+      var s = k.size(), M = s.tall ? Math.min(s.w * 1.62, s.h) : s.h, f = 3.4, lens = [f * M / s.w, f * M / s.h, 0, 0], come = step(.36, .44, p), leave = step(.75, .82, p);
       gl.bindFramebuffer(gl.FRAMEBUFFER, pan); gl.viewport(0, 0, SIZE, SIZE); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
       B({ r: [SIZE, SIZE], at: [0, -.02], a: [.5 + p * 9 + Math.sin(t * .5) * .12 + now[0] * .5, -.16 + now[1] * .12], s: .93, open: 0, floor_: 0, bare: 1, wall: [.62, .30, .10] }); k.full.draw();
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, s.W, s.H); gl.bindTexture(gl.TEXTURE_2D, pot); gl.generateMipmap(gl.TEXTURE_2D);
-
-      var share = s.tall ? .70 : .86, z = .75 * lens[1] / share, X = s.tall ? 0 : .22, Y = (s.tall ? .20 : 0) - (1 - come) * 2.3 + leave * -2.4 + Math.sin(t * .8) * .006;
-      var rot = qmul(spin([0, 0, 1], mix(.10, .015, come)), qmul(spin([1, 0, 0], mix(-.5, .05, come) + now[1] * .10), spin([0, 1, 0], mix(.5, -.30, come) + .22 * step(.30, .62, p) + now[0] * .20 + Math.sin(t * .6) * .02))), move = [X * z / lens[0], Y * z / lens[1], -z];
-      ground({ wall: wall, r: [s.W, s.H], at: [X, Y], size: [share * .47, share * .96], a: -.015, dark: .26 }); k.full.draw();
-      function put(m, v) { v.lens = lens; v.rot = v.rot || rot; v.move = v.move || move; v.big = v.big || [1, 1]; v.big_ = v.big; v.face = v.face || [0, 0, 0]; v.wall = wall; v.sweep = now[0] * .3 + p * 1.2; v.tone = [.075, .065, .06]; v.alpha = v.alpha || 1; v.half_ = [HW, HH]; v.slide = v.slide || 0; v.app = v.app || shot.home; v.next = v.next || shot.home; P(v); m.draw(); }
-      gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT);
-      var many = p < .485 ? 1 : p < .53 ? 3 : 5;
-      if (come > 0 && leave < 1) {
-        put(body, { kind: 0 }); keys.forEach(function (b) { put(b[0], { kind: 0 }); put(b[1], { kind: 0, face: [b[2], 0, 0] }); });
-        put(glass, { kind: 1, face: [0, 0, 1], app: track > 0 ? shot["order-5"] : shot.home, next: track > 0 ? shot.track : shot["order-" + many], slide: track > 0 ? track : order });
-      }
-      gl.disable(gl.DEPTH_TEST); blend();
-      function over(x, y, up) { return add(turn(rot, [(x - 450) * PX, HH - y * PX, THICK / 2 + up]), move); }   // a spot above the app, in the app's own pixels
+      var L = lens;
       function set(at, wide, o) {   // o: squash, lean, mirrored, how strong its shade is and how far below
-        o = o || {}; var q = o.squash || 0, v = { lens: lens, rot: [0, 0, 0, 1], move: add(at, [0, -wide * (.40 + (o.low || 0)), -.004]), size: [wide * .84 * (1 + (o.low || 0)), wide * .20], lean: 0, map: pot, flip: 0, shade: o.shade === undefined ? .42 : o.shade };
+        o = o || {}; var q = o.squash || 0, v = { lens: L, rot: [0, 0, 0, 1], move: add(at, [0, -wide * (.40 + (o.low || 0)), -.004]), size: [wide * .84 * (1 + (o.low || 0)), wide * .20], lean: 0, map: pot, flip: 0, shade: o.shade || 0 };
         if (wide <= .001) return; if (v.shade > 0) { bun(v); slab.draw(); } v.shade = 0; v.move = at; v.size = [wide * (1 + q), wide * (1 - q)]; v.lean = o.lean || 0; v.flip = o.flip ? 1 : 0; bun(v); slab.draw();
       }
-      // first alone and large, then in its place in front of the home screen, then the first of five
-      var free = [(s.tall ? 0 : .30) * z / lens[0], (s.tall ? .22 : .02) * z / lens[1], -z], drop = pop(0, .10, p), sit = step(.15, .27, p), bob = Math.sin(t * 1.3) * .012, large = s.tall ? .74 : 1.02;
-      var homeAt = over(450, 850, .16), first = mix3(add(free, [0, (1 - drop) * 1.6 + bob, 0]), homeAt, sit), wide = mix(large, 520 * PX * 1.12, sit), go = step(.40, .47, p), away = step(.60, .67, p), run_ = step(.66, .78, p);
-      if (p < .60 || away < 1) FIVE.forEach(function (b, i) {
-        var g = i === 0 ? 1 : pop([0, .485, .49, .53, .535][i], [0, .53, .535, .575, .58][i], p); if (!g) return;
-        var up = i ? .16 + .10 * rnd(i + 3) : .26, to = over(b[0], b[1], up + Math.sin(t * 1.4 + i * 1.7) * .012), m = i ? mix3(over(450, 640, .05), to, g) : mix3(first, to, go), w = i ? b[2] * PX * 1.12 * g : mix(wide, b[2] * PX * 1.12, go);
-        var q = add(m, [0, 0, 0]); if (away > 0) { var e = clamp(away * 1.5 - i * .1), r0 = road(0), end = over(r0[0], r0[1], .05); q = mix3(m, end, e * e * (3 - 2 * e)); q[1] += Math.sin(Math.PI * e) * .16; w *= mix(1, .30, e); if (i && e >= 1) return; }
-        set(q, w, { squash: i ? 0 : -Math.sin(drop * 3.14) * .05, flip: i % 2, lean: i ? Math.sin(t + i) * .05 : 0, shade: i || sit > 0 ? .34 : .34 * drop, low: sit > 0 ? .06 : 0 });
-      });
-      // over the map
-      if (away >= 1 && leave < 1) [2, 1, 0].forEach(function (i) { var a = road(run_ * 1.02 - i * .055), at = over(a[0], a[1], .06 + Math.abs(Math.sin(run_ * 26 + i)) * .025); set(at, 128 * PX * (i ? .8 : 1), { flip: i % 2, shade: .4 }); });
-      // the launch: three ads, and the burger lands in front of them
-      if (p > .78) {
-        var wideAd = s.tall ? Math.min(s.w * .43, s.h * .27) : Math.min(s.h * .42, s.w * .215), unit = 2 * z / lens[1] / s.h, w_ = wideAd * unit, h_ = w_ * 1500 / 900;
-        [0, 2, 1].forEach(function (i) {
-          var e = pop(.79 + [.02, .0, .04][i], .93 + [.02, .0, .04][i], p); if (!e) return; var side = i - 1, gap = s.tall ? .62 : 1.07;
-          var r = qmul(spin([0, 0, 1], (s.tall ? side * -.13 : side * -.03) + (1 - e) * .5), spin([0, 1, 0], -side * .10 + now[0] * .14)), m = [(s.tall ? 0 : .25) * z / lens[0] + side * w_ * gap, (s.tall ? .24 : .02) * z / lens[1] - (1 - e) * 2.4 - (s.tall ? Math.abs(side) * h_ * .06 : 0) + Math.sin(t * .8 + i) * .006, -z + (i === 1 ? .05 : 0)];
-          put(slab, { kind: 3, rot: r, move: add(m, [.015, -.04, -.01]), big: [w_ + .16, h_ + .16], alpha: .34, face: [0, 0, 1] }); put(slab, { kind: 2, rot: r, move: m, big: [w_, h_], app: shot["ad-" + [1, 2, 3][i]], face: [0, 0, 1] });
-        });
+
+      // ── the street: the burger alone, the truck, and later the posters ──
+      if (come < 1 || leave > 0) {
+        var end = p > .6, walk = step(.89, .955, p), drive = step(.07, .20, p), off = clamp((p - .335) / .08), x = end ? 0 : (drive - 1) * 9 + off * off * 11, open = end ? 1 : step(.20, .255, p) * (1 - step(.315, .34, p));
+        L = [lens[0], lens[1], s.tall ? 0 : -.27, s.tall ? -.16 : .06];
+        var fit = Math.max(4.0 / 2 / (s.tall ? .97 : .66) * lens[0], 3.25 / 2 / (s.tall ? .66 : .86) * lens[1]), start = end ? fit * mix(s.tall ? 1.28 : 1.16, 1, walk) : fit * mix(1.10, 1, step(.16, .33, p));
+        var aim = [end ? mix(-6.75, .12, walk) : .12, 1.22, 0], yaw = (end ? mix(.10, -.30, walk) : mix(-.55, -.24, step(.10, .34, p))) + now[0] * .10, tilt = .09 + now[1] * .05;
+        var wall = mix3(GOLD, CREAM, end ? 1 : step(.07, .16, p)), q = qmul(spin([1, 0, 0], tilt), spin([0, 1, 0], yaw)); aim[1] += end ? (1 - leave) * 5 : 0;
+        town.look(L, wall, aim, q, start, start); gl.disable(gl.BLEND); clear(wall);
+        var POST = [[-8.35, .12], [-6.75, 0], [-5.15, -.12]], up = POST.map(function (o, i) { return end ? pop(.79 + i * .018, .87 + i * .018, p) : 0; });
+        town.ground(end ? 1 : step(.10, .20, p), [[x + .33, .06, 3.3, 1.25, .46]].concat(POST.filter(function (o, i) { return up[i] > .3; }).map(function (o) { return [o[0] + .06, .05, 1.0, .42, .34]; })));
+        town.truck(x, open, x / .265, t); POST.forEach(function (o, i) { if (up[i]) town.poster(o[0], 0, o[1], shot["ad-" + (i + 1)], up[i]); });
+        // the burger falls in alone, then sits on the roof as the shop's sign
+        var one = pop(0, .06, p), large = start / L[1] * 2 * (s.tall ? .36 : .62), sign = 1.24, sit = end ? 1 : step(.13, .20, p), hop = Math.sin(Math.PI * sit) * .5;
+        var free = [0, (s.tall ? .04 : .0) * start + (1 - one) * start / L[1] * 1.6 + Math.sin(t * 1.3) * .03, -start * .99], roof = town.at([x - .30, 1.70 + sign * REST, 0]);
+        var here = end ? roof : mix3(free, roof, sit); if (!end) here[1] += hop; blend(); gl.depthMask(false);
+        set(here, mix(large, sign, sit), { shade: end || sit > .9 ? .30 : 0, low: -.02 });
+        [-.44, -.15, .15, .44].forEach(function (c, i) { var g = end ? 1 : pop(.235 + i * .008, .275 + i * .008, p) * (1 - step(.305, .32, p)); if (g > 0) { var a = town.counter(x, c); a[1] += .23 * REST * g; set(a, .23 * g, { flip: i % 2, shade: .3 }); } });
+        gl.depthMask(true); gl.disable(gl.BLEND); L = lens;
       }
-      gl.disable(gl.BLEND);
+
+      // ── the app: find the truck, reserve, pick up ──
+      if (come > 0 && leave < 1) {
+        var share = s.tall ? .70 : .86, z = .75 * lens[1] / share, X = s.tall ? 0 : .22, Y = (s.tall ? .20 : 0) - (1 - come) * 2.4 - leave * 2.5 + Math.sin(t * .8) * .006, order = step(.52, .57, p), done = step(.665, .715, p);
+        var rot = qmul(spin([0, 0, 1], mix(.10, .015, come)), qmul(spin([1, 0, 0], mix(-.5, .05, come) + now[1] * .10), spin([0, 1, 0], mix(.5, -.28, come) + .22 * step(.46, .70, p) + now[0] * .20 + Math.sin(t * .6) * .02))), move = [X * z / lens[0], Y * z / lens[1], -z];
+        gl.disable(gl.DEPTH_TEST);
+        if (come >= 1 && leave <= 0) { ground({ wall: TEAL, r: [s.W, s.H], at: [X, Y], size: [share * .47, share * .96], a: -.015, dark: .26 }); k.full.draw(); }
+        else { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, s.W, Math.round(s.H * (come < 1 ? come : 1 - leave))); ground({ wall: TEAL, r: [s.W, s.H], at: [X, Y], size: [share * .47, share * .96], a: -.015, dark: .26 }); k.full.draw(); gl.disable(gl.SCISSOR_TEST); }   // the color of the app comes up like a blind
+        var many = p < .59 ? 1 : p < .62 ? 3 : 5;
+        function put(m, v) { v.lens = lens; v.rot = rot; v.move = move; v.face = v.face || [0, 0, 0]; v.wall = TEAL; v.sweep = now[0] * .3 + p * 1.2; v.tone = [.075, .065, .06]; v.half_ = [HW, HH]; v.slide = v.slide || 0; v.app = v.app || shot.track; v.next = v.next || shot.track; P(v); m.draw(); }
+        gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT);
+        put(body, { kind: 0 }); keys.forEach(function (b) { put(b[0], { kind: 0 }); put(b[1], { kind: 0, face: [b[2], 0, 0] }); });
+        put(glass, { kind: 1, face: [0, 0, 1], app: done > 0 ? shot["order-5"] : shot.track, next: done > 0 ? shot.ticket : shot["order-" + many], slide: done > 0 ? done : order });
+        gl.disable(gl.DEPTH_TEST); blend();
+        function over(x, y, up) { return add(turn(rot, [(x - 450) * PX, HH - y * PX, THICK / 2 + up]), move); }   // a spot above the app, in the app's own pixels
+        // one waits over the truck on the map, five are reserved, and the five go onto the pickup ticket
+        FIVE.forEach(function (b, i) {
+          var g = i === 0 ? pop(.42, .47, p) : pop([0, .59, .595, .62, .625][i], [0, .635, .64, .665, .67][i], p); if (!g) return;
+          var there = over(b[0], b[1], (i ? .16 + .10 * rnd(i + 3) : .26) + Math.sin(t * 1.4 + i * 1.7) * .012), w = b[2] * PX * 1.12, go = step(.525, .575, p), m = i ? mix3(over(450, 640, .05), there, g) : mix3(over(535, 322, .07 + Math.abs(Math.sin(t * 2)) * .012), there, go); w = i ? w * g : mix(230 * PX * g, w, go);
+          var e = step(.665 + i * .006, .705 + i * .006, p); m = mix3(m, over(214 + i * 118, 1000, .03), e); m[1] += Math.sin(Math.PI * e) * .08; w = mix(w, 150 * PX, e);
+          set(m, w, { flip: i % 2, lean: i ? Math.sin(t + i) * .05 * (1 - e) : 0, shade: .34, low: .06 * (1 - e) });
+        });
+        gl.disable(gl.BLEND);
+      }
     }, null, 9, 10, .5, .5);
   };
 
