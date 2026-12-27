@@ -329,7 +329,12 @@
       });
     }, cam, 9, 10, .24, .5);
 
+    // First the question, while the printer waits. The tap on FOLLOW starts it.
+    var ASKED = .36, tap = el.querySelector("[data-tap]");
+    if (tap) tap.onclick = function () { scrollTo({ top: el.getBoundingClientRect().top + scrollY + .53 * (el.offsetHeight - stage.offsetHeight), behavior: "smooth" }); };
     play(function (p, t, cam) {
+      if (tap) { tap.classList.toggle("on", p > .325); tap.style.setProperty("--tap", step(.30, .325, p) * (1 - step(.325, .35, p))); }
+      p = clamp((p - ASKED) / (1 - ASKED));
       var pull = step(.48, .84, p), sf = cam.s * 3229;
       // the camera stands close to the wall, then steps back to where the photograph was taken
       var near = sf * (tall ? .62 : .95) / cw, mid = [-.0, -(HIGH / 2 - .62 * HIGH), 0], T0 = [-mid[0] + cam.at(0, 0, near)[0], mid[1] * -1 - .0 + cam.at(0, 0, near)[1], -near];
@@ -352,7 +357,7 @@
         paper(v); slip.draw();
       });
       if (away < 1) { gl.disable(gl.DEPTH_TEST); plate({ lens: cam.L, rot: [0, 0, 0, 1], move: [slot[0], slot[1] + LONG * (.045 + away * .9), slot[2]], big: [WIDE * 1.42, LONG * .16], map: words, wall: wall, tint: [1, 1, 1], k: 1, slot: 1 - step(.6, 1, away), ratio: WIDE * 1.42 / (LONG * .16) }); card.draw(); gl.enable(gl.DEPTH_TEST); }
-    }, cam, .85, .94, .24, .5);
+    }, cam, .905, .962, .24, .5);
   };
 
   // ───────── Be The Creator ─────────

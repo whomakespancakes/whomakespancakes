@@ -1588,3 +1588,8 @@ html:not(.cine) .work-page .project > .reel { margin-top: var(--group); } .work-
 .cine .w-floating-between-realities .cine-say { text-shadow: 0 0 1rem rgba(40, 10, 90, .55); }
 html:not(.cine) .r-mac .r-phone { width: min(100%, 22rem); }
 .w-mini-mac .things img[src*="sticker"] { object-fit: contain; background: linear-gradient(90deg, #eeeeee, #f3f3f3 50%, #f8f8f8); }
+.cine .plain-only { display: none; }
+.cine .w-follow-receipt .fold[data-scene="follow"] { height: 720vh; } .cine .w-follow-receipt .cine-say.ask { width: min(32rem, 42vw); } .cine-say.ask b { font-size: clamp(2.8rem, 6vw, 5.6rem); margin-bottom: 1.2rem; }
+.ask-tap { display: block; min-height: 3.2rem; margin-top: 1.6rem; padding: 0 1.8rem; border: 0; background: #1d8a3a; color: #fff; font: inherit; font-size: 1.15rem; cursor: pointer; pointer-events: auto; transform: scale(calc(1 - .12 * var(--tap, 0))); box-shadow: 0 0 0 calc(var(--tap, 0) * 1.1rem) rgba(29, 138, 58, .22); } .ask-tap.on { background: #141414; }
+@media (max-width: 760px) { .cine .w-follow-receipt .fold[data-scene="follow"] { height: 600vh; } .cine .w-follow-receipt .cine-say.ask { width: auto; bottom: calc(var(--bar) + 6rem); } .cine-say.ask b { font-size: 2.9rem; margin-bottom: .8rem; } }
+@media (max-width: 760px) { .cine .w-follow-receipt .cine-say.ask.top { top: 5.5rem; bottom: auto; min-height: 0; } }
